@@ -24,7 +24,7 @@ export default async function Studio() {
       />
       <section className="rounded-xl border bg-card text-card-foreground shadow-card">
         <div className="px-5 py-3 border-b"><h2>Tailored versions</h2></div>
-        {versions.length === 0 ? <p className="p-4 text-sm text-zinc-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
+        {versions.length === 0 ? <p className="p-4 text-sm text-stone-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
           <Table className="w-full"><TableBody>
             {versions.map((v) => (
               <TableRow key={v.id}>

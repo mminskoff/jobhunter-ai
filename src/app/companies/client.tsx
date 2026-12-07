@@ -20,8 +20,8 @@ export function CompanyImport() {
   if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>Import companies from CSV…</Button>;
   return (
     <Card className="block gap-0 py-0 p-4 space-y-3">
-      <div className="flex justify-between"><h2>Import CSV</h2><button className="text-sm text-zinc-500" onClick={() => setOpen(false)}>Close</button></div>
-      <p className="text-xs text-zinc-500">Columns: name (required), website, careersUrl, tier (1–3), atsProvider (greenhouse | lever | ashby | unknown | unsupported), atsBoardId, notes. Existing names are updated, duplicates in the file skipped. Imported feeds start as “not checked yet.”</p>
+      <div className="flex justify-between"><h2>Import CSV</h2><button className="text-sm text-stone-500" onClick={() => setOpen(false)}>Close</button></div>
+      <p className="text-xs text-stone-500">Columns: name (required), website, careersUrl, tier (1–3), atsProvider (greenhouse | lever | ashby | unknown | unsupported), atsBoardId, notes. Existing names are updated, duplicates in the file skipped. Imported feeds start as “not checked yet.”</p>
       <input type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); }} />
       <Textarea className="font-mono text-xs h-32" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder="…or paste CSV here" />
       <ErrorNote text={err} />
@@ -77,8 +77,8 @@ export function RefreshAll() {
  const poll = async () => { const x = await api<State>("/api/companies/refresh-all", "GET"); setS(x); router.refresh(); if (x.running) setTimeout(poll, 2500); };
  setTimeout(poll, 1500);
  }}>{s.running ? `Refreshing ${s.done}/${s.total}…` : "Refresh feeds"}</Button>
-      {s.running && <span className="text-xs text-zinc-500">{s.current}</span>}
-      {!s.running && s.total ? <span className="text-xs text-zinc-500">Last run: {s.done}/{s.total} feeds, {s.newJobs} new jobs, {s.errors} errors</span> : null}
+      {s.running && <span className="text-xs text-stone-500">{s.current}</span>}
+      {!s.running && s.total ? <span className="text-xs text-stone-500">Last run: {s.done}/{s.total} feeds, {s.newJobs} new jobs, {s.errors} errors</span> : null}
     </span>
   );
 }

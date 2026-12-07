@@ -4,8 +4,8 @@ import Link from "next/link";
 
 export function ScoreBadge({ score, size = "sm" }: { score: number | null | undefined; size?: "sm" | "lg" }) {
   const big = size === "lg" ? "h-8 min-w-10 px-2 text-sm" : "h-6 min-w-9 px-1.5 text-xs";
-  if (score == null) return <span className={`inline-flex items-center justify-center rounded-md bg-zinc-100 font-semibold text-zinc-400 ${big}`}>—</span>;
-  const c = score >= 75 ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : score >= 60 ? "bg-amber-50 text-amber-700 ring-amber-600/20" : "bg-zinc-50 text-zinc-500 ring-zinc-500/15";
+  if (score == null) return <span className={`inline-flex items-center justify-center rounded-md bg-stone-100 font-semibold text-stone-400 ${big}`}>—</span>;
+  const c = score >= 75 ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : score >= 60 ? "bg-amber-50 text-amber-700 ring-amber-600/20" : "bg-stone-50 text-stone-500 ring-stone-500/15";
   return <span className={`inline-flex items-center justify-center rounded-md font-semibold tabular-nums ring-1 ring-inset ${c} ${big}`} title="Match score (prioritization aid, not a prediction)">{score}</span>;
 }
 
@@ -40,11 +40,11 @@ export function CompanyAvatar({ name, size = "sm" }: { name: string; size?: "sm"
 const STATUS_STYLE: Record<string, string> = {
   verified: "bg-emerald-100 text-emerald-800",
   verified_no_matches: "bg-emerald-50 text-emerald-700",
-  unverified: "bg-zinc-100 text-zinc-600",
+  unverified: "bg-stone-100 text-stone-600",
   invalid_board: "bg-red-100 text-red-800",
   feed_error: "bg-orange-100 text-orange-800",
   rate_limited: "bg-amber-100 text-amber-800",
-  unsupported: "bg-zinc-100 text-zinc-500",
+  unsupported: "bg-stone-100 text-stone-500",
 };
 const STATUS_LABEL: Record<string, string> = {
   verified: "Verified",
@@ -56,7 +56,7 @@ const STATUS_LABEL: Record<string, string> = {
   unsupported: "Unsupported ATS",
 };
 const APP_STATUS_TONE: Record<string, string> = {
-  Discovered: "bg-zinc-50 text-zinc-500 ring-zinc-500/15",
+  Discovered: "bg-stone-50 text-stone-500 ring-stone-500/15",
   Interested: "bg-sky-50 text-sky-700 ring-sky-600/20",
   "Resume Drafted": "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
   "Ready to Apply": "bg-amber-50 text-amber-800 ring-amber-600/25",
@@ -65,7 +65,7 @@ const APP_STATUS_TONE: Record<string, string> = {
   Interviewing: "bg-violet-50 text-violet-700 ring-violet-600/25",
   Offer: "bg-emerald-700 text-white ring-emerald-800",
   Rejected: "bg-rose-50 text-rose-700 ring-rose-600/20",
-  Withdrawn: "bg-zinc-100 text-zinc-600 ring-zinc-500/20",
+  Withdrawn: "bg-stone-100 text-stone-600 ring-stone-500/20",
 };
 
 /** Application stage as a colored pill: Applied and later stages in green so they stand out in lists. */
@@ -74,7 +74,7 @@ export function AppStatusBadge({ status }: { status: string }) {
 }
 
 export function FeedStatus({ status }: { status: string }) {
-  return <Badge variant="outline" className={`border-transparent ${STATUS_STYLE[status] ?? "bg-zinc-100"}`}>{STATUS_LABEL[status] ?? status}</Badge>;
+  return <Badge variant="outline" className={`border-transparent ${STATUS_STYLE[status] ?? "bg-stone-100"}`}>{STATUS_LABEL[status] ?? status}</Badge>;
 }
 
 export function FactBadge({ status }: { status: string }) {
@@ -84,7 +84,7 @@ export function FactBadge({ status }: { status: string }) {
     unverified: ["Unverified", "bg-amber-50 text-amber-800 border border-amber-200"],
     ai_suggestion: ["AI suggestion", "bg-violet-50 text-violet-700 border border-violet-200"],
   };
-  const [l, c] = m[status] ?? [status, "bg-zinc-100"];
+  const [l, c] = m[status] ?? [status, "bg-stone-100"];
   return <Badge variant="outline" className={`border-transparent ${c}`}>{l}</Badge>;
 }
 
@@ -108,7 +108,7 @@ export function Empty({ children, icon }: { children: React.ReactNode; icon?: Re
 export function Stat({ label, value, href, tone, icon, hint }: { label: string; value: number | string; href?: string; tone?: "warn" | "good"; icon?: React.ReactNode; hint?: string }) {
   const color = tone === "warn" && value ? "text-orange-600" : tone === "good" && value ? "text-emerald-600" : "text-foreground";
   const body = (
-    <Card className={`h-full gap-0 py-0 p-4 transition-colors ${href ? "hover:border-zinc-300 hover:bg-zinc-50/50" : ""}`}>
+    <Card className={`h-full gap-0 py-0 p-4 transition-colors ${href ? "hover:border-stone-300 hover:bg-stone-50/50" : ""}`}>
       <div className="flex items-center justify-between text-[13px] font-medium text-muted-foreground">
         <span>{label}</span>
         {icon && <span className="text-muted-foreground/70 [&_svg]:size-4">{icon}</span>}

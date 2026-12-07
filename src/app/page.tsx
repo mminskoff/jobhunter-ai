@@ -63,8 +63,8 @@ export default async function Overview() {
         <ol className="grid grid-cols-4 gap-px bg-border lg:grid-cols-7">
           {PIPELINE.map((s) => (
             <li key={s}>
-              <Link href={`/applications?status=${encodeURIComponent(s)}`} className="block h-full bg-card px-4 py-3 transition-colors hover:bg-zinc-50">
-                <div className={`text-xl font-semibold tabular-nums ${countOf(s) ? "text-foreground" : "text-zinc-300"}`}>{countOf(s)}</div>
+              <Link href={`/applications?status=${encodeURIComponent(s)}`} className="block h-full bg-card px-4 py-3 transition-colors hover:bg-stone-50">
+                <div className={`text-xl font-semibold tabular-nums ${countOf(s) ? "text-foreground" : "text-stone-300"}`}>{countOf(s)}</div>
                 <div className="mt-0.5 text-xs leading-tight text-muted-foreground">{s}</div>
               </Link>
             </li>
@@ -89,7 +89,7 @@ export default async function Overview() {
             <ul className="divide-y">
               {top.map((j) => (
                 <li key={j.id}>
-                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-zinc-50">
+                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-stone-50">
                     <CompanyAvatar name={j.companyName} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{j.title}</div>

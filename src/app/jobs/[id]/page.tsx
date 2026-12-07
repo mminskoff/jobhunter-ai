@@ -12,6 +12,8 @@ import { applicationUrl, approvedResumePdf } from "@/lib/apps/apply";
 import type { MatchResult } from "@/lib/types";
 import { ApplicationPanel, DescriptionEditor, TailorButton } from "./client";
 import { ApplyFlow } from "./apply-flow";
+import { InterviewPrepCard } from "./interview-prep";
+import { getInterviewPrep } from "@/lib/prep/interview";
 import { localDate } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +33,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const approved = job.resumes.find((r) => r.status === "approved");
   const pdf = await approvedResumePdf(job.id);
   const formUrl = applicationUrl(job);
+  const prep = await getInterviewPrep(job.companyName);
   return (
     <div className="max-w-7xl space-y-5">
       <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← Jobs</Link>
@@ -73,37 +76,38 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
+          <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
           {m && (
             <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
               <div className="flex items-center gap-3"><ScoreBadge score={m.score} size="lg" /><div><h2>{m.priority} priority match</h2><div className="text-xs text-muted-foreground">A prioritization aid, not a prediction</div></div></div>
-              <p className="text-sm text-zinc-700">{m.explanation}</p>
+              <p className="text-sm text-stone-700">{m.explanation}</p>
               <Table className="w-full text-sm">
                 <TableBody>
                   {m.components.map((c) => (
                     <TableRow key={c.key}>
-                      <TableCell className="align-top whitespace-normal w-40 font-medium">{c.label}<div className="text-xs text-zinc-400">weight {c.weight}</div></TableCell>
-                      <TableCell className="align-top whitespace-normal w-16 tabular-nums">{c.score === null ? <span className="text-zinc-400">unknown</span> : c.score}</TableCell>
-                      <TableCell className="align-top whitespace-normal text-zinc-600">{c.detail}</TableCell>
+                      <TableCell className="align-top whitespace-normal w-40 font-medium">{c.label}<div className="text-xs text-stone-400">weight {c.weight}</div></TableCell>
+                      <TableCell className="align-top whitespace-normal w-16 tabular-nums">{c.score === null ? <span className="text-stone-400">unknown</span> : c.score}</TableCell>
+                      <TableCell className="align-top whitespace-normal text-stone-600">{c.detail}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><div className="mb-1.5 text-[13px] font-semibold text-emerald-700">Matching · evidenced by your resume</div><ul className="list-disc pl-5 text-zinc-700">{m.matching.map((x) => <li key={x}>{x}</li>)}{!m.matching.length && <li className="text-zinc-400">—</li>}</ul></div>
-                <div><div className="mb-1.5 text-[13px] font-semibold text-amber-700">Missing or unverified</div><ul className="list-disc pl-5 text-zinc-700">{m.missing.map((x) => <li key={x}>{x}</li>)}{!m.missing.length && <li className="text-zinc-400">—</li>}</ul></div>
+                <div><div className="mb-1.5 text-[13px] font-semibold text-emerald-700">Matching · evidenced by your resume</div><ul className="list-disc pl-5 text-stone-700">{m.matching.map((x) => <li key={x}>{x}</li>)}{!m.matching.length && <li className="text-stone-400">—</li>}</ul></div>
+                <div><div className="mb-1.5 text-[13px] font-semibold text-amber-700">Missing or unverified</div><ul className="list-disc pl-5 text-stone-700">{m.missing.map((x) => <li key={x}>{x}</li>)}{!m.missing.length && <li className="text-stone-400">—</li>}</ul></div>
               </div>
             </section>
           )}
           {(resp.length > 0 || reqs.length > 0 || pref.length > 0) && (
             <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 grid md:grid-cols-3 gap-5 text-sm">
               {[["Responsibilities", resp], ["Requirements", reqs], ["Preferred", pref]].map(([t, l]) => (
-                <div key={t as string}><h2 className="mb-2">{t as string}</h2><ul className="list-disc pl-5 space-y-1 text-zinc-700">{(l as string[]).slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}{!(l as string[]).length && <li className="text-zinc-400">not detected</li>}</ul></div>
+                <div key={t as string}><h2 className="mb-2">{t as string}</h2><ul className="list-disc pl-5 space-y-1 text-stone-700">{(l as string[]).slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}{!(l as string[]).length && <li className="text-stone-400">not detected</li>}</ul></div>
               ))}
             </section>
           )}
           <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5">
             <div className="flex justify-between items-center mb-3"><h2>Full description</h2><DescriptionEditor jobId={job.id} initial={job.description} /></div>
-            {job.description ? <div className="text-sm whitespace-pre-wrap leading-6 text-zinc-800" data-testid="job-description">{job.description}</div> : <p className="text-sm text-red-700">No description was provided by the source. Paste it with “Edit description” to enable scoring and tailoring.</p>}
+            {job.description ? <div className="text-sm whitespace-pre-wrap leading-6 text-stone-800" data-testid="job-description">{job.description}</div> : <p className="text-sm text-red-700">No description was provided by the source. Paste it with “Edit description” to enable scoring and tailoring.</p>}
           </section>
         </div>
         <div className="space-y-4">
@@ -116,11 +120,11 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           />
           <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-2">
             <h2>Tailored resumes</h2>
-            {job.resumes.length === 0 && <p className="text-sm text-zinc-500">None yet. Start with step 1 above.</p>}
+            {job.resumes.length === 0 && <p className="text-sm text-stone-500">None yet. Start with step 1 above.</p>}
             {job.resumes.map((r) => (
-              <div key={r.id} className="text-sm border-t border-zinc-100 pt-2">
+              <div key={r.id} className="text-sm border-t border-stone-100 pt-2">
                 <Link className="font-medium underline" href={`/studio/${r.id}`}>{r.status === "approved" ? "Approved" : "Draft"} · {r.method}</Link>
-                <span className="text-xs text-zinc-500"> · {fmtDate(r.createdAt)}</span>
+                <span className="text-xs text-stone-500"> · {fmtDate(r.createdAt)}</span>
                 {r.exports.slice(0, 2).map((e) => <div key={e.id}><a className="text-xs text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a></div>)}
               </div>
             ))}

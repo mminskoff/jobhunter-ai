@@ -56,17 +56,17 @@ export default async function Companies({ searchParams }: { searchParams: Promis
       </form>
       <Card className="block gap-0 py-0 overflow-x-auto">
         <Table className="w-full">
-          <TableHeader className="bg-zinc-50/80"><TableRow><TableHead >Company</TableHead><TableHead >Tier</TableHead><TableHead >ATS</TableHead><TableHead >Feed</TableHead><TableHead >Design jobs</TableHead><TableHead >Last success</TableHead><TableHead >Details</TableHead><TableHead ></TableHead></TableRow></TableHeader>
+          <TableHeader className="bg-stone-50/80"><TableRow><TableHead >Company</TableHead><TableHead >Tier</TableHead><TableHead >ATS</TableHead><TableHead >Feed</TableHead><TableHead >Design jobs</TableHead><TableHead >Last success</TableHead><TableHead >Details</TableHead><TableHead ></TableHead></TableRow></TableHeader>
           <TableBody>
             {companies.map((c) => (
               <TableRow key={c.id} data-testid="company-row">
                 <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={c.name} /><div><div className="font-medium">{c.name}</div>{c.careersUrl && <a className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground" href={c.careersUrl} target="_blank" rel="noreferrer">careers <ArrowUpRight className="size-3" /></a>}</div></div></TableCell>
                 <TableCell className="align-top whitespace-normal">{c.tier}</TableCell>
-                <TableCell className="align-top whitespace-normal text-xs">{c.atsProvider}{c.atsBoardId ? <span className="text-zinc-500"> / {c.atsBoardId}</span> : null}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs">{c.atsProvider}{c.atsBoardId ? <span className="text-stone-500"> / {c.atsBoardId}</span> : null}</TableCell>
                 <TableCell className="align-top whitespace-normal"><FeedStatus status={c.verificationStatus} /></TableCell>
-                <TableCell className="align-top whitespace-normal tabular-nums">{c._count.jobs ? <Link className="underline" href={`/jobs?company=${encodeURIComponent(c.name)}`}>{c._count.jobs}</Link> : c.lastSuccessAt ? 0 : "—"}{c.totalPostings != null && <span className="text-xs text-zinc-400"> / {c.totalPostings}</span>}</TableCell>
-                <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(c.lastSuccessAt)}{c.lastAttemptedAt && <div className="text-zinc-400">tried {fmtDate(c.lastAttemptedAt)}</div>}</TableCell>
-                <TableCell className="align-top whitespace-normal text-xs text-zinc-600 max-w-sm">{c.errorDetails ?? c.notes}</TableCell>
+                <TableCell className="align-top whitespace-normal tabular-nums">{c._count.jobs ? <Link className="underline" href={`/jobs?company=${encodeURIComponent(c.name)}`}>{c._count.jobs}</Link> : c.lastSuccessAt ? 0 : "—"}{c.totalPostings != null && <span className="text-xs text-stone-400"> / {c.totalPostings}</span>}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(c.lastSuccessAt)}{c.lastAttemptedAt && <div className="text-stone-400">tried {fmtDate(c.lastAttemptedAt)}</div>}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs text-stone-600 max-w-sm">{c.errorDetails ?? c.notes}</TableCell>
                 <TableCell className="align-top whitespace-normal"><ActionButton url={`/api/companies/${c.id}/refresh`} label="Refresh" busyLabel="Refreshing…" testId={`refresh-${c.name}`} /></TableCell>
               </TableRow>
             ))}

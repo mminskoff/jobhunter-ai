@@ -46,7 +46,7 @@ const TRUST_BADGE: Record<TrustLevel, { text: string; cls: string }> = {
   read: { text: "Read this one", cls: "bg-amber-100 text-amber-800" },
   edited: { text: "Your wording: not judged", cls: "bg-amber-100 text-amber-800" },
   skim: { text: "✓ Judge: safe to skim", cls: "bg-emerald-100 text-emerald-800" },
-  order: { text: "Order only", cls: "bg-zinc-100 text-zinc-600" },
+  order: { text: "Order only", cls: "bg-stone-100 text-stone-600" },
 };
 
 function JudgeChecks({ c }: { c: ResumeChange }) {
@@ -60,11 +60,11 @@ function JudgeChecks({ c }: { c: ResumeChange }) {
         {r.checks.map((ch) => (
           <span key={ch.key} className={ch.ok ? "text-emerald-700" : "text-red-700 font-medium"}>{ch.ok ? "✓" : "✗"} {ch.label}</span>
         ))}
-        <span className="text-zinc-600">Job fit {r.jobFit}/5</span>
+        <span className="text-stone-600">Job fit {r.jobFit}/5</span>
       </div>
-      {r.checks.filter((ch) => ch.ok && ch.note).map((ch) => <div key={ch.key} className="text-zinc-500">{ch.label}: {ch.note}</div>)}
-      {stale && <div className="text-zinc-500">These checks were for the AI&apos;s wording, before your edit.</div>}
-      {!stale && c.editedText !== undefined && <div className="text-zinc-500">Checked against your edited wording.</div>}
+      {r.checks.filter((ch) => ch.ok && ch.note).map((ch) => <div key={ch.key} className="text-stone-500">{ch.label}: {ch.note}</div>)}
+      {stale && <div className="text-stone-500">These checks were for the AI&apos;s wording, before your edit.</div>}
+      {!stale && c.editedText !== undefined && <div className="text-stone-500">Checked against your edited wording.</div>}
     </div>
   );
 }
@@ -109,10 +109,10 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           {c.issues.map((i, k) => <li key={k} className={i.severity === "block" ? "text-red-700" : "text-amber-700"}>{i.severity === "block" ? "⛔ Unsupported: " : "⚠ "}{i.message}</li>)}
         </ul>
       )}
-      <div className="text-[11px] text-zinc-500">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
+      <div className="text-[11px] text-stone-500">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
       {!locked && (
         <div className="flex flex-wrap gap-1.5 items-center text-xs">
-          <Badge variant="outline" className={`border-transparent ${c.decision === "accepted" ? "bg-emerald-100 text-emerald-800" : c.decision === "rejected" ? "bg-zinc-200 text-zinc-600" : "bg-amber-100 text-amber-800"}`}>{c.decision}</Badge>
+          <Badge variant="outline" className={`border-transparent ${c.decision === "accepted" ? "bg-emerald-100 text-emerald-800" : c.decision === "rejected" ? "bg-stone-200 text-stone-600" : "bg-amber-100 text-amber-800"}`}>{c.decision}</Badge>
           <Button variant="outline" size="sm" disabled={blocking(c) && !c.userConfirmed} onClick={() => act({ type: "accept", changeId: c.id })}>Accept</Button>
           <Button variant="outline" size="sm" onClick={() => act({ type: "reject", changeId: c.id })}>Reject</Button>
           {(c.kind === "modified" || c.kind === "summary") && <Button variant="outline" size="sm" onClick={() => { setEditing(c.id); setDraft(effectiveText(c)); }}>Edit wording</Button>}
@@ -156,15 +156,15 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
 
   const Doc = ({ doc, side }: { doc: ResumeDoc; side: "left" | "right" }) => (
     <div className="text-[13px] leading-5 space-y-3">
-      <div className="border-b-2 border-zinc-900 pb-2">
+      <div className="border-b-2 border-stone-900 pb-2">
         <div className="text-xl font-bold text-primary">{doc.contact.name}</div>
-        <div className="text-zinc-600">{doc.contact.headline}</div>
+        <div className="text-stone-600">{doc.contact.headline}</div>
       </div>
       <p>{FactView({ f: doc.summary, side })}</p>
       <div className="text-[11px] font-bold tracking-widest text-primary">EXPERIENCE</div>
       {doc.employers.map((e) => (
         <div key={e.id} className="space-y-2">
-          <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-zinc-500">{e.dates}</span></div>
+          <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-stone-500">{e.dates}</span></div>
           {e.roles.map((r) => {
             const rc = reorderBy.get(r.id);
             const origOrder = base.employers.flatMap((x) => x.roles).find((x) => x.id === r.id)?.bullets.map((b) => b.id) ?? [];
@@ -195,8 +195,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5">Reordered skill groups{Controls({ c: reorderBy.get("skills")! })}</div>}
       {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b>{FactView({ f: s.fact, side })}</div>)}
       <div className="text-[11px] font-bold tracking-widest text-primary">RECOGNITION · EDUCATION</div>
-      <p className="text-zinc-700">{doc.recognition.map((f) => f.text).join(" · ")}</p>
-      <p className="text-zinc-700">{doc.education.map((f) => f.text).join(" · ")}</p>
+      <p className="text-stone-700">{doc.recognition.map((f) => f.text).join(" · ")}</p>
+      <p className="text-stone-700">{doc.education.map((f) => f.text).join(" · ")}</p>
     </div>
   );
 
@@ -231,7 +231,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <Card className={`block gap-0 py-0 p-3 space-y-2 ${t === "blocked" ? "border-red-300" : ""}`} data-testid="change-card" data-trust={t}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Badge variant="outline" className={`border-transparent ${isText ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{kindLabel}</Badge>
-          <span className="font-medium text-zinc-700">{loc}</span>
+          <span className="font-medium text-stone-700">{loc}</span>
           {isText && <Badge variant="outline" className={`border-transparent ${TRUST_BADGE[t].cls}`}>{TRUST_BADGE[t].text}</Badge>}
         </div>
         {isText && <p className="text-sm leading-6"><Diff a={c.original} b={effectiveText(c)} /></p>}
@@ -240,16 +240,16 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
             {c.proposedOrder.map((id, i) => {
               const from = c.originalOrder!.indexOf(id);
               return (
-                <li key={id} className={from !== i ? "" : "text-zinc-500"}>
+                <li key={id} className={from !== i ? "" : "text-stone-500"}>
                   {from > i && <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800 mr-1">↑ was {from + 1}</Badge>}
-                  {from < i && from >= 0 && <Badge variant="outline" className="border-transparent bg-zinc-100 text-zinc-600 mr-1">↓ was {from + 1}</Badge>}
+                  {from < i && from >= 0 && <Badge variant="outline" className="border-transparent bg-stone-100 text-stone-600 mr-1">↓ was {from + 1}</Badge>}
                   {short(where.get(id)?.text || id)}
                 </li>
               );
             })}
           </ol>
         )}
-        {!isText && !(c.originalOrder && c.proposedOrder) && <p className="text-sm text-zinc-700">{c.proposed}</p>}
+        {!isText && !(c.originalOrder && c.proposedOrder) && <p className="text-sm text-stone-700">{c.proposed}</p>}
         {mixed && <p className="text-xs text-amber-700">⚠ Combines facts from {groups.size} different roles. Check nothing is credited to the wrong job.</p>}
         {isText && <JudgeChecks c={c} />}
         {Controls({ c })}
@@ -277,7 +277,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     same: { text: "Their words", cls: "bg-emerald-100 text-emerald-800" },
     different: { text: "Related wording", cls: "bg-amber-100 text-amber-800" },
     dropped: { text: "Dropped in this version", cls: "bg-red-100 text-red-800" },
-    unproven: { text: "Not on your resume", cls: "bg-zinc-100 text-zinc-600" },
+    unproven: { text: "Not on your resume", cls: "bg-stone-100 text-stone-600" },
   };
 
   const CoverageLine = ({ r }: { r: CoverageRow }) => (
@@ -287,7 +287,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         <span className="font-medium">{r.label}</span>
         {r.mustHave && <Badge variant="outline" className="border-transparent bg-violet-100 text-violet-800">must-have</Badge>}
       </div>
-      <p className="text-xs text-zinc-600">
+      <p className="text-xs text-stone-600">
         {r.status === "same" && <>Your resume uses the posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;.</>}
         {r.status === "different" && <>The posting says &ldquo;{r.postingPhrase}&rdquo;; your resume says &ldquo;{r.resumePhrase}&rdquo;{r.fact ? ` (${r.fact.where})` : ""}. Use their words only if they describe what you did. Related terms can mean different things.</>}
         {r.status === "dropped" && <>Your original says &ldquo;{r.resumePhrase}&rdquo;{r.fact ? ` (${r.fact.where})` : ""}, but this version no longer does. Check whether a rewrite removed it.</>}
@@ -298,7 +298,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       )}
       {r.fact && editing === `scr-${r.fact.id}` && (
         <div className="space-y-1">
-          <p className="text-[11px] text-zinc-500">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
+          <p className="text-[11px] text-stone-500">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
           <Textarea aria-label="Edit line" className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
           <div className="flex gap-2">
             <Button size="sm" disabled={saving} onClick={() => saveLine(r.fact!.id, draft)}>{saving ? "Saving & checking…" : "Save as change"}</Button>
@@ -317,20 +317,20 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <div className="space-y-4" aria-label="Screening check">
         <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-2">
           <h2 className="text-sm font-semibold">How a screener sees this version</h2>
-          <p className="text-xs text-zinc-500">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
+          <p className="text-xs text-stone-500">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
           <p className="text-sm" data-testid="coverage-summary">
             <b>Must-haves:</b> {count(must, "same")} of {must.length} in their words · {count(must, "different")} related wording · {count(must, "dropped")} dropped · {count(must, "unproven")} not on your resume
           </p>
-          <ul className="divide-y divide-zinc-100">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
+          <ul className="divide-y divide-stone-100">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
         </section>
         <details className="rounded-xl border bg-card text-card-foreground shadow-card p-4" data-testid="parser-view">
           <summary className="text-sm font-semibold cursor-pointer">What a parser reads</summary>
-          <p className="text-xs text-zinc-500 my-2">
+          <p className="text-xs text-stone-500 my-2">
             {screening.parsed
               ? `Text pulled from your exported PDF (${new Date(screening.parsed.at).toLocaleString()}). Export again after changing anything.`
               : "Preview of this version as plain text. After you approve and export, this shows the text pulled from the real PDF."}
           </p>
-          <pre className="text-xs whitespace-pre-wrap bg-zinc-50 rounded p-3 max-h-[480px] overflow-auto">{screening.parsed?.text ?? docText(preview)}</pre>
+          <pre className="text-xs whitespace-pre-wrap bg-stone-50 rounded p-3 max-h-[480px] overflow-auto">{screening.parsed?.text ?? docText(preview)}</pre>
         </details>
       </div>
     );
@@ -397,7 +397,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
             <div key={e.id} className="flex gap-3 items-center">
               <a className="text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
               <Badge variant="outline" className={`border-transparent ${e.validation.ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{e.validation.ok ? "validated" : "validation failed"}</Badge>
-              {e.pageCount != null && <span className="text-xs text-zinc-500">{e.pageCount} pages</span>}
+              {e.pageCount != null && <span className="text-xs text-stone-500">{e.pageCount} pages</span>}
               {e.validation.missing.length > 0 && <span className="text-xs text-red-700">missing: {e.validation.missing.join(", ")}</span>}
               {e.validation.warnings.map((w, i) => <span key={i} className="text-xs text-amber-700">{w}</span>)}
             </div>
@@ -414,7 +414,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       </Tabs>
       {view === "changes" && (
         <div className="space-y-4" aria-label="Changes only">
-          {changes.length === 0 && <p className="text-sm text-zinc-500">No changes proposed. The tailored resume is identical to the original.</p>}
+          {changes.length === 0 && <p className="text-sm text-stone-500">No changes proposed. The tailored resume is identical to the original.</p>}
           {textChanges.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold">Wording changes ({textChanges.length})</h2>
@@ -424,13 +424,13 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
                     <b>Read closely: {(tally.blocked ?? 0) + (tally.read ?? 0) + (tally.edited ?? 0)}</b>
                     {(tally.blocked ?? 0) > 0 && <span className="text-red-700"> ({tally.blocked} with a problem)</span>}
                     {" · "}<span className="text-emerald-700">Safe to skim: {tally.skim ?? 0}</span>
-                    <span className="text-xs text-zinc-500"> · The judge checks each rewrite against your resume for support, the right job, exact numbers, inflation and meaning. Problems are listed first.</span>
+                    <span className="text-xs text-stone-500"> · The judge checks each rewrite against your resume for support, the right job, exact numbers, inflation and meaning. Problems are listed first.</span>
                   </>
                 ) : (
                   <span className="text-amber-700">No judge review on this draft. Read every wording change.</span>
                 )}
               </p>
-              <p className="text-xs text-zinc-500"><del className="bg-red-100 text-red-800">removed</del> · <ins className="bg-emerald-100 text-emerald-900 no-underline">added</ins> · everything else is unchanged from your resume.</p>
+              <p className="text-xs text-stone-500"><del className="bg-red-100 text-red-800">removed</del> · <ins className="bg-emerald-100 text-emerald-900 no-underline">added</ins> · everything else is unchanged from your resume.</p>
               {textChanges.map((c) => <Fragment key={c.id}>{ChangeCard({ c })}</Fragment>)}
             </section>
           )}
@@ -464,8 +464,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       )}
       {view === "full" && (
         <div className="grid grid-cols-2 gap-4">
-          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
-          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4" aria-label="Original resume"><div className="text-xs font-medium text-stone-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-stone-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
         </div>
       )}
     </div>

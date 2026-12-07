@@ -26,7 +26,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
     <div className="space-y-4">
       <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Match weights</h2>
-        <p className="text-xs text-zinc-500">Relative weights (total {total}; they’re normalized). Unknown compensation/location is excluded rather than penalized.</p>
+        <p className="text-xs text-stone-500">Relative weights (total {total}; they’re normalized). Unknown compensation/location is excluded rather than penalized.</p>
         <div className="grid grid-cols-3 gap-3">
           {(Object.keys(s.weights) as (keyof AppSettings["weights"])[]).map((k) => (
             <div key={k}><Label htmlFor={`w-${k}`} className="mb-1 text-xs text-muted-foreground">{k}</Label><Input id={`w-${k}`} type="number" min={0} value={s.weights[k]} onChange={(e) => setS({ ...s, weights: { ...s.weights, [k]: Number(e.target.value) } })} /></div>
@@ -35,7 +35,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Seniority preference</h2>
-        <p className="text-xs text-zinc-500">Fit score (0–100) per level. Defaults prioritize Senior/Staff/Principal/Lead IC roles and deprioritize people management.</p>
+        <p className="text-xs text-stone-500">Fit score (0–100) per level. Defaults prioritize Senior/Staff/Principal/Lead IC roles and deprioritize people management.</p>
         <div className="grid grid-cols-5 gap-3">
           {Object.entries(s.seniorityFit).map(([k, v]) => (
             <div key={k}><Label htmlFor={`s-${k}`} className="mb-1 text-xs text-muted-foreground">{k}</Label><Input id={`s-${k}`} type="number" min={0} max={100} value={v} onChange={(e) => setS({ ...s, seniorityFit: { ...s.seniorityFit, [k]: Number(e.target.value) } })} /></div>
@@ -44,7 +44,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Search terms (role families)</h2>
-        <p className="text-xs text-zinc-500">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
+        <p className="text-xs text-stone-500">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
         {s.roles.families.map((f, i) => (
           <div key={f.id} className="grid grid-cols-[200px_1fr] gap-3">
             <Input aria-label={`Family ${i + 1} label`} value={f.label} onChange={(e) => { const fam = [...s.roles.families]; fam[i] = { ...f, label: e.target.value }; setS({ ...s, roles: { ...s.roles, families: fam } }); }} />
@@ -68,7 +68,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Application pre-fill</h2>
-        <p className="text-xs text-zinc-500">Name, email, phone and website come from your resume. These optional extras are filled in too when a form asks for them. Leave blank to skip. Work authorization, sponsorship, salary and demographic questions are never filled; you answer those.</p>
+        <p className="text-xs text-stone-500">Name, email, phone and website come from your resume. These optional extras are filled in too when a form asks for them. Leave blank to skip. Work authorization, sponsorship, salary and demographic questions are never filled; you answer those.</p>
         <div className="grid grid-cols-2 gap-3">
           {([
             ["linkedin", "LinkedIn URL", "https://www.linkedin.com/in/…"],

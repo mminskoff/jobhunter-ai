@@ -177,7 +177,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         <Card className="block gap-0 overflow-x-auto py-0">
           <div className="border-b"><Pager /></div>
           <Table className="w-full">
-            <TableHeader className="bg-zinc-50/80"><TableRow><SortHead k="score" className="w-16">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
+            <TableHeader className="bg-stone-50/80"><TableRow><SortHead k="score" className="w-16">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
             <TableBody>
               {jobs.map((j) => (
                 <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-emerald-50/50 shadow-[inset_3px_0_0_var(--color-emerald-500)]" : ""}`}>

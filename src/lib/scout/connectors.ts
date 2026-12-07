@@ -2,18 +2,19 @@
 import type { AtsProvider, FeedOutcome, NormalizedJob } from "../types";
 import { isDesignRelated } from "../roles";
 import { normalizeAshbyJob, normalizeGreenhouseJob, normalizeLeverJob } from "./normalize";
+import { fetchApple, fetchEightfold, fetchWorkday } from "./careers";
 
 const UA = "JobHunterAI-local/0.1 (personal job search tool)";
 
 /** Simple per-host politeness limiter: at most one request every `gapMs` per host. */
 const lastHit = new Map<string, number>();
-async function politeFetch(url: string, gapMs = 350): Promise<Response> {
+export async function politeFetch(url: string, gapMs = 350, init: RequestInit = {}): Promise<Response> {
   const host = new URL(url).host;
   const now = Date.now();
   const wait = Math.max(0, (lastHit.get(host) ?? 0) + gapMs - now);
   lastHit.set(host, now + wait);
   if (wait) await new Promise((r) => setTimeout(r, wait));
-  return fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+  return fetch(url, { ...init, headers: { "User-Agent": UA, Accept: "application/json", ...(init.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(20000) });
 }
 
 function classify(res: Response, provider: string, board: string): FeedOutcome | null {
@@ -102,8 +103,14 @@ export async function fetchBoard(provider: string, board: string, companyName: s
       return fetchLever(board, companyName, opts);
     case "ashby":
       return fetchAshby(board, companyName, opts);
+    case "workday":
+      return fetchWorkday(board, companyName);
+    case "eightfold":
+      return fetchEightfold(board, companyName);
+    case "apple":
+      return fetchApple(board, companyName);
     default:
-      return { kind: "unsupported", message: `ATS "${provider}" is not supported yet (Greenhouse, Lever and Ashby are).` };
+      return { kind: "unsupported", message: `"${provider}" is not supported yet (Greenhouse, Lever, Ashby, Workday, Eightfold and Apple are).` };
   }
 }
 

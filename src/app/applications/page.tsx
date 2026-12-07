@@ -32,7 +32,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       {apps.length === 0 ? <Empty icon={<Inbox className="size-5" />}>No applications here yet. Mark a job “Interested” or tailor a resume to start tracking it.</Empty> : (
         <Card className="block gap-0 py-0 overflow-x-auto">
           <Table className="w-full">
-            <TableHeader className="bg-zinc-50/80"><TableRow><TableHead >Match</TableHead><TableHead >Job</TableHead><TableHead >Status</TableHead><TableHead >Applied</TableHead><TableHead >Notes</TableHead><TableHead >Updated</TableHead></TableRow></TableHeader>
+            <TableHeader className="bg-stone-50/80"><TableRow><TableHead >Match</TableHead><TableHead >Job</TableHead><TableHead >Status</TableHead><TableHead >Applied</TableHead><TableHead >Notes</TableHead><TableHead >Updated</TableHead></TableRow></TableHeader>
             <TableBody>
               {apps.map((a) => (
                 <TableRow key={a.id} data-testid="application-row">
