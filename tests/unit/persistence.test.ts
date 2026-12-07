@@ -39,6 +39,15 @@ describe("job upsert + application persistence (SQLite)", () => {
     expect(app.history.map((h) => h.toStatus)).toEqual(["Discovered", "Resume Drafted", "Applied"]);
     await fresh.$disconnect();
   });
+  it("clears the applied date when a job is moved back before Applied, keeps it for Rejected", async () => {
+    const job = await prisma.job.findFirstOrThrow({ where: { companyName: "TestCo" } });
+    await setStatus(job.id, "Applied");
+    await setStatus(job.id, "Ready to Apply", "Marked applied by mistake");
+    expect((await prisma.application.findUniqueOrThrow({ where: { jobId: job.id } })).appliedAt).toBeNull();
+    await setStatus(job.id, "Applied");
+    await setStatus(job.id, "Rejected");
+    expect((await prisma.application.findUniqueOrThrow({ where: { jobId: job.id } })).appliedAt).toBeInstanceOf(Date);
+  });
   it("rejects unknown statuses", async () => {
     const job = await prisma.job.findFirstOrThrow({ where: { companyName: "TestCo" } });
     // @ts-expect-error invalid on purpose

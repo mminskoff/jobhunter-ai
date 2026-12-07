@@ -32,6 +32,8 @@ export async function ensureApplication(jobId: string) {
   });
 }
 
+const BEFORE_APPLIED = new Set<string>(["Discovered", "Interested", "Resume Drafted", "Ready to Apply"]);
+
 export async function setStatus(jobId: string, status: ApplicationStatus, note?: string) {
   if (!APPLICATION_STATUSES.includes(status)) throw new Error(`Unknown status "${status}"`);
   const app = await ensureApplication(jobId);
@@ -40,7 +42,8 @@ export async function setStatus(jobId: string, status: ApplicationStatus, note?:
     where: { id: app.id },
     data: {
       status,
-      appliedAt: status === "Applied" && !app.appliedAt ? new Date() : app.appliedAt,
+      // Moving back before "Applied" (e.g. it was marked by mistake) clears the date; Rejected/Withdrawn keep it.
+      appliedAt: status === "Applied" && !app.appliedAt ? new Date() : BEFORE_APPLIED.has(status) ? null : app.appliedAt,
       history: { create: { fromStatus: app.status, toStatus: status, note: note ?? null } },
     },
   });
