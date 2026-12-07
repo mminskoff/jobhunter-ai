@@ -35,6 +35,8 @@ export interface AppSettings {
   applicant: ApplicantPrefs;
   /** Paid API guardrails: a monthly cap (0 = no cap) and per-feature pause switches. */
   budget: BudgetPrefs;
+  /** Refresh all company feeds about once a day while the app is running. */
+  autoRefresh: boolean;
 }
 
 export interface BudgetPrefs {
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   targetRolesOnly: true,
   applicant: { linkedin: "", github: "", location: "", currentCompany: "" },
+  autoRefresh: true,
   budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false } },
 };
 

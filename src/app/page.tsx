@@ -8,6 +8,8 @@ import { CompanyAvatar, PageHeader, Stat, ScoreBadge, money } from "@/components
 import { getProfileMeta } from "@/lib/profile/store";
 import { buildJobWhere, parseFilters } from "@/lib/jobs/filter";
 import { dueFollowUps, FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
+import { bulkState } from "@/lib/scout/bulk";
+import { localDate } from "@/lib/text";
 import { ActionButton } from "@/components/client";
 import { AppStatusBadge } from "@/components/common";
 import { BellRing, CalendarClock } from "lucide-react";
@@ -48,6 +50,11 @@ export default async function Overview() {
     include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
   });
   const due = dueFollowUps(active);
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [newToday, bulk] = await Promise.all([
+    prisma.job.count({ where: { AND: [buildJobWhere(parseFilters({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
+    bulkState(),
+  ]);
   const jobOf = new Map(active.map((a) => [a.jobId, a]));
   const interviewing = active.filter((a) => a.status !== "Applied");
   const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
@@ -60,7 +67,7 @@ export default async function Overview() {
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open design jobs" value={jobs} href="/jobs" icon={<Briefcase />} hint="In your locations" />
+        <Stat label="Open design jobs" value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
         <Stat label="High matches" value={high} href="/jobs?minScore=75" icon={<Sparkles />} hint="Scoring 75 or more" />
         <Stat label="Applied" value={applied} href="/applications?status=Applied" icon={<Send />} tone="good" hint="Including later stages" />
         <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" icon={<MessagesSquare />} tone="good" />
@@ -159,6 +166,8 @@ export default async function Overview() {
               <div className="flex justify-between"><span className="text-muted-foreground">Verified feeds</span><Link href="/companies?status=verified" className="font-medium tabular-nums">{verified}</Link></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Feeds with errors</span><Link href="/companies?status=errors" className={`font-medium tabular-nums ${errors ? "text-orange-600" : ""}`}>{errors}</Link></div>
             </div>
+            <p className="text-xs text-muted-foreground" data-testid="last-refresh">{bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total}` : `Last refreshed ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${bulk.newJobs} new jobs`) : "Not refreshed yet"}</p>
+            {newToday > 0 && <Link href={`/jobs?minScore=60&since=${localDate(since)}`} className="text-xs font-medium text-primary">See {newToday} new good matches →</Link>}
             <Link href="/companies" className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}><Building2 /> Manage companies</Link>
           </Card>
         </div>
