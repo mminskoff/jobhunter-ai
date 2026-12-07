@@ -48,6 +48,8 @@ One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 
 Overview · Jobs (search and filters) · Job detail (match explanation, tailoring, application panel with pre-fill) · Resume review (opens on a changes-only diff with judge verdicts, problems first; tabs for the full side-by-side and the screening check) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
 
+The UI uses [shadcn/ui](https://ui.shadcn.com) components (Radix, new-york style) in `src/components/ui/`, themed through the CSS variables in `src/app/globals.css` (`--primary` is the JobHunter blue). App-specific shared pieces live in `src/components/common.tsx` and `src/components/client.tsx`. Forms that rely on native submission use `NativeSelect` rather than the Radix select. Add a component with `npx shadcn@latest add <name>`.
+
 ## Companies CSV
 
 `data/companies.csv` holds 198 real companies. Board IDs were found by probing public ATS APIs (`npm run probe:ats`); none are invented. Imported rows always start as "not checked yet". A feed is marked verified only after a successful fetch.

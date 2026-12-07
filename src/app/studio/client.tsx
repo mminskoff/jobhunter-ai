@@ -1,8 +1,12 @@
 "use client";
+import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ErrorNote } from "@/components/client";
-import { FactBadge, Rich } from "@/components/ui";
+import { FactBadge, Rich } from "@/components/common";
 import type { Fact, MasterProfile } from "@/lib/types";
 
 export function ResumeImport({ hasProfile }: { hasProfile: boolean }) {
@@ -18,8 +22,8 @@ export function ResumeImport({ hasProfile }: { hasProfile: boolean }) {
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex gap-2">
-        <button className="btn" onClick={() => overwrite() && run(() => api("/api/profile/import", "POST", { overwrite: true }))}>{hasProfile ? "Re-import project resume" : "Import project resume"}</button>
-        <label className="btn cursor-pointer">Upload PDF/DOCX…
+        <Button variant="outline" onClick={() => overwrite() && run(() => api("/api/profile/import", "POST", { overwrite: true }))}>{hasProfile ? "Re-import project resume" : "Import project resume"}</Button>
+        <label className={buttonVariants({ variant: "outline", size: "sm", className: "cursor-pointer" })}>Upload PDF/DOCX…
           <input type="file" accept=".pdf,.docx" className="hidden" onChange={async (e) => {
             const f = e.target.files?.[0]; if (!f || !overwrite()) return;
             const fd = new FormData(); fd.append("file", f); fd.append("overwrite", "true");
@@ -50,9 +54,9 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
           {label && <span className="font-semibold mr-1">{label}</span>}
           {edit ? (
             <div className="space-y-1">
-              <textarea aria-label={`Edit ${fact.id}`} className="input h-24" value={text} onChange={(e) => setText(e.target.value)} />
+              <Textarea aria-label={`Edit ${fact.id}`} className="h-24" value={text} onChange={(e) => setText(e.target.value)} />
               <p className="text-[11px] text-zinc-500">Editing a resume fact changes its status to “confirmed by you”. Use **double asterisks** for bold.</p>
-              <div className="flex gap-2"><button className="btn-primary" onClick={() => patch({ text })}>Save</button><button className="btn" onClick={() => { setEdit(false); setText(fact.text); }}>Cancel</button></div>
+              <div className="flex gap-2"><Button onClick={() => patch({ text })}>Save</Button><Button variant="outline" onClick={() => { setEdit(false); setText(fact.text); }}>Cancel</Button></div>
             </div>
           ) : <Rich text={fact.text} />}
           <div className="text-[11px] text-zinc-400 mt-0.5">{fact.sourceRef}{fact.reviewNote ? ` · ⚠ ${fact.reviewNote}` : ""}</div>
@@ -63,7 +67,7 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
           <select aria-label={`Status of ${fact.id}`} className="text-xs border rounded px-1 py-0.5" value={fact.status} onChange={(e) => patch({ status: e.target.value })}>
             <option value="verified">verified (resume)</option><option value="user_confirmed">confirmed by you</option><option value="unverified">unverified</option><option value="ai_suggestion">AI suggestion</option>
           </select>
-          {!edit && <button className="text-xs text-[#1d4a91]" onClick={() => setEdit(true)}>Edit</button>}
+          {!edit && <button className="text-xs text-primary" onClick={() => setEdit(true)}>Edit</button>}
         </div>
       </div>
     </div>
@@ -78,7 +82,7 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
   const all = [profile.summary, ...profile.employers.flatMap((e) => e.roles.flatMap((r) => r.bullets)), ...profile.earlier.map((e) => e.fact), ...profile.skills.map((s) => s.fact), ...profile.recognition, ...profile.education, ...profile.additions];
   all.forEach((f) => counts[f.status]++);
   return (
-    <section className="card p-4 space-y-4" aria-label="Master profile">
+    <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-4" aria-label="Master profile">
       <div className="flex justify-between items-start">
         <div>
           <h2>Master career profile</h2>
@@ -91,10 +95,10 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
         </div>
       </div>
       {profile.extractionWarnings.length > 0 && <div className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">Extraction notes: {profile.extractionWarnings.join(" ")}</div>}
-      <div><h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">Summary</h3><FactRow fact={profile.summary} /></div>
+      <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Summary</h3><FactRow fact={profile.summary} /></div>
       {profile.employers.map((e) => (
         <div key={e.id}>
-          <h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">{e.name} <span className="text-zinc-500 normal-case font-normal">{e.dates}</span></h3>
+          <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">{e.name} <span className="text-zinc-500 normal-case font-normal">{e.dates}</span></h3>
           {e.roles.map((r) => (
             <div key={r.id} className="mt-2">
               <div className="text-sm"><b>{r.unit}</b> · {r.title}</div>
@@ -103,17 +107,17 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
           ))}
         </div>
       ))}
-      <div><h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">{profile.earlierLabel}</h3>{profile.earlier.map((e) => <FactRow key={e.id} fact={e.fact} label={`${e.company} · ${e.title}, ${e.dates} —`} />)}</div>
-      <div><h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">Skills</h3>{profile.skills.map((s) => <FactRow key={s.id} fact={s.fact} label={`${s.label}:`} />)}</div>
-      <div><h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">Recognition</h3>{profile.recognition.map((f) => <FactRow key={f.id} fact={f} />)}</div>
-      <div><h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">Education</h3>{profile.education.map((f) => <FactRow key={f.id} fact={f} />)}</div>
+      <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">{profile.earlierLabel}</h3>{profile.earlier.map((e) => <FactRow key={e.id} fact={e.fact} label={`${e.company} · ${e.title}, ${e.dates} —`} />)}</div>
+      <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Skills</h3>{profile.skills.map((s) => <FactRow key={s.id} fact={s.fact} label={`${s.label}:`} />)}</div>
+      <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Recognition</h3>{profile.recognition.map((f) => <FactRow key={f.id} fact={f} />)}</div>
+      <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Education</h3>{profile.education.map((f) => <FactRow key={f.id} fact={f} />)}</div>
       <div>
-        <h3 className="text-sm font-semibold text-[#1d4a91] uppercase tracking-wider">Your additions</h3>
+        <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Your additions</h3>
         <p className="text-xs text-zinc-500">Facts not on the resume (e.g. a tool you use). Mark them “confirmed by you” only if true; they’re then usable as evidence for matching.</p>
         {profile.additions.map((f) => <FactRow key={f.id} fact={f} />)}
         <div className="flex gap-2 mt-2">
-          <input aria-label="New fact" className="input" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="e.g. Designed onboarding flows for B2B admin tools" />
-          <button className="btn" disabled={!add.trim()} onClick={async () => { setErr(null); try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Add as confirmed</button>
+          <Input aria-label="New fact" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="e.g. Designed onboarding flows for B2B admin tools" />
+          <Button variant="outline" disabled={!add.trim()} onClick={async () => { setErr(null); try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Add as confirmed</Button>
         </div>
         <ErrorNote text={err} />
       </div>

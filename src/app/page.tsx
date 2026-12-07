@@ -1,6 +1,7 @@
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { Stat, ScoreBadge, money } from "@/components/ui";
+import { Stat, ScoreBadge, money } from "@/components/common";
 import { llmConfigured } from "@/lib/settings";
 import { getProfileMeta } from "@/lib/profile/store";
 
@@ -46,28 +47,28 @@ export default async function Overview() {
         <Stat label="Applied (incl. later stages)" value={applied} href="/applications?status=Applied" />
         <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" />
       </div>
-      <section className="card">
+      <section className="rounded-xl border bg-card text-card-foreground shadow-sm">
         <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200">
           <h2>Next best jobs to work on</h2>
-          <Link href="/jobs" className="text-sm text-[#1d4a91]">All jobs →</Link>
+          <Link href="/jobs" className="text-sm text-primary">All jobs →</Link>
         </div>
         {top.length === 0 ? (
           <p className="p-4 text-sm text-zinc-500">
             No scored jobs yet. <Link className="underline" href="/companies">Refresh company feeds</Link> or <Link className="underline" href="/jobs/new">add a job</Link>.
           </p>
         ) : (
-          <table className="w-full">
-            <tbody>
+          <Table className="w-full">
+            <TableBody>
               {top.map((j) => (
-                <tr key={j.id}>
-                  <td className="td w-12"><ScoreBadge score={j.matchScore} /></td>
-                  <td className="td"><Link className="font-medium hover:underline" href={`/jobs/${j.id}`}>{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName}</div></td>
-                  <td className="td text-xs text-zinc-600">{j.location ?? "—"} · {j.remoteType}</td>
-                  <td className="td text-xs text-zinc-600 whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</td>
-                </tr>
+                <TableRow key={j.id}>
+                  <TableCell className="align-top whitespace-normal w-12"><ScoreBadge score={j.matchScore} /></TableCell>
+                  <TableCell className="align-top whitespace-normal"><Link className="font-medium hover:underline" href={`/jobs/${j.id}`}>{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName}</div></TableCell>
+                  <TableCell className="align-top whitespace-normal text-xs text-zinc-600">{j.location ?? "—"} · {j.remoteType}</TableCell>
+                  <TableCell className="align-top whitespace-normal text-xs text-zinc-600 whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
     </div>

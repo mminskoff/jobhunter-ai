@@ -1,9 +1,14 @@
 "use client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { diffWords } from "diff";
 import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
-import { Rich } from "@/components/ui";
+import { Rich } from "@/components/common";
 import { applyChanges, effectiveText } from "@/lib/tailor/apply";
 import { TRUST_ORDER, activeReview, trustLevel, type TrustLevel } from "@/lib/tailor/trust";
 import { docText, screeningCoverage, type CoverageRow } from "@/lib/tailor/screening";
@@ -98,11 +103,11 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <div className="text-[11px] text-zinc-500">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
       {!locked && (
         <div className="flex flex-wrap gap-1.5 items-center text-xs">
-          <span className={`pill ${c.decision === "accepted" ? "bg-emerald-100 text-emerald-800" : c.decision === "rejected" ? "bg-zinc-200 text-zinc-600" : "bg-amber-100 text-amber-800"}`}>{c.decision}</span>
-          <button className="btn !py-0.5 !text-xs" disabled={blocking(c) && !c.userConfirmed} onClick={() => act({ type: "accept", changeId: c.id })}>Accept</button>
-          <button className="btn !py-0.5 !text-xs" onClick={() => act({ type: "reject", changeId: c.id })}>Reject</button>
-          {(c.kind === "modified" || c.kind === "summary") && <button className="btn !py-0.5 !text-xs" onClick={() => { setEditing(c.id); setDraft(effectiveText(c)); }}>Edit wording</button>}
-          {c.editedText !== undefined && <button className="btn !py-0.5 !text-xs" onClick={() => act({ type: "restore", changeId: c.id })}>{c.userCreated ? "Restore original" : "Restore proposed"}</button>}
+          <Badge variant="outline" className={`border-transparent ${c.decision === "accepted" ? "bg-emerald-100 text-emerald-800" : c.decision === "rejected" ? "bg-zinc-200 text-zinc-600" : "bg-amber-100 text-amber-800"}`}>{c.decision}</Badge>
+          <Button variant="outline" size="sm" disabled={blocking(c) && !c.userConfirmed} onClick={() => act({ type: "accept", changeId: c.id })}>Accept</Button>
+          <Button variant="outline" size="sm" onClick={() => act({ type: "reject", changeId: c.id })}>Reject</Button>
+          {(c.kind === "modified" || c.kind === "summary") && <Button variant="outline" size="sm" onClick={() => { setEditing(c.id); setDraft(effectiveText(c)); }}>Edit wording</Button>}
+          {c.editedText !== undefined && <Button variant="outline" size="sm" onClick={() => act({ type: "restore", changeId: c.id })}>{c.userCreated ? "Restore original" : "Restore proposed"}</Button>}
           {blocking(c) && (
             <label className="inline-flex items-center gap-1 text-red-800">
               <input type="checkbox" checked={Boolean(c.userConfirmed)} onChange={(e) => act({ type: "confirm", changeId: c.id, confirmed: e.target.checked })} />
@@ -113,8 +118,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       )}
       {editing === c.id && (
         <div className="space-y-1">
-          <textarea aria-label="Edit wording" className="input h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <div className="flex gap-2"><button className="btn-primary !text-xs" onClick={async () => { await act({ type: "edit", changeId: c.id, text: draft }); setEditing(null); }}>Save & re-check</button><button className="btn !text-xs" onClick={() => setEditing(null)}>Cancel</button></div>
+          <Textarea aria-label="Edit wording" className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <div className="flex gap-2"><Button size="sm" onClick={async () => { await act({ type: "edit", changeId: c.id, text: draft }); setEditing(null); }}>Save & re-check</Button><Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button></div>
         </div>
       )}
     </div>
@@ -129,11 +134,11 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         {prefix}
         {changed ? <Diff a={c.original} b={effectiveText(c)} /> : <Rich text={f.text} />}
         {c && Controls({ c })}
-        {!c && !locked && editing !== `fact-${f.id}` && <button className="ml-1 text-[11px] text-[#1d4a91]" onClick={() => { setEditing(`fact-${f.id}`); setDraft(f.text); }}>edit</button>}
+        {!c && !locked && editing !== `fact-${f.id}` && <button className="ml-1 text-[11px] text-primary" onClick={() => { setEditing(`fact-${f.id}`); setDraft(f.text); }}>edit</button>}
         {editing === `fact-${f.id}` && (
           <span className="block space-y-1 mt-1">
-            <textarea aria-label={`Edit ${f.id}`} className="input h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <span className="flex gap-2"><button className="btn-primary !text-xs" onClick={async () => { await act({ type: "editFact", factId: f.id, text: draft }); setEditing(null); }}>Save as change</button><button className="btn !text-xs" onClick={() => setEditing(null)}>Cancel</button></span>
+            <Textarea aria-label={`Edit ${f.id}`} className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <span className="flex gap-2"><Button size="sm" onClick={async () => { await act({ type: "editFact", factId: f.id, text: draft }); setEditing(null); }}>Save as change</Button><Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button></span>
           </span>
         )}
       </span>
@@ -143,11 +148,11 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   const Doc = ({ doc, side }: { doc: ResumeDoc; side: "left" | "right" }) => (
     <div className="text-[13px] leading-5 space-y-3">
       <div className="border-b-2 border-zinc-900 pb-2">
-        <div className="text-xl font-bold text-[#1d4a91]">{doc.contact.name}</div>
+        <div className="text-xl font-bold text-primary">{doc.contact.name}</div>
         <div className="text-zinc-600">{doc.contact.headline}</div>
       </div>
       <p>{FactView({ f: doc.summary, side })}</p>
-      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">EXPERIENCE</div>
+      <div className="text-[11px] font-bold tracking-widest text-primary">EXPERIENCE</div>
       {doc.employers.map((e) => (
         <div key={e.id} className="space-y-2">
           <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-zinc-500">{e.dates}</span></div>
@@ -164,7 +169,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
                     const from = origOrder.indexOf(b.id);
                     return (
                       <li key={b.id}>
-                        {side === "right" && from !== i && <span className="pill bg-sky-100 text-sky-800 mr-1">moved {from + 1}→{i + 1}</span>}
+                        {side === "right" && from !== i && <Badge variant="outline" className="border-transparent bg-sky-100 text-sky-800 mr-1">moved {from + 1}→{i + 1}</Badge>}
                         {FactView({ f: b, side })}
                       </li>
                     );
@@ -175,12 +180,12 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           })}
         </div>
       ))}
-      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">{doc.earlierLabel.toUpperCase()}</div>
+      <div className="text-[11px] font-bold tracking-widest text-primary">{doc.earlierLabel.toUpperCase()}</div>
       <ul className="list-disc pl-5 space-y-1">{doc.earlier.map((er) => <li key={er.id}>{FactView({ f: er.fact, side, prefix: `${er.company} · ${er.title}, ${er.dates} — ` })}</li>)}</ul>
-      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">SKILLS</div>
+      <div className="text-[11px] font-bold tracking-widest text-primary">SKILLS</div>
       {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5">Reordered skill groups{Controls({ c: reorderBy.get("skills")! })}</div>}
       {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b>{FactView({ f: s.fact, side })}</div>)}
-      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">RECOGNITION · EDUCATION</div>
+      <div className="text-[11px] font-bold tracking-widest text-primary">RECOGNITION · EDUCATION</div>
       <p className="text-zinc-700">{doc.recognition.map((f) => f.text).join(" · ")}</p>
       <p className="text-zinc-700">{doc.education.map((f) => f.text).join(" · ")}</p>
     </div>
@@ -214,11 +219,11 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     const mixed = isText && groups.size > 1;
     const t = trustLevel(c);
     return (
-      <div className={`card p-3 space-y-2 ${t === "blocked" ? "border-red-300" : ""}`} data-testid="change-card" data-trust={t}>
+      <Card className={`block gap-0 py-0 p-3 space-y-2 ${t === "blocked" ? "border-red-300" : ""}`} data-testid="change-card" data-trust={t}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className={`pill ${isText ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{kindLabel}</span>
+          <Badge variant="outline" className={`border-transparent ${isText ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{kindLabel}</Badge>
           <span className="font-medium text-zinc-700">{loc}</span>
-          {isText && <span className={`pill ${TRUST_BADGE[t].cls}`}>{TRUST_BADGE[t].text}</span>}
+          {isText && <Badge variant="outline" className={`border-transparent ${TRUST_BADGE[t].cls}`}>{TRUST_BADGE[t].text}</Badge>}
         </div>
         {isText && <p className="text-sm leading-6"><Diff a={c.original} b={effectiveText(c)} /></p>}
         {!isText && c.originalOrder && c.proposedOrder && (
@@ -227,8 +232,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
               const from = c.originalOrder!.indexOf(id);
               return (
                 <li key={id} className={from !== i ? "" : "text-zinc-500"}>
-                  {from > i && <span className="pill bg-emerald-100 text-emerald-800 mr-1">↑ was {from + 1}</span>}
-                  {from < i && from >= 0 && <span className="pill bg-zinc-100 text-zinc-600 mr-1">↓ was {from + 1}</span>}
+                  {from > i && <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800 mr-1">↑ was {from + 1}</Badge>}
+                  {from < i && from >= 0 && <Badge variant="outline" className="border-transparent bg-zinc-100 text-zinc-600 mr-1">↓ was {from + 1}</Badge>}
                   {short(where.get(id)?.text || id)}
                 </li>
               );
@@ -239,7 +244,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         {mixed && <p className="text-xs text-amber-700">⚠ Combines facts from {groups.size} different roles. Check nothing is credited to the wrong job.</p>}
         {isText && <JudgeChecks c={c} />}
         {Controls({ c })}
-      </div>
+      </Card>
     );
   };
 
@@ -268,9 +273,9 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   const CoverageLine = ({ r }: { r: CoverageRow }) => (
     <li className="py-2 space-y-1" data-testid="coverage-row" data-status={r.status}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className={`pill ${STATUS[r.status].cls}`}>{STATUS[r.status].text}</span>
+        <Badge variant="outline" className={`border-transparent ${STATUS[r.status].cls}`}>{STATUS[r.status].text}</Badge>
         <span className="font-medium">{r.label}</span>
-        {r.mustHave && <span className="pill bg-violet-100 text-violet-800">must-have</span>}
+        {r.mustHave && <Badge variant="outline" className="border-transparent bg-violet-100 text-violet-800">must-have</Badge>}
       </div>
       <p className="text-xs text-zinc-600">
         {r.status === "same" && <>Your resume uses the posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;.</>}
@@ -279,15 +284,15 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         {r.status === "unproven" && <>The posting asks for this (&ldquo;{r.postingPhrase}&rdquo;) and nothing on your resume shows it. Don&apos;t add it unless it&apos;s true; address it in a cover letter or interview instead.</>}
       </p>
       {r.status === "different" && r.fact && !locked && editing !== `scr-${r.fact.id}` && (
-        <button className="btn !py-0.5 !text-xs" onClick={() => { setEditing(`scr-${r.fact!.id}`); setDraft(r.fact!.text); }}>Edit this line</button>
+        <Button variant="outline" size="sm" onClick={() => { setEditing(`scr-${r.fact!.id}`); setDraft(r.fact!.text); }}>Edit this line</Button>
       )}
       {r.fact && editing === `scr-${r.fact.id}` && (
         <div className="space-y-1">
           <p className="text-[11px] text-zinc-500">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
-          <textarea aria-label="Edit line" className="input h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <Textarea aria-label="Edit line" className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
           <div className="flex gap-2">
-            <button className="btn-primary !text-xs" disabled={saving} onClick={() => saveLine(r.fact!.id, draft)}>{saving ? "Saving & checking…" : "Save as change"}</button>
-            <button className="btn !text-xs" onClick={() => setEditing(null)}>Cancel</button>
+            <Button size="sm" disabled={saving} onClick={() => saveLine(r.fact!.id, draft)}>{saving ? "Saving & checking…" : "Save as change"}</Button>
+            <Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button>
           </div>
         </div>
       )}
@@ -300,7 +305,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     const count = (rows: CoverageRow[], st: CoverageRow["status"]) => rows.filter((r) => r.status === st).length;
     return (
       <div className="space-y-4" aria-label="Screening check">
-        <section className="card p-4 space-y-2">
+        <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-2">
           <h2 className="text-sm font-semibold">How a screener sees this version</h2>
           <p className="text-xs text-zinc-500">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
           <p className="text-sm" data-testid="coverage-summary">
@@ -308,7 +313,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           </p>
           <ul className="divide-y divide-zinc-100">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
         </section>
-        <details className="card p-4" data-testid="parser-view">
+        <details className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" data-testid="parser-view">
           <summary className="text-sm font-semibold cursor-pointer">What a parser reads</summary>
           <p className="text-xs text-zinc-500 my-2">
             {screening.parsed
@@ -332,46 +337,48 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
 
   return (
     <div className="space-y-4">
-      <div className="card p-3 flex flex-wrap items-center gap-3 sticky top-0 z-10">
+      <Card className="block gap-0 py-0 p-3 flex flex-wrap items-center gap-3 sticky top-0 z-10">
         <span className="text-sm">{changes.length} changes · {pending} pending · <span className={blocked ? "text-red-700" : ""}>{blocked} unsupported</span></span>
-        {!locked && <button className="btn" onClick={() => act({ type: "acceptAllSafe" })}>Accept all changes with no issues</button>}
+        {!locked && <Button variant="outline" onClick={() => act({ type: "acceptAllSafe" })}>Accept all changes with no issues</Button>}
         {!locked && (
-          <button data-testid="approve" className="btn-primary" disabled={busy} onClick={async () => {
-            setBusy(true); setErr(null);
-            try { await api(`/api/versions/${versionId}/approve`); setProblems([]); router.refresh(); }
-            catch (e) { setErr((e as Error).message); setProblems((e as Error).message.split(/(?<=\.)\s/)); }
-            finally { setBusy(false); }
-          }}>Approve final draft</button>
+          <Button data-testid="approve" disabled={busy} onClick={async () => {
+ setBusy(true); setErr(null);
+ try { await api(`/api/versions/${versionId}/approve`); setProblems([]); router.refresh(); }
+ catch (e) { setErr((e as Error).message); setProblems((e as Error).message.split(/(?<=\.)\s/)); }
+ finally { setBusy(false); }
+ }}>Approve final draft</Button>
         )}
         {locked && (
-          <button data-testid="export" className="btn-primary" disabled={busy} onClick={async () => {
-            setBusy(true); setErr(null);
-            try { await api(`/api/versions/${versionId}/export`); router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-          }}>{busy ? "Exporting…" : "Export PDF + DOCX"}</button>
+          <Button data-testid="export" disabled={busy} onClick={async () => {
+ setBusy(true); setErr(null);
+ try { await api(`/api/versions/${versionId}/export`); router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+ }}>{busy ? "Exporting…" : "Export PDF + DOCX"}</Button>
         )}
-        {locked && <span className="pill bg-emerald-100 text-emerald-800">Approved — locked</span>}
-      </div>
+        {locked && <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800">Approved — locked</Badge>}
+      </Card>
       <ErrorNote text={err} />
       {problems.length > 0 && !err && <ErrorNote text={problems.join(" ")} />}
       {exports.length > 0 && (
-        <div className="card p-3 text-sm space-y-1" data-testid="exports">
+        <Card className="block gap-0 py-0 p-3 text-sm space-y-1" data-testid="exports">
           <div className="font-medium">Exports</div>
           {exports.map((e) => (
             <div key={e.id} className="flex gap-3 items-center">
-              <a className="text-[#1d4a91] underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
-              <span className={`pill ${e.validation.ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{e.validation.ok ? "validated" : "validation failed"}</span>
+              <a className="text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
+              <Badge variant="outline" className={`border-transparent ${e.validation.ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{e.validation.ok ? "validated" : "validation failed"}</Badge>
               {e.pageCount != null && <span className="text-xs text-zinc-500">{e.pageCount} pages</span>}
               {e.validation.missing.length > 0 && <span className="text-xs text-red-700">missing: {e.validation.missing.join(", ")}</span>}
               {e.validation.warnings.map((w, i) => <span key={i} className="text-xs text-amber-700">{w}</span>)}
             </div>
           ))}
-        </div>
+        </Card>
       )}
-      <div className="flex gap-1 text-sm" role="tablist">
-        <button role="tab" aria-selected={view === "changes"} className={view === "changes" ? "btn-primary" : "btn"} onClick={() => setView("changes")}>Changes only ({changes.length})</button>
-        <button role="tab" aria-selected={view === "full"} className={view === "full" ? "btn-primary" : "btn"} onClick={() => setView("full")}>Full resume side by side</button>
-        {screening && <button role="tab" aria-selected={view === "screening"} className={view === "screening" ? "btn-primary" : "btn"} onClick={() => setView("screening")}>Screening check</button>}
-      </div>
+      <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
+        <TabsList>
+          <TabsTrigger value="changes">Changes only ({changes.length})</TabsTrigger>
+          <TabsTrigger value="full">Full resume side by side</TabsTrigger>
+          {screening && <TabsTrigger value="screening">Screening check</TabsTrigger>}
+        </TabsList>
+      </Tabs>
       {view === "changes" && (
         <div className="space-y-4" aria-label="Changes only">
           {changes.length === 0 && <p className="text-sm text-zinc-500">No changes proposed. The tailored resume is identical to the original.</p>}
@@ -405,8 +412,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       {view === "screening" && ScreeningPanel()}
       {view === "full" && (
         <div className="grid grid-cols-2 gap-4">
-          <section className="card p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
-          <section className="card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
         </div>
       )}
     </div>

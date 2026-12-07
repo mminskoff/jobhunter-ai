@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 export async function api<T = unknown>(url: string, method = "POST", body?: unknown): Promise<T> {
   const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -11,9 +12,9 @@ export async function api<T = unknown>(url: string, method = "POST", body?: unkn
 
 /** Button that POSTs to an endpoint, shows result/error, and refreshes server data. */
 export function ActionButton({
-  url, body, label, busyLabel, className = "btn", onDone, confirm: confirmMsg, testId,
+  url, body, label, busyLabel, className, variant = "outline", onDone, confirm: confirmMsg, testId,
 }: {
-  url: string; body?: unknown; label: string; busyLabel?: string; className?: string;
+  url: string; body?: unknown; label: string; busyLabel?: string; className?: string; variant?: "default" | "outline" | "destructive" | "secondary" | "ghost";
   onDone?: (data: unknown) => void; confirm?: string; testId?: string;
 }) {
   const router = useRouter();
@@ -21,7 +22,9 @@ export function ActionButton({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <span className="inline-flex items-center gap-2">
-      <button
+      <Button
+        size="sm"
+        variant={variant}
         data-testid={testId}
         className={className}
         disabled={busy}
@@ -42,7 +45,7 @@ export function ActionButton({
         }}
       >
         {busy ? busyLabel ?? "Working…" : label}
-      </button>
+      </Button>
       {msg && <span className={`text-xs ${msg.ok ? "text-emerald-700" : "text-red-700"}`} role="status">{msg.text}</span>}
     </span>
   );

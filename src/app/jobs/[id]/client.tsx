@@ -1,4 +1,10 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ErrorNote } from "@/components/client";
@@ -14,10 +20,10 @@ export function PrefillButton({ jobId, resumeFile }: { jobId: string; resumeFile
   const [r, setR] = useState<PrefillReport | null>(null);
   return (
     <div className="rounded border border-zinc-200 p-2 space-y-2 text-sm">
-      <button data-testid="prefill" className="btn-primary w-full" disabled={busy} onClick={async () => {
-        setBusy(true); setErr(null); setR(null);
-        try { setR(await api<PrefillReport>(`/api/jobs/${jobId}/prefill`)); router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-      }}>{busy ? "Opening application…" : "Open & pre-fill application"}</button>
+      <Button data-testid="prefill" className="w-full" disabled={busy} onClick={async () => {
+ setBusy(true); setErr(null); setR(null);
+ try { setR(await api<PrefillReport>(`/api/jobs/${jobId}/prefill`)); router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+ }}>{busy ? "Opening application…" : "Open & pre-fill application"}</Button>
       <p className="text-[11px] text-zinc-500">
         Opens the form in a new browser window and fills your name, email, phone and links{resumeFile ? `, and attaches ${resumeFile}` : ""}. You answer the rest and click Submit yourself.
         {!resumeFile && <span className="text-amber-700"> No approved resume yet: approve and export one first so it can be attached.</span>}
@@ -43,11 +49,11 @@ export function TailorButton({ jobId, llm, disabled }: { jobId: string; llm: boo
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-end gap-1">
-      <button data-testid="tailor" className="btn-primary" disabled={busy || disabled} title={disabled ? "Add a full description first" : ""} onClick={async () => {
-        setBusy(true); setErr(null);
-        try { const r = await api<{ versionId: string }>(`/api/jobs/${jobId}/tailor`); router.push(`/studio/${r.versionId}`); }
-        catch (e) { setErr((e as Error).message); setBusy(false); }
-      }}>{busy ? (llm ? "Tailoring with LLM…" : "Tailoring…") : "Tailor resume"}</button>
+      <Button data-testid="tailor" disabled={busy || disabled} title={disabled ? "Add a full description first" : ""} onClick={async () => {
+ setBusy(true); setErr(null);
+ try { const r = await api<{ versionId: string }>(`/api/jobs/${jobId}/tailor`); router.push(`/studio/${r.versionId}`); }
+ catch (e) { setErr((e as Error).message); setBusy(false); }
+ }}>{busy ? (llm ? "Tailoring with LLM…" : "Tailoring…") : "Tailor resume"}</Button>
       <span className="text-[11px] text-zinc-500">{llm ? "LLM rewrite + fact checks" : "Deterministic mode (no LLM key)"}</span>
       {err && <span className="text-xs text-red-700 max-w-xs text-right" role="alert">{err}</span>}
     </div>
@@ -59,18 +65,18 @@ export function DescriptionEditor({ jobId, initial }: { jobId: string; initial: 
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
-  if (!open) return <button className="btn" onClick={() => setOpen(true)}>Edit description</button>;
+  if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>Edit description</Button>;
   return (
     <div className="fixed inset-0 bg-black/30 z-10 flex items-center justify-center p-8">
-      <div className="card p-4 w-full max-w-3xl space-y-2">
+      <Card className="block gap-0 py-0 p-4 w-full max-w-3xl space-y-2">
         <h2>Edit description</h2>
-        <textarea aria-label="Description" className="input h-96 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+        <Textarea aria-label="Description" className="h-96 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
         <ErrorNote text={err} />
         <div className="flex justify-end gap-2">
-          <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
-          <button className="btn-primary" onClick={async () => { try { await api(`/api/jobs/${jobId}`, "PATCH", { description: text }); setOpen(false); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Save & rescore</button>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button onClick={async () => { try { await api(`/api/jobs/${jobId}`, "PATCH", { description: text }); setOpen(false); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Save & rescore</Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -90,22 +96,22 @@ export function ApplicationPanel(props: {
   };
   const ready = Object.entries(props.checklist).filter(([k]) => k !== "submittedOnCompanySite").every(([, v]) => v);
   return (
-    <section className="card p-4 space-y-3" aria-label="Application">
+    <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-3" aria-label="Application">
       <h2>Application</h2>
       <div>
-        <label className="label" htmlFor="status">Status</label>
-        <select id="status" data-testid="status-select" className="input" value={props.status} onChange={(e) => post({ status: e.target.value })}>
+        <Label htmlFor="status" className="mb-1 text-xs text-muted-foreground">Status</Label>
+        <NativeSelect id="status" data-testid="status-select" value={props.status} onChange={(e) => post({ status: e.target.value })}>
           {APPLICATION_STATUSES.map((s) => <option key={s}>{s}</option>)}
-        </select>
+        </NativeSelect>
       </div>
       <div>
-        <label className="label" htmlFor="appliedAt">Applied on</label>
-        <input id="appliedAt" type="date" className="input" defaultValue={props.appliedAt} onBlur={(e) => post({ appliedAt: e.target.value || null })} />
+        <Label htmlFor="appliedAt" className="mb-1 text-xs text-muted-foreground">Applied on</Label>
+        <Input id="appliedAt" type="date" defaultValue={props.appliedAt} onBlur={(e) => post({ appliedAt: e.target.value || null })} />
       </div>
       {props.applyUrl && <PrefillButton jobId={props.jobId} resumeFile={props.resumeFile} />}
-      {props.applyUrl && <a className="text-sm text-[#1d4a91] underline break-all" href={props.applyUrl} target="_blank" rel="noreferrer">Apply on company site ↗</a>}
+      {props.applyUrl && <a className="text-sm text-primary underline break-all" href={props.applyUrl} target="_blank" rel="noreferrer">Apply on company site ↗</a>}
       <div className="space-y-1">
-        <div className="label">Checklist {ready && <span className="text-emerald-700">· ready to submit</span>}</div>
+        <div className="mb-1 text-xs font-medium text-muted-foreground">Checklist {ready && <span className="text-emerald-700">· ready to submit</span>}</div>
         {Object.entries(props.labels).map(([k, label]) => (
           <label key={k} className="flex gap-2 text-sm items-start">
             <input type="checkbox" className="mt-1" checked={Boolean(props.checklist[k])} onChange={(e) => post({ checklist: { [k]: e.target.checked } })} />
@@ -114,9 +120,9 @@ export function ApplicationPanel(props: {
         ))}
       </div>
       <div>
-        <label className="label" htmlFor="notes">Notes</label>
-        <textarea id="notes" className="input h-24" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <button className="btn mt-1" onClick={() => post({ notes })}>Save notes</button>
+        <Label htmlFor="notes" className="mb-1 text-xs text-muted-foreground">Notes</Label>
+        <Textarea id="notes" className="h-24" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Button variant="outline" className="mt-1" onClick={() => post({ notes })}>Save notes</Button>
         {saved && <span className="text-xs text-emerald-700 ml-2">Saved</span>}
       </div>
       <ErrorNote text={err} />
