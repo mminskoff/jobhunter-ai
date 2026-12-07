@@ -2,6 +2,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { ActionButton } from "@/components/client";
 import { ChecklistItems, MarkAppliedButton, TailorButton } from "./client";
+import { ArrowUpRight, Check } from "lucide-react";
 
 const STEPS = ["Tailor resume", "Review & approve", "Export", "Apply"] as const;
 const APPLIED = new Set(["Applied", "Recruiter Screen", "Interviewing", "Offer", "Rejected", "Withdrawn"]);
@@ -28,16 +29,16 @@ export function ApplyFlow(p: {
   const beforeSubmit = ["portfolioLinkReady", "coverLetterIfRequired", "workAuthorizationAnswered", "salaryExpectationDecided"];
 
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-sm" aria-label="Apply" data-testid="apply-flow">
-      <ol className="flex flex-wrap border-b text-sm" aria-label="Steps">
+    <section className="rounded-xl border bg-card text-card-foreground shadow-card" aria-label="Apply" data-testid="apply-flow">
+      <ol className="flex flex-wrap border-b bg-zinc-50/60 text-[13px]" aria-label="Steps">
         {STEPS.map((label, i) => {
           const n = i + 1;
           const state = n < step ? "done" : n === step ? "current" : "todo";
           return (
             <li key={label} aria-current={state === "current" ? "step" : undefined}
-              className={`flex flex-1 min-w-36 items-center gap-2 px-4 py-3 ${state === "current" ? "font-semibold text-primary" : state === "done" ? "text-emerald-700" : "text-muted-foreground"}`}>
-              <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs ${state === "current" ? "bg-primary text-primary-foreground" : state === "done" ? "bg-emerald-600 text-white" : "border"}`}>
-                {state === "done" ? "✓" : n}
+              className={`relative flex min-w-36 flex-1 items-center gap-2.5 px-5 py-3.5 ${state === "current" ? "font-semibold text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary" : state === "done" ? "font-medium text-emerald-700" : "text-muted-foreground"}`}>
+              <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "current" ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : state === "done" ? "bg-emerald-500 text-white" : "border bg-card"}`}>
+                {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : n}
               </span>
               {label}
             </li>
@@ -45,7 +46,7 @@ export function ApplyFlow(p: {
         })}
       </ol>
 
-      <div className="space-y-3 p-5" data-testid="next-step">
+      <div className="space-y-3 p-6" data-testid="next-step">
         {step === 1 && (
           <Step title="Make a version of your resume for this job" text="Your original resume is never changed. Every claim is checked against it.">
             <TailorButton jobId={p.jobId} llm={p.llm} disabled={!p.canTailor} />
@@ -75,7 +76,7 @@ export function ApplyFlow(p: {
                 <Num n={1} />
                 <div className="space-y-1">
                   {p.applicationUrl ? (
-                    <a href={p.applicationUrl} target="_blank" rel="noreferrer" className={buttonVariants()} data-testid="open-application">Open application ↗</a>
+                    <a href={p.applicationUrl} target="_blank" rel="noreferrer" className={buttonVariants()} data-testid="open-application">Open application <ArrowUpRight /></a>
                   ) : (
                     <p className="text-amber-800">No application link is saved for this job. Apply from the company&apos;s careers page.</p>
                   )}
@@ -131,5 +132,5 @@ function Step({ title, text, children }: { title: string; text: string; children
 }
 
 const Num = ({ n }: { n: number }) => (
-  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">{n}</span>
+  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{n}</span>
 );

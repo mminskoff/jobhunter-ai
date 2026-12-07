@@ -6,7 +6,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { FeedStatus, fmtDate } from "@/components/common";
+import { CompanyAvatar, FeedStatus, PageHeader, fmtDate } from "@/components/common";
+import { ArrowUpRight, Search } from "lucide-react";
 import { ActionButton } from "@/components/client";
 import { CompanyImport, RefreshAll } from "./client";
 
@@ -28,25 +29,23 @@ export default async function Companies({ searchParams }: { searchParams: Promis
   const total = await prisma.company.count();
   return (
     <div className="space-y-4 max-w-7xl">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1>Companies</h1>
-          <p className="text-sm text-zinc-500">{total} companies. A feed is only marked verified after a successful retrieval. Failures never mean “no jobs.”</p>
-        </div>
-        <div className="flex gap-2 items-center flex-wrap">
+      <PageHeader
+        title="Companies"
+        description={<>{total} companies. A feed is only marked verified after a successful retrieval. A failure never means “no jobs.”</>}
+        actions={<>
+          <a className={buttonVariants({ variant: "ghost", size: "sm" })} href="/api/companies/sample">Sample CSV</a>
+          <a className={buttonVariants({ variant: "outline", size: "sm" })} href="/api/companies/export">Export CSV</a>
           <RefreshAll />
-          <a className={buttonVariants({ variant: "outline" })} href="/api/companies/export">Export CSV</a>
-          <a className={buttonVariants({ variant: "outline" })} href="/api/companies/sample">Sample CSV</a>
-        </div>
-      </div>
+        </>}
+      />
       <CompanyImport />
-      <form className="flex gap-2 items-end flex-wrap" method="get">
-        <div><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Search</Label><Input id="cq" name="q" defaultValue={q} className="w-56" placeholder="Company name" /></div>
+      <form className="flex gap-2 items-end flex-wrap rounded-xl border bg-card p-3 shadow-card" method="get">
+        <div className="relative"><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Search</Label><Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" /><Input id="cq" name="q" defaultValue={q} className="w-64 pl-8" placeholder="Company name" /></div>
         <div>
           <Label htmlFor="cs" className="mb-1 text-xs text-muted-foreground">Feed status</Label>
           <NativeSelect id="cs" name="status" defaultValue={status ?? ""} className="w-52">
             <option value="">All</option><option value="verified">Verified</option><option value="unverified">Not checked yet</option>
-            <option value="errors">Errors</option><option value="unsupported">Unsupported ATS</option><option value="invalid_board">Invalid board</option>
+            <option value="errors">Errors</option><option value="unsupported">Unsupported ATS</option><option value="careers">Career site</option><option value="invalid_board">Invalid board</option>
           </NativeSelect>
         </div>
         <div>
@@ -57,11 +56,11 @@ export default async function Companies({ searchParams }: { searchParams: Promis
       </form>
       <Card className="block gap-0 py-0 overflow-x-auto">
         <Table className="w-full">
-          <TableHeader><TableRow><TableHead >Company</TableHead><TableHead >Tier</TableHead><TableHead >ATS</TableHead><TableHead >Feed</TableHead><TableHead >Design jobs</TableHead><TableHead >Last success</TableHead><TableHead >Details</TableHead><TableHead ></TableHead></TableRow></TableHeader>
+          <TableHeader className="bg-zinc-50/80"><TableRow><TableHead >Company</TableHead><TableHead >Tier</TableHead><TableHead >ATS</TableHead><TableHead >Feed</TableHead><TableHead >Design jobs</TableHead><TableHead >Last success</TableHead><TableHead >Details</TableHead><TableHead ></TableHead></TableRow></TableHeader>
           <TableBody>
             {companies.map((c) => (
               <TableRow key={c.id} data-testid="company-row">
-                <TableCell className="align-top whitespace-normal"><div className="font-medium">{c.name}</div>{c.careersUrl && <a className="text-xs text-zinc-500 hover:underline" href={c.careersUrl} target="_blank" rel="noreferrer">careers ↗</a>}</TableCell>
+                <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={c.name} /><div><div className="font-medium">{c.name}</div>{c.careersUrl && <a className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground" href={c.careersUrl} target="_blank" rel="noreferrer">careers <ArrowUpRight className="size-3" /></a>}</div></div></TableCell>
                 <TableCell className="align-top whitespace-normal">{c.tier}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{c.atsProvider}{c.atsBoardId ? <span className="text-zinc-500"> / {c.atsBoardId}</span> : null}</TableCell>
                 <TableCell className="align-top whitespace-normal"><FeedStatus status={c.verificationStatus} /></TableCell>

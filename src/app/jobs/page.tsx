@@ -10,7 +10,8 @@ import { SORT_DEFAULT_DIR, buildJobOrder, buildJobWhere, parseFilters, sortBySta
 import { getSettings } from "@/lib/settings";
 import { SENIORITY_LEVELS, familyLabel } from "@/lib/roles";
 import { APPLICATION_STATUSES } from "@/lib/types";
-import { AppStatusBadge, Empty, ScoreBadge, fmtDate, money } from "@/components/common";
+import { AppStatusBadge, CompanyAvatar, Empty, PageHeader, ScoreBadge, fmtDate, money } from "@/components/common";
+import { ChevronDown, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     return q ? `/jobs?${q}` : "/jobs";
   };
   const Pager = () => (
-    <nav className="flex items-center justify-between gap-3 px-4 py-3 text-sm" aria-label="Pages">
+    <nav className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]" aria-label="Pages">
       <span className="text-muted-foreground" data-testid="showing">
         {count ? `Showing ${skip + 1}–${skip + jobs.length} of ${count}` : "No jobs"}
       </span>
@@ -66,87 +67,132 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     const active = (f.sort ?? "score") === k;
     return (
       <TableHead className={className} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : undefined}>
-        <Link href={sortHref(k)} className={`inline-flex items-center gap-1 hover:text-primary ${active ? "text-primary" : ""}`} data-testid={`sort-${k}`}>
-          {children}<span aria-hidden className="text-[10px]">{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
+        <Link href={sortHref(k)} className={`group inline-flex items-center gap-1 hover:text-foreground ${active ? "text-foreground" : ""}`} data-testid={`sort-${k}`}>
+          {children}<span aria-hidden className={`text-[10px] ${active ? "" : "opacity-0 group-hover:opacity-60"}`}>{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
         </Link>
       </TableHead>
     );
   };
+  // One-click filters: each merges its params into the current query; clicking an active chip removes them.
+  const chipHref = (params: Record<string, string>, active: boolean) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "page") p.set(k, Array.isArray(v) ? v.join(",") : v);
+    for (const [k, v] of Object.entries(params)) { if (active) p.delete(k); else p.set(k, v); }
+    const q = p.toString();
+    return q ? `/jobs?${q}` : "/jobs";
+  };
+  const CHIPS: [string, Record<string, string>][] = [
+    ["High matches 75+", { minScore: "75" }],
+    ["Remote", { remote: "remote" }],
+    ["Hybrid", { remote: "hybrid" }],
+    ["Senior IC+", { seniority: "senior,staff,principal,lead" }],
+    ["Salary listed", { hideUnknownSalary: "1" }],
+    ["Applied", { status: "Applied" }],
+  ];
+  const advancedSet = Boolean(f.company || f.seniority || f.location || f.minSalary || f.since || f.status || f.ats || f.hideUnknownSalary || !f.targetOnly || f.anyLocation || f.includeClosed);
+  const field = "mb-1.5 text-xs font-medium text-muted-foreground";
   return (
-    <div className="space-y-4 max-w-7xl">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1>Jobs</h1>
-          <p className="text-sm text-zinc-500">{count} matching. Scores are prioritization aids, not predictions. Unknown salary/location is never counted against a job.</p>
+    <div className="max-w-7xl">
+      <PageHeader
+        title="Jobs"
+        description={<>{count} matching. Scores help you prioritize; they don&apos;t predict outcomes. Unknown salary or location never counts against a job.</>}
+        actions={<Link href="/jobs/new" className={buttonVariants()}><Plus /> Add job</Link>}
+      />
+      <form method="get" className="rounded-xl border bg-card p-3 shadow-card" aria-label="Job filters">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="relative min-w-64 flex-1">
+            <Label htmlFor="q" className="sr-only">Keyword</Label>
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="q" name="q" defaultValue={f.q} placeholder="Search title, company or description" className="pl-8" />
+          </div>
+          <div className="w-40">
+            <Label htmlFor="family" className="sr-only">Role family</Label>
+            <NativeSelect id="family" name="family" defaultValue={f.family ?? "any"} aria-label="Role family">
+              <option value="any">All design roles</option>
+              {settings.roles.families.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </NativeSelect>
+          </div>
+          <div className="w-36">
+            <Label htmlFor="remote" className="sr-only">Work arrangement</Label>
+            <NativeSelect id="remote" name="remote" defaultValue={f.remote ?? ""} aria-label="Work arrangement"><option value="">Any arrangement</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option><option value="unknown">Unknown</option></NativeSelect>
+          </div>
+          <div className="w-32">
+            <Label htmlFor="minScore" className="sr-only">Min match</Label>
+            <Input id="minScore" name="minScore" type="number" min={0} max={100} defaultValue={f.minScore} placeholder="Min match" />
+          </div>
+          <div className="w-44">
+            <Label htmlFor="sort" className="sr-only">Sort</Label>
+            <NativeSelect id="sort" name="sort" defaultValue={f.sort} aria-label="Sort"><option value="score">Sort: Best match</option><option value="newest">Sort: Newest</option><option value="salary">Sort: Salary</option><option value="company">Sort: Company</option><option value="title">Sort: Role</option><option value="status">Sort: Furthest along</option></NativeSelect>
+          </div>
+          <Button>Search</Button>
+          <Link href="/jobs" className={buttonVariants({ variant: "ghost" })}>Reset</Link>
         </div>
-        <Link href="/jobs/new" className={buttonVariants()}>Add job by URL or paste</Link>
-      </div>
-      <form method="get" className="rounded-xl border bg-card text-card-foreground shadow-sm p-3 grid grid-cols-2 md:grid-cols-6 gap-2 items-end" aria-label="Job filters">
-        <div className="col-span-2"><Label htmlFor="q" className="mb-1 text-xs text-muted-foreground">Keyword</Label><Input id="q" name="q" defaultValue={f.q} placeholder="title, company or description" /></div>
-        <div><Label htmlFor="company" className="mb-1 text-xs text-muted-foreground">Company</Label><Input id="company" name="company" defaultValue={f.company} /></div>
-        <div>
-          <Label htmlFor="family" className="mb-1 text-xs text-muted-foreground">Role family</Label>
-          <NativeSelect id="family" name="family" defaultValue={f.family ?? "any"}>
-            <option value="any">Any</option>
-            {settings.roles.families.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-          </NativeSelect>
-        </div>
-        <div>
-          <Label htmlFor="seniority" className="mb-1 text-xs text-muted-foreground">Seniority</Label>
-          <NativeSelect id="seniority" name="seniority" defaultValue={f.seniority?.join(",") ?? ""}>
-            <option value="">Any</option>
-            <option value="senior,staff,principal,lead">Senior IC+ (senior/staff/principal/lead)</option>
-            {SENIORITY_LEVELS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </NativeSelect>
-        </div>
-        <div><Label htmlFor="location" className="mb-1 text-xs text-muted-foreground">Location contains</Label><Input id="location" name="location" defaultValue={f.location} placeholder="New York, NJ" /></div>
-        <div>
-          <Label htmlFor="remote" className="mb-1 text-xs text-muted-foreground">Work arrangement</Label>
-          <NativeSelect id="remote" name="remote" defaultValue={f.remote ?? ""}><option value="">Any</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option><option value="unknown">Unknown</option></NativeSelect>
-        </div>
-        <div><Label htmlFor="minSalary" className="mb-1 text-xs text-muted-foreground">Min salary (max of range)</Label><Input id="minSalary" name="minSalary" type="number" step="10000" defaultValue={f.minSalary} placeholder="e.g. 180000" /></div>
-        <div><Label htmlFor="minScore" className="mb-1 text-xs text-muted-foreground">Min match</Label><Input id="minScore" name="minScore" type="number" defaultValue={f.minScore} placeholder="0–100" /></div>
-        <div><Label htmlFor="since" className="mb-1 text-xs text-muted-foreground">Discovered since</Label><Input id="since" name="since" type="date" defaultValue={f.since} /></div>
-        <div>
-          <Label htmlFor="status" className="mb-1 text-xs text-muted-foreground">Application status</Label>
-          <NativeSelect id="status" name="status" defaultValue={f.status ?? ""}><option value="">Any</option>{APPLICATION_STATUSES.map((s) => <option key={s}>{s}</option>)}</NativeSelect>
-        </div>
-        <div>
-          <Label htmlFor="ats" className="mb-1 text-xs text-muted-foreground">Source</Label>
-          <NativeSelect id="ats" name="ats" defaultValue={f.ats ?? ""}><option value="">Any</option><option value="greenhouse">Greenhouse</option><option value="lever">Lever</option><option value="ashby">Ashby</option><option value="manual">Manual</option></NativeSelect>
-        </div>
-        <div>
-          <Label htmlFor="sort" className="mb-1 text-xs text-muted-foreground">Sort</Label>
-          <NativeSelect id="sort" name="sort" defaultValue={f.sort}><option value="score">Best match</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="company">Company</option><option value="title">Role</option><option value="status">Status (furthest along)</option></NativeSelect>
-        </div>
-        <div className="col-span-2 md:col-span-6 flex items-center gap-4 text-sm">
-          <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="hideUnknownSalary" value="1" defaultChecked={f.hideUnknownSalary} /> Hide unknown salary</label>
-          <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="targetOnly" value="0" defaultChecked={!f.targetOnly} /> Include non-target design titles</label>
-          <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="anyLocation" value="1" defaultChecked={f.anyLocation} /> Include jobs outside my locations</label>
-          <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="includeClosed" value="1" defaultChecked={f.includeClosed} /> Include closed listings</label>
-          <span className="flex-1" />
-          <Link href="/jobs" className={buttonVariants({ variant: "outline" })}>Reset</Link>
-          <Button>Apply filters</Button>
-        </div>
+        <details className="group mt-2" open={advancedSet}>
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="size-3.5" /> More filters <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-2 grid grid-cols-2 gap-3 border-t pt-3 md:grid-cols-4">
+            <div><Label htmlFor="company" className={field}>Company</Label><Input id="company" name="company" defaultValue={f.company} /></div>
+            <div>
+              <Label htmlFor="seniority" className={field}>Seniority</Label>
+              <NativeSelect id="seniority" name="seniority" defaultValue={f.seniority?.join(",") ?? ""}>
+                <option value="">Any</option>
+                <option value="senior,staff,principal,lead">Senior IC+ (senior/staff/principal/lead)</option>
+                {SENIORITY_LEVELS.map((x) => <option key={x} value={x}>{x}</option>)}
+              </NativeSelect>
+            </div>
+            <div><Label htmlFor="location" className={field}>Location contains</Label><Input id="location" name="location" defaultValue={f.location} placeholder="New York, NJ" /></div>
+            <div><Label htmlFor="minSalary" className={field}>Min salary (top of range)</Label><Input id="minSalary" name="minSalary" type="number" step="10000" defaultValue={f.minSalary} placeholder="e.g. 180000" /></div>
+            <div><Label htmlFor="since" className={field}>Found since</Label><Input id="since" name="since" type="date" defaultValue={f.since} /></div>
+            <div>
+              <Label htmlFor="status" className={field}>Application status</Label>
+              <NativeSelect id="status" name="status" defaultValue={f.status ?? ""}><option value="">Any</option>{APPLICATION_STATUSES.map((x) => <option key={x}>{x}</option>)}</NativeSelect>
+            </div>
+            <div>
+              <Label htmlFor="ats" className={field}>Source</Label>
+              <NativeSelect id="ats" name="ats" defaultValue={f.ats ?? ""}><option value="">Any</option><option value="greenhouse">Greenhouse</option><option value="lever">Lever</option><option value="ashby">Ashby</option><option value="careers">Career sites</option><option value="manual">Manual</option></NativeSelect>
+            </div>
+            <div className="col-span-2 flex flex-col justify-end gap-1.5 text-[13px] md:col-span-4 md:flex-row md:items-center md:gap-5">
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="hideUnknownSalary" value="1" defaultChecked={f.hideUnknownSalary} /> Hide unknown salary</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="targetOnly" value="0" defaultChecked={!f.targetOnly} /> Include non-target design titles</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="anyLocation" value="1" defaultChecked={f.anyLocation} /> Include jobs outside my locations</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="includeClosed" value="1" defaultChecked={f.includeClosed} /> Include closed listings</label>
+            </div>
+          </div>
+        </details>
       </form>
+      <div className="mt-3 mb-3 flex flex-wrap gap-1.5" aria-label="Quick filters">
+        {CHIPS.map(([label, params]) => {
+          const active = Object.entries(params).every(([k, v]) => (Array.isArray(sp[k]) ? (sp[k] as string[]).join(",") : sp[k]) === v);
+          return (
+            <Link key={label} href={chipHref(params, active)} aria-pressed={active} className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`}>
+              {label}
+            </Link>
+          );
+        })}
+      </div>
       {jobs.length === 0 ? (
-        <Empty>No jobs match. Try fewer filters, <Link className="underline" href="/companies">refresh feeds</Link>, or <Link className="underline" href="/jobs/new">add a job manually</Link>.</Empty>
+        <Empty icon={<SearchX className="size-5" />}>No jobs match. Try fewer filters, <Link className="underline" href="/companies">refresh feeds</Link>, or <Link className="underline" href="/jobs/new">add a job manually</Link>.</Empty>
       ) : (
-        <Card className="block gap-0 py-0 overflow-x-auto">
+        <Card className="block gap-0 overflow-x-auto py-0">
           <div className="border-b"><Pager /></div>
           <Table className="w-full">
-            <TableHeader><TableRow><SortHead k="score">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Family · level</TableHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
+            <TableHeader className="bg-zinc-50/80"><TableRow><SortHead k="score" className="w-16">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
             <TableBody>
               {jobs.map((j) => (
-                <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-emerald-50/60 shadow-[inset_3px_0_0_var(--color-emerald-600)]" : ""}`}>
-                  <TableCell className="align-top whitespace-normal"><ScoreBadge score={j.matchScore} /></TableCell>
-                  <TableCell className="align-top whitespace-normal"><Link href={`/jobs/${j.id}`} className="font-medium hover:underline">{j.title}</Link>{j.listingStatus === "closed" && <div className="text-xs text-zinc-500">closed</div>}</TableCell>
-                  <TableCell className="align-top whitespace-normal text-sm">{j.companyName}<div className="text-xs text-zinc-500">{j.atsProvider}</div></TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs">{familyLabel(j.roleFamily, settings.roles)}<div className="text-zinc-500">{j.seniority}</div></TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs max-w-56">{j.location ?? "Unknown"}<div className="text-zinc-500">{j.remoteType}</div></TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs"><AppStatusBadge status={j.application?.status ?? "Discovered"} /></TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(j.discoveredAt)}</TableCell>
+                <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-emerald-50/50 shadow-[inset_3px_0_0_var(--color-emerald-500)]" : ""}`}>
+                  <TableCell className="py-3 align-top"><ScoreBadge score={j.matchScore} /></TableCell>
+                  <TableCell className="max-w-96 py-3 align-top whitespace-normal">
+                    <Link href={`/jobs/${j.id}`} className="font-medium text-foreground hover:text-primary">{j.title}</Link>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{familyLabel(j.roleFamily, settings.roles)} · {j.seniority}{j.listingStatus === "closed" && " · closed"}</div>
+                  </TableCell>
+                  <TableCell className="py-3 align-top whitespace-normal">
+                    <div className="flex items-center gap-2.5"><CompanyAvatar name={j.companyName} /><div><div className="text-sm">{j.companyName}</div><div className="text-xs text-muted-foreground">{j.atsProvider}</div></div></div>
+                  </TableCell>
+                  <TableCell className="max-w-56 py-3 align-top text-xs whitespace-normal">{j.location ?? "Unknown"}<div className="text-muted-foreground capitalize">{j.remoteType}</div></TableCell>
+                  <TableCell className="py-3 align-top text-xs whitespace-nowrap tabular-nums">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
+                  <TableCell className="py-3 align-top text-xs"><AppStatusBadge status={j.application?.status ?? "Discovered"} /></TableCell>
+                  <TableCell className="py-3 align-top text-xs whitespace-nowrap text-muted-foreground">{fmtDate(j.discoveredAt)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -3,7 +3,8 @@ import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { ScoreBadge, fmtDate, money } from "@/components/common";
+import { CompanyAvatar, ScoreBadge, fmtDate, money } from "@/components/common";
+import { ArrowUpRight, Building2, CalendarDays, DollarSign, MapPin } from "lucide-react";
 import { familyLabel } from "@/lib/roles";
 import { getSettings, llmConfigured } from "@/lib/settings";
 import { CHECKLIST_LABELS, DEFAULT_CHECKLIST } from "@/lib/apps/tracker";
@@ -31,21 +32,27 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const pdf = await approvedResumePdf(job.id);
   const formUrl = applicationUrl(job);
   return (
-    <div className="max-w-7xl space-y-4">
-      <Link href="/jobs" className="text-sm text-zinc-500">← Jobs</Link>
+    <div className="max-w-7xl space-y-5">
+      <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← Jobs</Link>
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 data-testid="job-title">{job.title}</h1>
-          <div className="text-sm text-zinc-600 mt-1">
-            {job.companyName} · {job.location ?? "Location unknown"} · {job.remoteType} · {money(job.salaryMin, job.salaryMax, job.payPeriod, job.currency)}
-          </div>
-          <div className="text-xs text-zinc-500 mt-1">
-            {familyLabel(job.roleFamily, settings.roles)} · level {job.seniority} · source {job.atsProvider}{job.providerJobId ? ` #${job.providerJobId}` : ""} · found {fmtDate(job.discoveredAt)}
-            {job.lastVerifiedAt && <> · verified {fmtDate(job.lastVerifiedAt)}</>} · listing {job.listingStatus}
+        <div className="flex min-w-0 items-start gap-4">
+          <CompanyAvatar name={job.companyName} size="lg" />
+          <div className="min-w-0 space-y-2">
+            <h1 data-testid="job-title" className="leading-tight">{job.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground"><Building2 className="size-3.5" />{job.companyName}</span>
+              <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5" />{job.location ?? "Location unknown"} · <span className="capitalize">{job.remoteType}</span></span>
+              <span className="inline-flex items-center gap-1.5"><DollarSign className="size-3.5" />{money(job.salaryMin, job.salaryMax, job.payPeriod, job.currency)}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" />Found {fmtDate(job.discoveredAt)}</span>
+            </div>
+            <div className="text-xs text-muted-foreground/80">
+              {familyLabel(job.roleFamily, settings.roles)} · level {job.seniority} · source {job.atsProvider}{job.providerJobId ? ` #${job.providerJobId}` : ""}
+              {job.lastVerifiedAt && <> · verified {fmtDate(job.lastVerifiedAt)}</>} · listing {job.listingStatus}
+            </div>
           </div>
         </div>
-        <div className="flex items-start gap-3 shrink-0">
-          {job.applyUrl && <a href={job.applyUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "ghost", size: "sm" })}>View posting ↗</a>}
+        <div className="flex shrink-0 items-center gap-2">
+          {job.applyUrl && <a href={job.applyUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>View posting <ArrowUpRight /></a>}
           {job.resumes.length > 0 && <TailorButton jobId={job.id} llm={llmConfigured()} disabled={job.description.length < 80} again />}
         </div>
       </div>
@@ -67,8 +74,8 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           {m && (
-            <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-3" aria-label="Match explanation">
-              <div className="flex items-center gap-3"><ScoreBadge score={m.score} /><span className="font-medium">{m.priority} priority</span><span className="text-xs text-zinc-500">prioritization aid, not a prediction</span></div>
+            <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
+              <div className="flex items-center gap-3"><ScoreBadge score={m.score} size="lg" /><div><h2>{m.priority} priority match</h2><div className="text-xs text-muted-foreground">A prioritization aid, not a prediction</div></div></div>
               <p className="text-sm text-zinc-700">{m.explanation}</p>
               <Table className="w-full text-sm">
                 <TableBody>
@@ -82,20 +89,20 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
                 </TableBody>
               </Table>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><div className="font-medium text-emerald-800 mb-1">Matching (evidenced by verified facts)</div><ul className="list-disc pl-5 text-zinc-700">{m.matching.map((x) => <li key={x}>{x}</li>)}{!m.matching.length && <li className="text-zinc-400">—</li>}</ul></div>
-                <div><div className="font-medium text-amber-800 mb-1">Missing or unverified</div><ul className="list-disc pl-5 text-zinc-700">{m.missing.map((x) => <li key={x}>{x}</li>)}{!m.missing.length && <li className="text-zinc-400">—</li>}</ul></div>
+                <div><div className="mb-1.5 text-[13px] font-semibold text-emerald-700">Matching · evidenced by your resume</div><ul className="list-disc pl-5 text-zinc-700">{m.matching.map((x) => <li key={x}>{x}</li>)}{!m.matching.length && <li className="text-zinc-400">—</li>}</ul></div>
+                <div><div className="mb-1.5 text-[13px] font-semibold text-amber-700">Missing or unverified</div><ul className="list-disc pl-5 text-zinc-700">{m.missing.map((x) => <li key={x}>{x}</li>)}{!m.missing.length && <li className="text-zinc-400">—</li>}</ul></div>
               </div>
             </section>
           )}
           {(resp.length > 0 || reqs.length > 0 || pref.length > 0) && (
-            <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 grid md:grid-cols-3 gap-4 text-sm">
+            <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 grid md:grid-cols-3 gap-5 text-sm">
               {[["Responsibilities", resp], ["Requirements", reqs], ["Preferred", pref]].map(([t, l]) => (
-                <div key={t as string}><div className="font-medium mb-1">{t as string}</div><ul className="list-disc pl-5 space-y-1 text-zinc-700">{(l as string[]).slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}{!(l as string[]).length && <li className="text-zinc-400">not detected</li>}</ul></div>
+                <div key={t as string}><h2 className="mb-2">{t as string}</h2><ul className="list-disc pl-5 space-y-1 text-zinc-700">{(l as string[]).slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}{!(l as string[]).length && <li className="text-zinc-400">not detected</li>}</ul></div>
               ))}
             </section>
           )}
-          <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4">
-            <div className="flex justify-between items-center mb-2"><h2>Full description</h2><DescriptionEditor jobId={job.id} initial={job.description} /></div>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5">
+            <div className="flex justify-between items-center mb-3"><h2>Full description</h2><DescriptionEditor jobId={job.id} initial={job.description} /></div>
             {job.description ? <div className="text-sm whitespace-pre-wrap leading-6 text-zinc-800" data-testid="job-description">{job.description}</div> : <p className="text-sm text-red-700">No description was provided by the source. Paste it with “Edit description” to enable scoring and tailoring.</p>}
           </section>
         </div>
@@ -107,7 +114,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             appliedAt={(job.application?.appliedAt ? localDate(job.application.appliedAt) : "")}
             history={(job.application?.history ?? []).map((h) => ({ id: h.id, from: h.fromStatus, to: h.toStatus, at: h.at.toISOString(), note: h.note }))}
           />
-          <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-2">
+          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-2">
             <h2>Tailored resumes</h2>
             {job.resumes.length === 0 && <p className="text-sm text-zinc-500">None yet. Start with step 1 above.</p>}
             {job.resumes.map((r) => (

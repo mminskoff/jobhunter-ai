@@ -3,6 +3,7 @@ import { llmModel } from "@/lib/tailor/llm";
 import path from "node:path";
 import { SettingsForm } from "./form";
 import { CopyText } from "./copy";
+import { PageHeader } from "@/components/common";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +11,8 @@ export default async function Settings() {
   const s = await getSettings();
   return (
     <div className="max-w-4xl space-y-4">
-      <h1>Settings</h1>
-      <section id="fill-button" className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
+      <PageHeader title="Settings" description="Your details for application forms, target roles and locations, and the Chrome Fill button." />
+      <section id="fill-button" className="rounded-xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
         <h2>Fill button for Chrome (one-time setup)</h2>
         <p className="text-muted-foreground">
           Adds a <b>JobHunter ✓</b> button to Chrome. On a job application page, click it to fill your contact details and attach the tailored resume
@@ -25,7 +26,7 @@ export default async function Settings() {
         </ol>
         <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update JobHunter, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
       </section>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 text-sm space-y-2">
+      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>
         <p>Status: {llmConfigured() ? <b className="text-emerald-700">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>
         <p className="text-zinc-600">To enable LLM rewriting and semantic claim checks, add <code>ANTHROPIC_API_KEY=…</code> to <code>.env</code> in the project folder and restart the app. Optional: <code>LLM_MODEL</code> (default <code>claude-opus-5-5</code>). Without a key the app still scores jobs and drafts resumes by selecting and reordering verified bullets.</p>

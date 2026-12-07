@@ -82,7 +82,7 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
   const all = [profile.summary, ...profile.employers.flatMap((e) => e.roles.flatMap((r) => r.bullets)), ...profile.earlier.map((e) => e.fact), ...profile.skills.map((s) => s.fact), ...profile.recognition, ...profile.education, ...profile.additions];
   all.forEach((f) => counts[f.status]++);
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-4" aria-label="Master profile">
+    <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-4" aria-label="Master profile">
       <div className="flex justify-between items-start">
         <div>
           <h2>Master career profile</h2>

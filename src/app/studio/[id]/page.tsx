@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import Link from "next/link";
+import { PageHeader } from "@/components/common";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { versionBase } from "@/lib/orchestrator";
@@ -43,14 +43,12 @@ export default async function Review({ params }: { params: Promise<{ id: string 
   const validation = JSON.parse(v.validation) as { problems: string[] };
   return (
     <div className="space-y-4">
-      <Link href={`/jobs/${v.jobId}`} className="text-sm text-zinc-500">← {v.job.companyName} — {v.job.title}</Link>
-      <div className="flex justify-between items-start gap-4">
-        <div>
-          <h1>Review tailored resume</h1>
-          <p className="text-sm text-zinc-500">{v.job.companyName} · {v.job.title} · {proposal.method === "llm" ? `LLM (${proposal.model})` : "deterministic"} · {v.status}</p>
-        </div>
-      </div>
-      <Card className="block gap-0 py-0 p-3 text-sm space-y-1">
+      <PageHeader
+        back={{ href: `/jobs/${v.jobId}`, label: `${v.job.companyName} — ${v.job.title}` }}
+        title="Review tailored resume"
+        description={<>{v.job.companyName} · {v.job.title} · {proposal.method === "llm" ? `AI (${proposal.model})` : "deterministic"} · {v.status}</>}
+      />
+      <Card className="block gap-0 py-0 p-4 text-sm space-y-1.5">
         <div><span className="font-medium">Job emphasizes:</span> {analysis.keywords.slice(0, 10).map((k) => <Badge variant="outline" key={k.term} className={`border-transparent mr-1 ${k.inProfile ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{conceptLabel(k.term)}</Badge>)}</div>
         {proposal.notes.map((n, i) => <p key={i} className="text-zinc-600 text-xs">• {n}</p>)}
       </Card>

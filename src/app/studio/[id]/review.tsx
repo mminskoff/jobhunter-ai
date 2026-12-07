@@ -315,7 +315,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     const count = (rows: CoverageRow[], st: CoverageRow["status"]) => rows.filter((r) => r.status === st).length;
     return (
       <div className="space-y-4" aria-label="Screening check">
-        <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-2">
+        <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-2">
           <h2 className="text-sm font-semibold">How a screener sees this version</h2>
           <p className="text-xs text-zinc-500">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
           <p className="text-sm" data-testid="coverage-summary">
@@ -323,7 +323,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           </p>
           <ul className="divide-y divide-zinc-100">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
         </section>
-        <details className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" data-testid="parser-view">
+        <details className="rounded-xl border bg-card text-card-foreground shadow-card p-4" data-testid="parser-view">
           <summary className="text-sm font-semibold cursor-pointer">What a parser reads</summary>
           <p className="text-xs text-zinc-500 my-2">
             {screening.parsed
@@ -464,8 +464,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       )}
       {view === "full" && (
         <div className="grid grid-cols-2 gap-4">
-          <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
-          <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
+          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
         </div>
       )}
     </div>
