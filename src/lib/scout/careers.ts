@@ -184,7 +184,7 @@ export function normalizeAppleJob(d: any, companyName = "Apple"): NormalizedJob 
     atsProvider: "apple",
     providerJobId: String(d.positionId ?? d.reqId ?? d.id),
     rawSource: { reqId: d.reqId, postDateInGMT: d.postDateInGMT, teamNames: d.teamNames, homeOffice: d.homeOffice },
-  }, d.homeOffice ? "Remote" : null);
+  }, d.homeOffice === true ? "Remote" : d.homeOffice === false ? "On-site" : null); // Apple's own remote-eligible flag
 }
 
 export async function fetchApple(_board: string, companyName = "Apple"): Promise<FeedOutcome> {
