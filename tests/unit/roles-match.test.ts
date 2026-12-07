@@ -40,6 +40,24 @@ describe("match scoring", () => {
     salaryMax: 260000,
     payPeriod: "year",
   };
+  it("flags jobs outside your locations so the Jobs list can hide them", () => {
+    const desc = "Product designer for our design system and AI features.";
+    const at = (location: string, remoteType: string) => scoreJob({ ...base, description: desc, location, remoteType }, profile, DEFAULT_SETTINGS).outsideLocations;
+    expect(at("Tel Aviv, Israel", "hybrid")).toBe(true);
+    expect(at("London, UK", "onsite")).toBe(true);
+    expect(at("New York, NY", "hybrid")).toBe(false);
+    expect(at("San Francisco, CA • New York, NY • United States", "unknown")).toBe(false);
+    expect(at("Remote - US", "remote")).toBe(false);
+    // Real listings that were wrongly hidden:
+    expect(at("Atlanta, GA - Hybrid; Denver, CO - Hybrid; New York, NY - Hybrid; San Francisco, CA - Hybrid; Toronto, Ontario - Remote", "hybrid")).toBe(false);
+    expect(at("United States (Remote); Seattle, Washington; San Francisco, California", "remote")).toBe(false);
+    expect(at("Hybrid", "hybrid")).toBe(false);
+    expect(at("BLANK,BLANK,Multiple Locations", "unknown")).toBe(false);
+    // Still hidden:
+    expect(at("Remote - Canada", "remote")).toBe(true);
+    expect(at("San Francisco", "hybrid")).toBe(true);
+  });
+
   it("ranks higher pay above adequate pay instead of tying", () => {
     const high = scoreJob({ ...base, salaryMax: 240000 }, profile, DEFAULT_SETTINGS);
     const ok = scoreJob({ ...base, salaryMax: 190000 }, profile, DEFAULT_SETTINGS);

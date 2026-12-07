@@ -16,6 +16,7 @@ export interface JobFilters {
   ats?: string;
   includeClosed?: boolean;
   targetOnly?: boolean;
+  anyLocation?: boolean; // include jobs scored as outside your locations (hidden by default)
   sort?: SortKey;
   dir?: "asc" | "desc"; // omitted = the column's natural direction (see SORT_DEFAULT_DIR)
 }
@@ -57,6 +58,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     ats: one("ats"),
     includeClosed: one("includeClosed") === "1",
     targetOnly: one("targetOnly") !== "0",
+    anyLocation: one("anyLocation") === "1",
     sort: SORT_KEYS.includes(one("sort") as SortKey) ? (one("sort") as SortKey) : "score",
     dir: one("dir") === "asc" || one("dir") === "desc" ? (one("dir") as "asc" | "desc") : undefined,
   };
@@ -66,6 +68,8 @@ export function buildJobWhere(f: JobFilters): Prisma.JobWhereInput {
   const and: Prisma.JobWhereInput[] = [];
   if (!f.includeClosed) and.push({ listingStatus: { not: "closed" } });
   if (f.targetOnly) and.push({ OR: [{ roleFamily: { not: null } }, { isManual: true }] });
+  // The flag is written by scoring (MatchResult.outsideLocations); unscored jobs stay visible.
+  if (!f.anyLocation) and.push({ OR: [{ matchJson: null }, { NOT: { matchJson: { contains: '"outsideLocations":true' } } }] });
   if (f.q) and.push({ OR: [{ title: { contains: f.q } }, { companyName: { contains: f.q } }, { description: { contains: f.q } }] });
   if (f.company) and.push({ companyName: { contains: f.company } });
   if (f.family && f.family !== "any") and.push({ roleFamily: f.family });

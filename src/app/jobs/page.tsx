@@ -122,6 +122,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         <div className="col-span-2 md:col-span-6 flex items-center gap-4 text-sm">
           <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="hideUnknownSalary" value="1" defaultChecked={f.hideUnknownSalary} /> Hide unknown salary</label>
           <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="targetOnly" value="0" defaultChecked={!f.targetOnly} /> Include non-target design titles</label>
+          <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="anyLocation" value="1" defaultChecked={f.anyLocation} /> Include jobs outside my locations</label>
           <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="includeClosed" value="1" defaultChecked={f.includeClosed} /> Include closed listings</label>
           <span className="flex-1" />
           <Link href="/jobs" className={buttonVariants({ variant: "outline" })}>Reset</Link>

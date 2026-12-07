@@ -42,7 +42,7 @@ describe("search / filter logic", () => {
     const w = JSON.stringify(buildJobWhere(parseFilters({ status: "Discovered" })));
     expect(w).toContain('"application":null');
     expect(w).toContain('"closed"');
-    expect(JSON.stringify(buildJobWhere(parseFilters({ includeClosed: "1", targetOnly: "0" })))).toBe("{}");
+    expect(JSON.stringify(buildJobWhere(parseFilters({ includeClosed: "1", targetOnly: "0", anyLocation: "1" })))).toBe("{}");
   });
   it("location accepts several comma-separated places", () => {
     const w = JSON.stringify(buildJobWhere(parseFilters({ location: "New York, NJ" })));
@@ -57,6 +57,11 @@ describe("job table sorting", () => {
     expect(buildJobOrder(parseFilters({ sort: "salary", dir: "asc" }))[0]).toEqual({ salaryMax: { sort: "asc", nulls: "last" } });
     expect(buildJobOrder(parseFilters({ sort: "title" }))[0]).toEqual({ title: "asc" });
     expect(buildJobOrder(parseFilters({ sort: "newest", dir: "asc" }))[0]).toEqual({ discoveredAt: "asc" });
+  });
+
+  it("hides jobs outside your locations unless asked", () => {
+    expect(JSON.stringify(buildJobWhere(parseFilters({})))).toContain("outsideLocations");
+    expect(JSON.stringify(buildJobWhere(parseFilters({ anyLocation: "1" })))).not.toContain("outsideLocations");
   });
 
   it("ignores unknown sort values", () => {
