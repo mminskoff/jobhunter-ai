@@ -69,6 +69,14 @@ test("full workflow on a pasted job", async ({ page }) => {
   await restore.click();
   await expect(page.getByText(/Metric "40%" does not appear/)).toHaveCount(0);
 
+  // 4b. The Pages tab draws the original and the draft as real PDF pages.
+  await page.getByRole("tab", { name: "Pages" }).click();
+  await expect(page.getByTestId("pages-note")).toContainText("accepted changes only");
+  await expect(page.getByRole("region", { name: "Original resume pages" }).getByTestId("pdf-page").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tailored resume pages" }).getByTestId("pdf-page").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: /Tailored resume, page 1 of \d/ })).toBeVisible();
+  await page.getByRole("tab", { name: /Changes only/ }).click();
+
   // 5. Accept safe changes, approve, export.
   await page.getByRole("button", { name: "Accept all changes with no issues" }).click();
   await page.getByTestId("approve").click();

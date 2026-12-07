@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
 import { Rich } from "@/components/common";
+import { PdfPages } from "@/components/pdf-pages";
 import { applyChanges, effectiveText } from "@/lib/tailor/apply";
 import { TRUST_ORDER, activeReview, trustLevel, type TrustLevel } from "@/lib/tailor/trust";
 import { docText, screeningCoverage, type CoverageRow } from "@/lib/tailor/screening";
@@ -79,6 +80,14 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const locked = status === "approved";
+  const pendingCount = changes.filter((c) => c.decision === "pending").length;
+  // Changes whenever the accepted text does, so the page view redraws.
+  const docStamp = useMemo(() => {
+    const key = changes.map((c) => `${c.id}:${c.decision}:${c.editedText ?? ""}`).join("|") + status + JSON.stringify(base);
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }, [changes, status, base]);
 
   // Right side previews every non-rejected change; pending ones are highlighted.
   const preview = useMemo(() => applyChanges(base, changes.map((c) => (c.decision === "rejected" ? c : { ...c, decision: "accepted" as const }))), [base, changes]);
@@ -248,7 +257,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     );
   };
 
-  const [view, setView] = useState<"changes" | "full" | "screening">("changes");
+  const [view, setView] = useState<"changes" | "full" | "pages" | "screening">("changes");
+  const [pagesLayout, setPagesLayout] = useState<"both" | "tailored" | "original">("both");
   const [saving, setSaving] = useState(false);
   const coverage = useMemo(
     () => (screening ? screeningCoverage({ doc: preview, base, postingText: screening.postingText, requirementsText: screening.requirementsText, keywords: screening.keywords }) : []),
@@ -376,6 +386,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         <TabsList>
           <TabsTrigger value="changes">Changes only ({changes.length})</TabsTrigger>
           <TabsTrigger value="full">Full resume side by side</TabsTrigger>
+          <TabsTrigger value="pages">Pages</TabsTrigger>
           {screening && <TabsTrigger value="screening">Screening check</TabsTrigger>}
         </TabsList>
       </Tabs>
@@ -410,6 +421,25 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         </div>
       )}
       {view === "screening" && ScreeningPanel()}
+      {view === "pages" && (
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground" data-testid="pages-note">
+            {locked
+              ? "The approved resume as it will export, next to your original."
+              : `What approving now would produce: accepted changes only.${pendingCount ? ` ${pendingCount} pending ${pendingCount === 1 ? "change isn't" : "changes aren't"} included yet.` : ""} Updates as you accept, reject or edit.`}
+          </p>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Page size">
+            {([["both", "Side by side"], ["tailored", "New only, large"], ["original", "Original only, large"]] as const).map(([k, l]) => (
+              <Button key={k} size="sm" variant={pagesLayout === k ? "default" : "outline"} aria-pressed={pagesLayout === k} onClick={() => setPagesLayout(k)}>{l}</Button>
+            ))}
+            <a className="ml-auto text-sm text-primary underline" href={`/api/versions/${versionId}/preview?v=${docStamp}`} target="_blank" rel="noreferrer">Open new PDF ↗</a>
+          </div>
+          <div className={pagesLayout === "both" ? "grid gap-6 md:grid-cols-2" : "mx-auto max-w-4xl"}>
+            {pagesLayout !== "tailored" && <section aria-label="Original resume pages"><h3 className="mb-2 text-xs font-medium text-muted-foreground">{pagesLayout === "both" ? "LEFT — " : ""}ORIGINAL (your resume, unchanged)</h3><PdfPages key={`o-${pagesLayout}`} src="/api/profile/original" label="Original resume" /></section>}
+            {pagesLayout !== "original" && <section aria-label="Tailored resume pages"><h3 className="mb-2 text-xs font-medium text-muted-foreground">{pagesLayout === "both" ? "RIGHT — " : ""}NEW {locked ? "(approved)" : "(tailored draft)"}</h3><PdfPages key={`t-${pagesLayout}`} src={`/api/versions/${versionId}/preview?v=${docStamp}`} label="Tailored resume" /></section>}
+          </div>
+        </div>
+      )}
       {view === "full" && (
         <div className="grid grid-cols-2 gap-4">
           <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>

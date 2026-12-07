@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "./db";
-import { getProfile, profileToDoc } from "./profile/store";
+import { findResumePdf, getProfile, profileToDoc } from "./profile/store";
 import { applyChanges, buildProposal, canAccept, jobBrief, judgeChanges, revalidateChange, validateFinalDoc } from "./tailor/tailor";
 import { llmConfigured } from "./settings";
 import type { JobAnalysis } from "./types";
@@ -136,6 +136,25 @@ export async function approveVersion(versionId: string) {
   await prisma.resumeVersion.update({ where: { id: versionId }, data: { status: "approved", approvedAt: new Date(), finalDoc: JSON.stringify(finalDoc) } });
   await updateApplication(v.jobId, { resumeVersionId: versionId, checklist: { resumeApproved: true } });
   return { ok: true as const, problems: [] };
+}
+
+/**
+ * Page preview of a draft: renders what approving right now would produce (accepted changes only),
+ * or the locked final document once approved. Nothing is written to disk.
+ */
+export async function previewVersionPdf(versionId: string): Promise<Buffer> {
+  const v = await prisma.resumeVersion.findUnique({ where: { id: versionId } });
+  if (!v) throw new Error("Resume version not found");
+  const doc: ResumeDoc = v.finalDoc ? JSON.parse(v.finalDoc) : applyChanges(versionBase(v), (JSON.parse(v.proposal) as TailorProposal).changes);
+  return renderPdf(doc);
+}
+
+/** The original resume as a PDF, read-only: the file itself when it's a PDF, otherwise rendered from the imported profile. */
+export async function originalResumePdf(): Promise<Buffer | null> {
+  const file = findResumePdf();
+  if (file && /\.pdf$/i.test(file)) return fs.readFileSync(file);
+  const doc = await getOriginalDoc();
+  return doc ? renderPdf(doc) : null;
 }
 
 export function exportFilename(doc: ResumeDoc, company: string, role: string, ext: "pdf" | "docx") {
