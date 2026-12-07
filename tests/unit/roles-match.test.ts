@@ -117,6 +117,32 @@ describe("non-UX engineering and hardware titles are excluded", () => {
     "Technical Program Manager, Design Systems",
     "Project Manager, Design",
     "Senior Product Manager, Design Tools",
+    // Engineering roles on a UX-named team are still engineering roles.
+    "Senior Software Engineer, Fullstack (Repayments UX)",
+    "Senior Software Engineer, Mobile (Repayment UX)",
+    "Senior Frontend Engineer - Design Systems",
+    "Senior Frontend Engineer, Discovery UX",
+    "Applied AI Engineer, Beneficial Deployments, Life Sciences (Molecular Design)",
+    // Other disciplines that share design words.
+    "Sr. Manager, Technical Recruiting (Product & Design)",
+    "Senior HR Business Partner - Engineering, Product, and Design",
+    "UX Research Manager, Payments",
+    "Lead UX Researcher, Growth",
+    "Senior Manager, UX Writing",
+    "Brand Design Manager, Growth",
+    "Director of Learning Design, Language Learning",
+    "Games Creative/Design Director",
+    "Policy Design Manager, Conventional Weapons",
+    "Manager, Insurance Product and Benefit Design",
+    "Account Director, Design & Technology (I) - China",
+    // Hardware "design engineers".
+    "Battery Prototype Design Engineer, Missiles",
+    "Data Center Design Engineer",
+    "Harness / Interconnect Design Engineer (Flex)",
+    "Senior EMC Design Engineer, Air Dominance and Strike",
+    "Senior Optical Engineer, Design & Architecture",
+    "Modeling and Simulation Engineer, Space Mission Design",
+    "AV Engineer, Builds and Design",
   ])("%s → no family", (t) => expect(classifyRole(t)).toBeNull());
 
   it.each([
@@ -124,5 +150,12 @@ describe("non-UX engineering and hardware titles are excluded", () => {
     ["Principal UX Engineer, Ads", "design-engineering"],
     ["Senior Product Design Manager", "product-design"],
     ["Design Manager, Payments", "design-leadership"],
+    ["Design Engineer, Design Platform", "design-engineering"],
+    ["Sr. UX Engineer", "design-engineering"],
+    ["Creative Technologist, Hinge Futures", "design-engineering"],
+    ["Senior Design Manager - Design Systems", "design-systems"],
+    ["Senior Product Design Manager, Enterprise", "product-design"],
+    ["Director, Product Design - AI & Context", "ai-product-design"],
+    ["Senior Group Manager, Experience Design", "ux-design"],
   ])("%s still matches", (t, fam) => expect(classifyRole(t)).toBe(fam));
 });

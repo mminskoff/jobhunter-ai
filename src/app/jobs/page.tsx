@@ -106,12 +106,13 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
       ) : (
         <Card className="block gap-0 py-0 overflow-x-auto">
           <Table className="w-full">
-            <TableHeader><TableRow><SortHead k="score">Match</SortHead><SortHead k="title">Role</SortHead><TableHead>Family · level</TableHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
+            <TableHeader><TableRow><SortHead k="score">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Family · level</TableHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
             <TableBody>
               {jobs.map((j) => (
                 <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-emerald-50/60 shadow-[inset_3px_0_0_var(--color-emerald-600)]" : ""}`}>
                   <TableCell className="align-top whitespace-normal"><ScoreBadge score={j.matchScore} /></TableCell>
-                  <TableCell className="align-top whitespace-normal"><Link href={`/jobs/${j.id}`} className="font-medium hover:underline">{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName} · {j.atsProvider}{j.listingStatus === "closed" ? " · closed" : ""}</div></TableCell>
+                  <TableCell className="align-top whitespace-normal"><Link href={`/jobs/${j.id}`} className="font-medium hover:underline">{j.title}</Link>{j.listingStatus === "closed" && <div className="text-xs text-zinc-500">closed</div>}</TableCell>
+                  <TableCell className="align-top whitespace-normal text-sm">{j.companyName}<div className="text-xs text-zinc-500">{j.atsProvider}</div></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs">{familyLabel(j.roleFamily, settings.roles)}<div className="text-zinc-500">{j.seniority}</div></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs max-w-56">{j.location ?? "Unknown"}<div className="text-zinc-500">{j.remoteType}</div></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>

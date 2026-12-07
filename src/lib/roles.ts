@@ -61,7 +61,7 @@ export const DEFAULT_EXCLUDE_TERMS = [
   "print designer", "textile", "jewelry", "lighting designer", "software engineering", "engineering manager",
   "manager software", "solutions engineer", "sales engineer", "visual designer", "product creative", "creative director",
   "backend", "data engineer", "machine learning engineer", "rf", "electrical", "industrial engineering", "manufacturing",
-  "production system", "program manager", "program management", "technical program", "project manager", "product manager", "embedded", "firmware", "avionics", "propulsion", "structural", "test engineer", "validation engineer", "configuration",
+  "production system", "frontend", "front end", "applied ai engineer", "recruiting", "business partner", "account director", "ux research", "ux researcher", "researcher", "research manager", "ux writing", "writer", "brand design", "learning design", "games", "policy", "claims design", "benefit design", "data center", "battery", "harness", "interconnect", "emc", "optical", "materials", "simulation", "mdao", "air vehicle", "av engineer", "field engineer", "maritime", "missiles", "weapons", "space mission", "program manager", "program management", "technical program", "project manager", "product manager", "software engineer", "software developer", "fullstack", "full stack", "mobile engineer", "ios engineer", "android engineer", "embedded", "firmware", "avionics", "propulsion", "structural", "test engineer", "validation engineer", "configuration",
 ];
 
 /** Synonym normalization applied to both titles and terms before matching. */
