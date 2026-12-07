@@ -134,3 +134,43 @@ model Setting {
   key   String @id
   value String
 }
+
+/// One row per paid API call, so Settings can show spend and enforce the monthly cap.
+model ApiUsage {
+  id              String   @id @default(cuid())
+  at              DateTime @default(now())
+  feature         String // tailor | judge | interviewPrep | coverLetter
+  model           String
+  inputTokens     Int
+  outputTokens    Int
+  cacheReadTokens Int      @default(0)
+  webSearches     Int      @default(0)
+  costUsd         Float
+  jobId           String?
+
+  @@index([at])
+}
+
+/// Researched interview notes for a company (cached; refreshed only when you ask).
+model CompanyPrep {
+  id          String   @id @default(cuid())
+  companyName String   @unique
+  data        String // JSON InterviewPrep
+  sources     String // JSON {title,url}[] actually returned by web search
+  model       String
+  costUsd     Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// A cover letter draft for a job, built only from verified resume facts.
+model CoverLetter {
+  id         String   @id @default(cuid())
+  jobId      String   @unique
+  text       String
+  validation String // JSON { problems: string[] }
+  method     String // llm | deterministic
+  model      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

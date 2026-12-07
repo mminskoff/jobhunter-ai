@@ -53,6 +53,7 @@ type Key = keyof Applicant | "fullName";
 // ("company name" is not your name; "first name of reference" is not yours).
 const NOT_MINE = /(company|employer|organi[sz]ation|school|university|reference|\breferr|emergency|recruiter|manager|hiring|preferred|pronoun|nick)/;
 const RULES: { key: Key; match: RegExp; not?: RegExp }[] = [
+  { key: "fullName", match: /first (and|&) last name|full (legal )?name|legal name/, not: NOT_MINE },
   { key: "firstName", match: /(first|given|fore)[ _-]?name|\bfname\b/, not: NOT_MINE },
   { key: "lastName", match: /(last|family|sur)[ _-]?name|\blname\b/, not: NOT_MINE },
   { key: "fullName", match: /^(\* ?)?(full |legal |your )?name\b|\bfull[ _-]?name\b|^name\b|\bname\s*\*?$/, not: NOT_MINE },
@@ -62,7 +63,7 @@ const RULES: { key: Key; match: RegExp; not?: RegExp }[] = [
   { key: "github", match: /git ?hub/ },
   { key: "website", match: /portfolio|personal (web)?site|website|\bblog\b|other (url|link|website)|urls\[(portfolio|other)\]/, not: /(company|linked ?in|git ?hub|twitter|\bx\.com|password)/ },
   { key: "location", match: /^(\* ?)?(current )?(location|city)\b|where are you (located|based)|current location|city,? state/, not: /(relocat|willing|office|preferred|which of our)/ },
-  { key: "currentCompany", match: /current (company|employer)|^(\* ?)?company\b|\borg\b|organi[sz]ation/, not: /(previous|past|reference|why|desired|school)/ },
+  { key: "currentCompany", match: /current (company|employer)|(current or )?most recent (company|employer)|^(\* ?)?company\b|\borg\b|organi[sz]ation/, not: /(previous|past|reference|why|desired|school)/ },
 ];
 
 // Never filled, even when a guess is possible. Listed back to the person as "left for you".
@@ -128,6 +129,8 @@ export function scanFields(doc: Document): { el: HTMLElement; info: FieldInfo }[
   const out: { el: HTMLElement; info: FieldInfo }[] = [];
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>("input, textarea, select"))) {
     if (el.closest("#jobhunter-banner")) continue;
+    // Never touch CAPTCHA or anti-bot fields.
+    if (/captcha|recaptcha|hcaptcha|turnstile/i.test(`${el.getAttribute("name") ?? ""} ${el.id} ${el.className}`)) continue;
     const type = (el.getAttribute("type") || (el.tagName === "TEXTAREA" ? "textarea" : el.tagName === "SELECT" ? "select" : "text")).toLowerCase();
     if (["hidden", "submit", "button", "image", "reset", "search", "password"].includes(type)) continue;
     const isChoice = type === "radio" || type === "checkbox";
@@ -257,7 +260,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
   b.setAttribute("role", "status");
   Object.assign(b.style, {
     position: "fixed", right: "16px", bottom: "16px", zIndex: "2147483647", width: "340px", maxHeight: "70vh", overflow: "auto",
-    background: "#fff", color: "#18181b", border: "1px solid #e4e4e7", borderRadius: "12px", boxShadow: "0 8px 30px rgba(0,0,0,.18)",
+    background: "#fff", color: "#1f1e1d", border: "1px solid #e8e5da", borderRadius: "12px", boxShadow: "0 8px 30px rgba(0,0,0,.18)",
     font: "13px/1.45 -apple-system, system-ui, sans-serif", padding: "14px 16px",
   });
   const el = (tag: string, text: string, style: Partial<CSSStyleDeclaration> = {}) => {
@@ -270,7 +273,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
   x.setAttribute("aria-label", "Close");
   x.onclick = () => b.remove();
   b.appendChild(x);
-  b.appendChild(el("div", "JobHunter", { fontWeight: "700", color: "#1d4a91", marginBottom: "2px" }));
+  b.appendChild(el("div", "JobHunter", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
   if (job) b.appendChild(el("div", `${job.title} · ${job.company}`, { color: "#6b6b72", fontSize: "12px", marginBottom: "8px" }));
   else b.appendChild(el("div", "This page isn't one of your saved jobs, so only your contact details were filled.", { color: "#92400e", fontSize: "12px", marginBottom: "8px" }));
 
@@ -287,7 +290,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
   b.appendChild(el("div", "Check everything, then press the site's Submit button yourself. JobHunter never submits.", { marginTop: "10px", color: "#3f3f46" }));
   if (job && onMarkApplied) {
     const btn = el("button", "I submitted it: mark as Applied", {
-      marginTop: "10px", width: "100%", padding: "8px 10px", borderRadius: "8px", border: "0", background: "#1d4a91", color: "#fff", fontWeight: "600", cursor: "pointer",
+      marginTop: "10px", width: "100%", padding: "8px 10px", borderRadius: "8px", border: "0", background: "#6e56cf", color: "#fff", fontWeight: "600", cursor: "pointer",
     }) as HTMLButtonElement;
     btn.onclick = async () => {
       btn.disabled = true;

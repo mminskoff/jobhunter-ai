@@ -8,7 +8,7 @@ export const CSV_COLUMNS = [
   "lastAttemptedRefresh", "lastSuccessfulRefresh", "errorDetails", "notes",
 ] as const;
 
-const PROVIDERS = ["greenhouse", "lever", "ashby", "unknown", "unsupported"] as const;
+const PROVIDERS = ["greenhouse", "lever", "ashby", "workday", "eightfold", "apple", "unknown", "unsupported"] as const;
 
 const urlish = z
   .string()
@@ -33,7 +33,7 @@ export const CompanyRow = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined)
-    .refine((v) => !v || /^[A-Za-z0-9._-]+$/.test(v), "board ID may only contain letters, digits, . _ -"),
+    .refine((v) => !v || /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+){0,2}$/.test(v), "board ID may only contain letters, digits, . _ - (Workday and Eightfold IDs use / between parts)"),
   notes: z.string().trim().optional(),
 });
 export type CompanyRowT = z.infer<typeof CompanyRow>;
@@ -64,7 +64,7 @@ export function parseCompanyCsv(text: string, existingNames: string[] = []): Csv
     if (!r.success) return { line, ok: false, errors: r.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`), action: "invalid" };
     const data = r.data;
     const errs: string[] = [];
-    if (["greenhouse", "lever", "ashby"].includes(data.atsProvider) && !data.atsBoardId)
+    if (["greenhouse", "lever", "ashby", "workday", "eightfold", "apple"].includes(data.atsProvider) && !data.atsBoardId)
       errs.push(`atsBoardId is required when atsProvider is ${data.atsProvider}`);
     if (errs.length) return { line, ok: false, errors: errs, data, action: "invalid" };
     const key = data.name.toLowerCase();

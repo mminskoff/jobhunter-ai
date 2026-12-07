@@ -63,9 +63,9 @@ export function ApplicationPanel(props: {
     try { await api(`/api/applications/${props.jobId}`, "POST", body); setSaved(true); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-3" aria-label="Tracking">
+    <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-3" aria-label="Tracking">
       <h2>Tracking</h2>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <div>
           <Label htmlFor="status" className="mb-1 text-xs text-muted-foreground">Status</Label>
           <NativeSelect id="status" data-testid="status-select" value={props.status} onChange={(e) => post({ status: e.target.value })}>

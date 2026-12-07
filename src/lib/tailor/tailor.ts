@@ -187,6 +187,7 @@ export async function buildProposal(job: Job, profile: MasterProfile): Promise<{
       jobText: `${job.companyName} — ${job.title}\n\n${job.description}`.slice(0, 60000),
       analysis: `Keywords (weight, inProfile): ${analysis.keywords.map((k) => `${conceptLabel(k.term)} (${k.weight}, ${k.inProfile})`).join("; ")}\nDomains: ${analysis.domains.join(", ")}\nRoles:\n${roles}\nSkill groups: ${profile.skills.map((s) => `${s.id}=${s.label}`).join(", ")}`,
       facts: factLines,
+      jobId: job.id,
     });
     const changes: ResumeChange[] = [];
     if (out.summary && out.summary.text.trim() && out.summary.text.trim() !== profile.summary.text.trim()) {

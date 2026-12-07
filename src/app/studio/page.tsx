@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getProfile, getProfileMeta } from "@/lib/profile/store";
-import { fmtDate } from "@/components/common";
+import { CompanyAvatar, PageHeader, fmtDate } from "@/components/common";
 import { ProfileEditor, ResumeImport } from "./client";
 
 export const dynamic = "force-dynamic";
@@ -17,22 +17,18 @@ export default async function Studio() {
   ]);
   return (
     <div className="max-w-7xl space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1>Resume Studio</h1>
-          <p className="text-sm text-zinc-500">
-            Your master career profile is the factual source for every tailored resume. {meta && <>Imported from <b>{meta.sourceFile}</b> on {fmtDate(meta.importedAt)} — the original file is never modified.</>}
-          </p>
-        </div>
-        <ResumeImport hasProfile={Boolean(profile)} />
-      </div>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-sm">
-        <div className="px-4 py-3 border-b border-zinc-200"><h2>Tailored versions</h2></div>
-        {versions.length === 0 ? <p className="p-4 text-sm text-zinc-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
+      <PageHeader
+        title="Resume Studio"
+        description={<>Your master profile is the factual source for every tailored resume. {meta && <>Imported from <b className="font-medium text-foreground">{meta.sourceFile}</b> on {fmtDate(meta.importedAt)}. The original file is never modified.</>}</>}
+        actions={<ResumeImport hasProfile={Boolean(profile)} />}
+      />
+      <section className="rounded-xl border bg-card text-card-foreground shadow-card">
+        <div className="px-5 py-3 border-b"><h2>Tailored versions</h2></div>
+        {versions.length === 0 ? <p className="p-4 text-sm text-stone-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
           <Table className="w-full"><TableBody>
             {versions.map((v) => (
               <TableRow key={v.id}>
-                <TableCell className="align-top whitespace-normal"><Link className="font-medium hover:underline" href={`/studio/${v.id}`}>{v.job.companyName} — {v.job.title}</Link></TableCell>
+                <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={v.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/studio/${v.id}`}>{v.job.title}</Link><div className="text-xs text-muted-foreground">{v.job.companyName}</div></div></div></TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{v.status === "approved" ? <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800">approved</Badge> : <Badge variant="outline" className="border-transparent bg-amber-100 text-amber-800">draft</Badge>}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{v.method}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{v.exports.length ? `${v.exports.length} files` : "—"}</TableCell>

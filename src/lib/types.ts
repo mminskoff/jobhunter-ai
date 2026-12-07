@@ -1,6 +1,8 @@
 // Shared data models for the JobHunter orchestrator and its six capabilities.
 
-export type AtsProvider = "greenhouse" | "lever" | "ashby";
+export type AtsProvider = "greenhouse" | "lever" | "ashby" | "workday" | "eightfold" | "apple";
+/** Career-site connectors (not classic ATS job-board APIs). */
+export const CAREER_SITE_PROVIDERS = ["workday", "eightfold", "apple"] as const;
 export type RemoteType = "remote" | "hybrid" | "onsite" | "unknown";
 
 /** A job normalized from any source (ATS feed or manual entry). */

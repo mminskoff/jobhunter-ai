@@ -1,18 +1,18 @@
 name,website,careersUrl,tier,atsProvider,atsBoardId,verificationStatus,lastAttemptedRefresh,lastSuccessfulRefresh,errorDetails,notes
-Apple,https://apple.com,https://jobs.apple.com,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Apple,https://apple.com,https://jobs.apple.com,1,apple,us,unverified,,,,Career-site connector (apple). Board found on 2026-12-07; verified only after a successful refresh.
 Google,https://google.com,https://www.google.com/about/careers/applications/jobs/results,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Figma,https://figma.com,https://job-boards.greenhouse.io/figma,1,greenhouse,figma,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 132 postings (board name: Figma). Re-verified on refresh.
-Netflix,https://netflix.com,https://explore.jobs.netflix.net/careers,1,unknown,,unverified,,,,Build-time probe 2026-12-07: no public Greenhouse/Ashby/Lever board found for hint(s) netflix. Likely custom or other ATS.
+Netflix,https://netflix.com,https://explore.jobs.netflix.net/careers,1,eightfold,explore.jobs.netflix.net/netflix.com,unverified,,,,Career-site connector (eightfold). Board found on 2026-12-07; verified only after a successful refresh.
 Microsoft,https://microsoft.com,https://jobs.careers.microsoft.com,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Meta,https://meta.com,https://www.metacareers.com/jobs,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 OpenAI,https://openai.com,https://jobs.ashbyhq.com/openai,1,ashby,openai,unverified,,,,Build-time probe 2026-12-07: public ashby board responded with 884 postings. Re-verified on refresh.
 Anthropic,https://anthropic.com,https://job-boards.greenhouse.io/anthropic,1,greenhouse,anthropic,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 666 postings (board name: Anthropic). Re-verified on refresh.
-Adobe,https://adobe.com,https://careers.adobe.com,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Adobe,https://adobe.com,https://careers.adobe.com,1,workday,adobe/wd5/external_experienced,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 Airbnb,https://airbnb.com,https://job-boards.greenhouse.io/airbnb,1,greenhouse,airbnb,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 191 postings (board name: Airbnb). Re-verified on refresh.
 Stripe,https://stripe.com,https://job-boards.greenhouse.io/stripe,1,greenhouse,stripe,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 751 postings (board name: Stripe). Re-verified on refresh.
-NVIDIA,https://nvidia.com,https://www.nvidia.com/en-us/about-nvidia/careers/,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+NVIDIA,https://nvidia.com,https://www.nvidia.com/en-us/about-nvidia/careers/,1,workday,nvidia/wd5/NVIDIAExternalCareerSite,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 Amazon,https://amazon.com,https://www.amazon.jobs,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
-Salesforce,https://salesforce.com,https://careers.salesforce.com,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Salesforce,https://salesforce.com,https://careers.salesforce.com,1,workday,salesforce/wd12/External_Career_Site,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 LinkedIn,https://linkedin.com,https://careers.linkedin.com,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Uber,https://uber.com,https://www.uber.com/us/en/careers/,1,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Atlassian,https://atlassian.com,https://www.atlassian.com/company/careers,1,unknown,,unverified,,,,Build-time probe 2026-12-07: no public Greenhouse/Ashby/Lever board found for hint(s) atlassian. Likely custom or other ATS.
@@ -33,7 +33,7 @@ Databricks,https://databricks.com,https://job-boards.greenhouse.io/databricks,1,
 Pinterest,https://pinterest.com,https://job-boards.greenhouse.io/pinterest,1,greenhouse,pinterest,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 145 postings (board name: Pinterest). Re-verified on refresh.
 Spotify,https://spotify.com,https://jobs.lever.co/spotify,1,lever,spotify,unverified,,,,Build-time probe 2026-12-07: public lever board responded with 110 postings. Re-verified on refresh.
 Dropbox,https://dropbox.com,https://job-boards.greenhouse.io/dropbox,2,greenhouse,dropbox,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 78 postings (board name: Dropbox). Re-verified on refresh.
-Slack,https://slack.com,https://slack.com/careers,2,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Slack,https://slack.com,https://slack.com/careers,2,workday,salesforce/wd12/Slack,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 Asana,https://asana.com,https://job-boards.greenhouse.io/asana,1,greenhouse,asana,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 111 postings (board name: Asana). Re-verified on refresh.
 Airtable,https://airtable.com,https://job-boards.greenhouse.io/airtable,2,greenhouse,airtable,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 9 postings (board name: Airtable). Re-verified on refresh.
 Discord,https://discord.com,https://job-boards.greenhouse.io/discord,2,greenhouse,discord,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 32 postings (board name: Discord). Re-verified on refresh.
@@ -47,7 +47,7 @@ Mercury,https://mercury.com,https://job-boards.greenhouse.io/mercury,2,greenhous
 Chime,https://chime.com,https://job-boards.greenhouse.io/chime,2,greenhouse,chime,unverified,,,,"Build-time probe 2026-12-07: public greenhouse board responded with 77 postings (board name: Chime Financial, Inc). Re-verified on refresh."
 Affirm,https://affirm.com,https://job-boards.greenhouse.io/affirm,2,greenhouse,affirm,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 226 postings (board name: Affirm). Re-verified on refresh.
 Block,https://block.xyz,https://job-boards.greenhouse.io/block,2,greenhouse,block,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 178 postings (board name: Block). Re-verified on refresh.
-PayPal,https://paypal.com,https://careers.pypl.com,2,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+PayPal,https://paypal.com,https://careers.pypl.com,2,workday,paypal/wd1/jobs,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 Instacart,https://instacart.com,https://job-boards.greenhouse.io/instacart,2,greenhouse,instacart,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 104 postings (board name: Instacart). Re-verified on refresh.
 DoorDash,https://doordash.com,https://job-boards.greenhouse.io/doordashusa,2,greenhouse,doordashusa,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 402 postings (board name: DoorDash USA). Re-verified on refresh.
 Lyft,https://lyft.com,https://job-boards.greenhouse.io/lyft,2,greenhouse,lyft,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 147 postings (board name: Lyft). Re-verified on refresh.
@@ -91,7 +91,7 @@ Intercom,https://intercom.com,https://job-boards.greenhouse.io/intercom,2,greenh
 Zendesk,https://zendesk.com,https://jobs.zendesk.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Box,https://box.com,https://job-boards.greenhouse.io/boxinc,3,greenhouse,boxinc,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 143 postings (board name: Box). Re-verified on refresh.
 DocuSign,https://docusign.com,https://careers.docusign.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
-Autodesk,https://autodesk.com,https://autodesk.wd1.myworkdayjobs.com/Ext,2,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Autodesk,https://autodesk.com,https://autodesk.wd1.myworkdayjobs.com/Ext,2,workday,autodesk/wd1/Ext,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 Unity,https://unity.com,https://careers.unity.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Roblox,https://roblox.com,https://job-boards.greenhouse.io/roblox,2,greenhouse,roblox,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 259 postings (board name: Roblox). Re-verified on refresh.
 Epic Games,https://epicgames.com,https://job-boards.greenhouse.io/epicgames,3,greenhouse,epicgames,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 119 postings (board name: Epic Games). Re-verified on refresh.
@@ -157,14 +157,14 @@ Carta,https://carta.com,https://job-boards.greenhouse.io/carta,3,greenhouse,cart
 Bloomberg,https://bloomberg.com,https://www.bloomberg.com/company/what-we-do/careers/,2,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Goldman Sachs,https://goldmansachs.com,https://www.goldmansachs.com/careers,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 JPMorgan Chase,https://jpmorganchase.com,https://careers.jpmorgan.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
-Capital One,https://capitalone.com,https://www.capitalonecareers.com,2,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Capital One,https://capitalone.com,https://www.capitalonecareers.com,2,workday,capitalone/wd12/Capital_One,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 American Express,https://americanexpress.com,https://aexp.eightfold.ai/careers,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Visa,https://visa.com,https://corporate.visa.com/en/jobs,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Mastercard,https://mastercard.com,https://careers.mastercard.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Walmart,https://walmart.com,https://careers.walmart.com,2,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Target,https://target.com,https://corporate.target.com/careers,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Nike,https://nike.com,https://jobs.nike.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
-Expedia Group,https://expediagroup.com,https://careers.expediagroup.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Expedia Group,https://expediagroup.com,https://careers.expediagroup.com,3,workday,expedia/wd108/search,unverified,,,,Career-site connector (workday). Board found on 2026-12-07; verified only after a successful refresh.
 Booking.com,https://booking.com,https://careers.booking.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Grubhub,https://grubhub.com,https://careers.grubhub.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Yahoo,https://yahooinc.com,https://www.yahooinc.com/careers,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.

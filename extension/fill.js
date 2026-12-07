@@ -4,6 +4,7 @@
   // src/lib/apps/fill-dom.ts
   var NOT_MINE = /(company|employer|organi[sz]ation|school|university|reference|\breferr|emergency|recruiter|manager|hiring|preferred|pronoun|nick)/;
   var RULES = [
+    { key: "fullName", match: /first (and|&) last name|full (legal )?name|legal name/, not: NOT_MINE },
     { key: "firstName", match: /(first|given|fore)[ _-]?name|\bfname\b/, not: NOT_MINE },
     { key: "lastName", match: /(last|family|sur)[ _-]?name|\blname\b/, not: NOT_MINE },
     { key: "fullName", match: /^(\* ?)?(full |legal |your )?name\b|\bfull[ _-]?name\b|^name\b|\bname\s*\*?$/, not: NOT_MINE },
@@ -13,7 +14,7 @@
     { key: "github", match: /git ?hub/ },
     { key: "website", match: /portfolio|personal (web)?site|website|\bblog\b|other (url|link|website)|urls\[(portfolio|other)\]/, not: /(company|linked ?in|git ?hub|twitter|\bx\.com|password)/ },
     { key: "location", match: /^(\* ?)?(current )?(location|city)\b|where are you (located|based)|current location|city,? state/, not: /(relocat|willing|office|preferred|which of our)/ },
-    { key: "currentCompany", match: /current (company|employer)|^(\* ?)?company\b|\borg\b|organi[sz]ation/, not: /(previous|past|reference|why|desired|school)/ }
+    { key: "currentCompany", match: /current (company|employer)|(current or )?most recent (company|employer)|^(\* ?)?company\b|\borg\b|organi[sz]ation/, not: /(previous|past|reference|why|desired|school)/ }
   ];
   var SENSITIVE = /(authori[sz]|sponsor|visa|citizen|clearance|salary|compensation|\bpay\b|gender|race|ethnic|veteran|disab|hispanic|sexual|orientation|\bage\b|birth|ssn|social security|criminal|conviction|consent|agree|acknowledg|certif|signature|how did you hear|\breferr)/;
   function valueFor(a, key) {
@@ -69,6 +70,7 @@
     const out = [];
     for (const el of Array.from(doc.querySelectorAll("input, textarea, select"))) {
       if (el.closest("#jobhunter-banner")) continue;
+      if (/captcha|recaptcha|hcaptcha|turnstile/i.test(`${el.getAttribute("name") ?? ""} ${el.id} ${el.className}`)) continue;
       const type = (el.getAttribute("type") || (el.tagName === "TEXTAREA" ? "textarea" : el.tagName === "SELECT" ? "select" : "text")).toLowerCase();
       if (["hidden", "submit", "button", "image", "reset", "search", "password"].includes(type)) continue;
       const isChoice = type === "radio" || type === "checkbox";
@@ -184,8 +186,8 @@
       maxHeight: "70vh",
       overflow: "auto",
       background: "#fff",
-      color: "#18181b",
-      border: "1px solid #e4e4e7",
+      color: "#1f1e1d",
+      border: "1px solid #e8e5da",
       borderRadius: "12px",
       boxShadow: "0 8px 30px rgba(0,0,0,.18)",
       font: "13px/1.45 -apple-system, system-ui, sans-serif",
@@ -201,7 +203,7 @@
     x.setAttribute("aria-label", "Close");
     x.onclick = () => b.remove();
     b.appendChild(x);
-    b.appendChild(el("div", "JobHunter", { fontWeight: "700", color: "#1d4a91", marginBottom: "2px" }));
+    b.appendChild(el("div", "JobHunter", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
     if (job) b.appendChild(el("div", `${job.title} \xB7 ${job.company}`, { color: "#6b6b72", fontSize: "12px", marginBottom: "8px" }));
     else b.appendChild(el("div", "This page isn't one of your saved jobs, so only your contact details were filled.", { color: "#92400e", fontSize: "12px", marginBottom: "8px" }));
     const line = (ok, text) => b.appendChild(el("div", `${ok ? "\u2713" : "!"}  ${text}`, { color: ok ? "#15803d" : "#b45309", margin: "2px 0" }));
@@ -222,7 +224,7 @@
         padding: "8px 10px",
         borderRadius: "8px",
         border: "0",
-        background: "#1d4a91",
+        background: "#6e56cf",
         color: "#fff",
         fontWeight: "600",
         cursor: "pointer"

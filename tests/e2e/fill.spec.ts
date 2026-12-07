@@ -59,12 +59,14 @@ const LEVER = `${GUARD}<form>
 
 // Ashby renders client-side, so build the form after load like the real page does.
 const ASHBY = `${GUARD}<div id="root"></div><script>setTimeout(()=>{document.getElementById('root').innerHTML=\`<form>
-  <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="_systemfield_name">Name<span>*</span></label><input id="_systemfield_name" name="_systemfield_name" required></div>
+  <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="_systemfield_name">Legal First and Last Name<span>*</span></label><input id="_systemfield_name" name="_systemfield_name" required></div>
   <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="_systemfield_email">Email<span>*</span></label><input id="_systemfield_email" type="email" required></div>
   <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="ph">Phone Number</label><input id="ph" type="tel"></div>
   <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="_systemfield_resume">Resume<span>*</span></label><input id="_systemfield_resume" type="file" style="display:none" required><button type="button">Upload File</button></div>
   <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="li">LinkedIn</label><input id="li"></div>
   <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="gh">GitHub</label><input id="gh"></div>
+  <div class="ashby-application-form-field-entry"><label class="ashby-application-form-question-title" for="emp">Current or most recent employer</label><input id="emp"></div>
+  <textarea id="g-recaptcha-response" name="g-recaptcha-response" class="g-recaptcha-response"></textarea>
   <div class="ashby-application-form-field-entry"><fieldset><legend>Do you require sponsorship?*</legend><label><input type="radio" name="sp" value="y" required>Yes</label><label><input type="radio" name="sp" value="n">No</label></fieldset></div>
   <button type="submit">Submit Application</button></form>\`},300)</script>`;
 
@@ -126,6 +128,8 @@ test("Ashby-style form rendered after load: fills once it appears; radios left a
   expect(await val(page, "#ph")).toBe(A.phone);
   expect(await val(page, "#li")).toBe(A.linkedin);
   expect(await val(page, "#gh")).toBe(""); // no GitHub given → left blank
+  expect(await val(page, "#emp")).toBe("Acme");
+  expect(await val(page, "#g-recaptcha-response")).toBe(""); // CAPTCHA fields are never touched
   expect(await fileName(page, "#_systemfield_resume")).toBe("Test_Person_Resume.pdf");
   expect(await page.locator('input[name="sp"]:checked').count()).toBe(0);
   expect(r.needsYou.join(" | ")).toMatch(/sponsorship/);

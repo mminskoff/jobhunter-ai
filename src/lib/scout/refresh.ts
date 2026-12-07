@@ -13,7 +13,7 @@ export interface RefreshSummary {
   closed?: number;
 }
 
-const SUPPORTED = new Set(["greenhouse", "lever", "ashby"]);
+const SUPPORTED = new Set(["greenhouse", "lever", "ashby", "workday", "eightfold", "apple"]);
 
 export async function refreshCompany(companyId: string): Promise<RefreshSummary> {
   const c = await prisma.company.findUnique({ where: { id: companyId } });

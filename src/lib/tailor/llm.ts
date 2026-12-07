@@ -3,25 +3,12 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { llmConfigured } from "../settings";
+import { BudgetBlocked, assertBudget, recordUsage } from "../spend";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 export const llmModel = () => (process.env.LLM_MODEL && process.env.LLM_MODEL.trim()) || DEFAULT_MODEL;
 
 export class LlmUnavailable extends Error {}
-
-// USD per million tokens (platform.claude.com pricing, Dec 2026). Used only for the cost log line.
-const PRICES: Record<string, { in: number; out: number }> = {
-  "claude-opus-5-5": { in: 4, out: 20 },
-  "claude-sonnet-5-5": { in: 2, out: 10 },
-  "claude-haiku-5-5": { in: 0.1, out: 0.5 },
-};
-
-/** Logs token usage and an estimated cost for one API call to the server console. */
-function logUsage(step: string, model: string, usage: { input_tokens: number; output_tokens: number }) {
-  const p = PRICES[model];
-  const cost = p ? (usage.input_tokens * p.in + usage.output_tokens * p.out) / 1e6 : null;
-  console.info(`[llm] ${step} ${model}: ${usage.input_tokens} in / ${usage.output_tokens} out${cost !== null ? ` ≈ $${cost.toFixed(4)}` : ""}`);
-}
 
 function client() {
   if (!llmConfigured()) throw new LlmUnavailable("ANTHROPIC_API_KEY is not set — using deterministic fallback.");
@@ -29,7 +16,7 @@ function client() {
 }
 
 export function describeLlmError(e: unknown): string {
-  if (e instanceof LlmUnavailable) return e.message;
+  if (e instanceof LlmUnavailable || e instanceof BudgetBlocked) return e.message;
   if (e instanceof Anthropic.AuthenticationError) return "LLM authentication failed — check ANTHROPIC_API_KEY.";
   if (e instanceof Anthropic.RateLimitError) return "LLM rate limit reached — try again shortly.";
   if (e instanceof Anthropic.APIError) return `LLM API error ${e.status}: ${e.message}`;
@@ -57,8 +44,9 @@ Rules:
 - You may wrap the key metric phrase of a bullet in **double asterisks** for bold, as the original resume does.
 - Order bullets within each role by relevance to the job; order skill groups by relevance. Use the exact IDs provided.`;
 
-export async function llmTailor(input: { jobText: string; analysis: string; facts: string }): Promise<{ out: TailorLlmOutput; model: string }> {
+export async function llmTailor(input: { jobText: string; analysis: string; facts: string; jobId?: string }): Promise<{ out: TailorLlmOutput; model: string }> {
   const c = client();
+  await assertBudget("tailor");
   const model = llmModel();
   const res = await c.messages.parse({
     model,
@@ -72,7 +60,7 @@ export async function llmTailor(input: { jobText: string; analysis: string; fact
       },
     ],
   });
-  logUsage("tailor", model, res.usage);
+  await recordUsage("tailor", model, res.usage, input.jobId);
   if (res.stop_reason === "refusal") throw new Error("The model declined this request.");
   if (!res.parsed_output) throw new Error("The model returned output that did not match the schema.");
   return { out: res.parsed_output, model };
@@ -126,6 +114,7 @@ export async function llmJudgeChanges(items: JudgeItem[], jobBrief: string): Pro
   const model = judgeModel();
   if (!items.length) return { verdicts: new Map(), model };
   const c = client();
+  await assertBudget("judge");
   const res = await c.messages.parse({
     model,
     max_tokens: 12000,
@@ -133,7 +122,7 @@ export async function llmJudgeChanges(items: JudgeItem[], jobBrief: string): Pro
     output_config: { effort: "medium", format: zodOutputFormat(JudgeSchema) },
     messages: [{ role: "user", content: `JOB: ${jobBrief}\n\nCHANGES:\n${JSON.stringify(items, null, 1)}` }],
   });
-  logUsage("judge", model, res.usage);
+  await recordUsage("judge", model, res.usage);
   if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("Judge returned no usable verdicts.");
   return { verdicts: new Map(res.parsed_output.verdicts.map((v) => [v.id, v])), model };
 }

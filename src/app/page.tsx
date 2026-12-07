@@ -1,31 +1,39 @@
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
+import { ArrowRight, Briefcase, Building2, Send, Sparkles, MessagesSquare } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { Stat, ScoreBadge, money } from "@/components/common";
-import { llmConfigured } from "@/lib/settings";
+import { Card } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { CompanyAvatar, PageHeader, Stat, ScoreBadge, money } from "@/components/common";
 import { getProfileMeta } from "@/lib/profile/store";
+import { buildJobWhere, parseFilters } from "@/lib/jobs/filter";
+import { dueFollowUps, FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
+import { bulkState } from "@/lib/scout/bulk";
+import { localDate } from "@/lib/text";
+import { ActionButton } from "@/components/client";
+import { AppStatusBadge } from "@/components/common";
+import { BellRing, CalendarClock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 /** Open design jobs scoring 60+ that you haven't started on yet. */
-const NEXT_BEST = {
-  listingStatus: { not: "closed" },
-  matchScore: { gte: 60 },
+/** Same rules as the Jobs page (design roles, open, in your locations), so the numbers match. */
+const NEXT_BEST: Prisma.JobWhereInput = {
   AND: [
-    { OR: [{ roleFamily: { not: null } }, { isManual: true }] },
+    buildJobWhere(parseFilters({ minScore: "60" })),
     { OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] },
   ],
-} satisfies Prisma.JobWhereInput;
+};
+
+const PIPELINE = ["Interested", "Resume Drafted", "Ready to Apply", "Applied", "Recruiter Screen", "Interviewing", "Offer"] as const;
 
 export default async function Overview() {
-  const [companies, verified, errors, jobs, high, apps, applied, interviews, top, meta, nextCount] = await Promise.all([
+  const [companies, verified, errors, jobs, high, applied, interviews, top, meta, nextCount, byStatus] = await Promise.all([
     prisma.company.count(),
     prisma.company.count({ where: { verificationStatus: { in: ["verified", "verified_no_matches"] } } }),
     prisma.company.count({ where: { verificationStatus: { in: ["invalid_board", "feed_error", "rate_limited"] } } }),
-    prisma.job.count({ where: { listingStatus: { not: "closed" }, OR: [{ roleFamily: { not: null } }, { isManual: true }] } }),
-    prisma.job.count({ where: { listingStatus: { not: "closed" }, matchScore: { gte: 75 } } }),
-    prisma.application.count({ where: { status: { not: "Discovered" } } }),
+    prisma.job.count({ where: buildJobWhere(parseFilters({})) }),
+    prisma.job.count({ where: buildJobWhere(parseFilters({ minScore: "75" })) }),
     prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
     prisma.application.count({ where: { status: { in: ["Recruiter Screen", "Interviewing"] } } }),
     prisma.job.findMany({
@@ -35,57 +43,135 @@ export default async function Overview() {
     }),
     getProfileMeta(),
     prisma.job.count({ where: NEXT_BEST }),
+    prisma.application.groupBy({ by: ["status"], _count: true }),
   ]);
+  const active = await prisma.application.findMany({
+    where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing"] } },
+    include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
+  });
+  const due = dueFollowUps(active);
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [newToday, bulk] = await Promise.all([
+    prisma.job.count({ where: { AND: [buildJobWhere(parseFilters({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
+    bulkState(),
+  ]);
+  const jobOf = new Map(active.map((a) => [a.jobId, a]));
+  const interviewing = active.filter((a) => a.status !== "Applied");
+  const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
   return (
-    <div className="space-y-6 max-w-6xl">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1>Overview</h1>
-          <p className="text-sm text-zinc-500">Discover → match → tailor → validate → export → apply.</p>
-        </div>
-        <div className="text-xs text-zinc-500 text-right">
-          LLM: {llmConfigured() ? <span className="text-emerald-700">configured</span> : <span>not configured — deterministic mode</span>}
-          <br />
-          Resume: {meta ? `${meta.sourceFile}` : <Link className="underline" href="/studio">import needed</Link>}
-        </div>
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Overview"
+        description={<>Find a strong match, tailor your resume from real facts, then apply. {meta ? <>Resume: <span className="text-foreground">{meta.sourceFile}</span></> : <Link className="text-primary underline" href="/studio">Import your resume to start</Link>}</>}
+        actions={<Link href="/jobs?minScore=75" className={buttonVariants()}><Sparkles /> Browse high matches</Link>}
+      />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Open design jobs" value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
+        <Stat label="High matches" value={high} href="/jobs?minScore=75" icon={<Sparkles />} hint="Scoring 75 or more" />
+        <Stat label="Applied" value={applied} href="/applications?status=Applied" icon={<Send />} tone="good" hint="Including later stages" />
+        <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" icon={<MessagesSquare />} tone="good" />
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="Companies" value={companies} href="/companies" />
-        <Stat label="Verified feeds" value={verified} href="/companies?status=verified" />
-        <Stat label="Integration errors" value={errors} href="/companies?status=errors" tone="warn" />
-        <Stat label="Open design jobs" value={jobs} href="/jobs" />
-        <Stat label="High matches (75+)" value={high} href="/jobs?minScore=75" />
-        <Stat label="Applications in progress" value={apps} href="/applications" />
-        <Stat label="Applied (incl. later stages)" value={applied} href="/applications?status=Applied" />
-        <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" />
-      </div>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-sm">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200">
-          <div>
-            <h2>Next best jobs to work on</h2>
-            <p className="text-xs text-muted-foreground" data-testid="next-best-count">Top {top.length} of {nextCount} design jobs scoring 60+ that you haven&apos;t started</p>
+
+      <Card className="mt-4 gap-0 overflow-hidden py-0" aria-label="Pipeline">
+        <div className="flex items-center justify-between border-b px-5 py-3">
+          <h2>Pipeline</h2>
+          <Link href="/applications" className="text-[13px] text-muted-foreground hover:text-foreground">Open tracker →</Link>
+        </div>
+        <ol className="grid grid-cols-4 gap-px bg-border lg:grid-cols-7">
+          {PIPELINE.map((s) => (
+            <li key={s}>
+              <Link href={`/applications?status=${encodeURIComponent(s)}`} className="block h-full bg-card px-4 py-3 transition-colors hover:bg-stone-50">
+                <div className={`text-xl font-semibold tabular-nums ${countOf(s) ? "text-foreground" : "text-stone-300"}`}>{countOf(s)}</div>
+                <div className="mt-0.5 text-xs leading-tight text-muted-foreground">{s}</div>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card className="gap-0 py-0 lg:col-span-2">
+          <div className="flex items-center justify-between border-b px-5 py-3">
+            <div>
+              <h2>Next best jobs to work on</h2>
+              <p className="text-xs text-muted-foreground" data-testid="next-best-count">Top {top.length} of {nextCount} design jobs scoring 60+ that you haven&apos;t started</p>
+            </div>
+            <Link href="/jobs?minScore=60" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary">See all {nextCount} <ArrowRight className="size-3.5" /></Link>
           </div>
-          <Link href="/jobs?minScore=60" className="text-sm text-primary">See all {nextCount} →</Link>
-        </div>
-        {top.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-500">
-            No scored jobs yet. <Link className="underline" href="/companies">Refresh company feeds</Link> or <Link className="underline" href="/jobs/new">add a job</Link>.
-          </p>
-        ) : (
-          <Table className="w-full">
-            <TableBody>
+          {top.length === 0 ? (
+            <p className="p-5 text-sm text-muted-foreground">
+              No scored jobs yet. <Link className="underline" href="/companies">Refresh company feeds</Link> or <Link className="underline" href="/jobs/new">add a job</Link>.
+            </p>
+          ) : (
+            <ul className="divide-y">
               {top.map((j) => (
-                <TableRow key={j.id}>
-                  <TableCell className="align-top whitespace-normal w-12"><ScoreBadge score={j.matchScore} /></TableCell>
-                  <TableCell className="align-top whitespace-normal"><Link className="font-medium hover:underline" href={`/jobs/${j.id}`}>{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName}</div></TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs text-zinc-600">{j.location ?? "—"} · {j.remoteType}</TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs text-zinc-600 whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
-                </TableRow>
+                <li key={j.id}>
+                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-stone-50">
+                    <CompanyAvatar name={j.companyName} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{j.title}</div>
+                      <div className="truncate text-xs text-muted-foreground">{j.companyName} · {j.location ?? "Location unknown"} · {j.remoteType}</div>
+                    </div>
+                    <div className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:block">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</div>
+                    <ScoreBadge score={j.matchScore} />
+                  </Link>
+                </li>
               ))}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+            </ul>
+          )}
+        </Card>
+
+        <div className="space-y-4">
+          <Card className="gap-0 py-0" aria-label="Follow-ups" data-testid="followups">
+            <div className="flex items-center gap-2 border-b px-5 py-3"><BellRing className="size-4 text-primary" /><h2>Follow-ups due</h2></div>
+            {due.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">Nothing due. A reminder appears here a week after you apply (5 days during interviews) if nothing has changed.</p>
+            ) : (
+              <ul className="divide-y">
+                {due.slice(0, 6).map((f) => {
+                  const a = jobOf.get(f.jobId)!;
+                  return (
+                    <li key={f.jobId} className="space-y-1.5 px-5 py-3">
+                      <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{a.job.title}</Link>
+                      <div className="text-xs text-muted-foreground">{a.job.companyName} · {f.status} · quiet for {f.quietDays} days</div>
+                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+          <Card className="gap-0 py-0" aria-label="Interviews">
+            <div className="flex items-center gap-2 border-b px-5 py-3"><CalendarClock className="size-4 text-primary" /><h2>In interviews</h2></div>
+            {interviewing.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">No screens or interviews yet. When one is scheduled, set the job&apos;s status and open its interview prep.</p>
+            ) : (
+              <ul className="divide-y">
+                {interviewing.map((a) => (
+                  <li key={a.jobId}>
+                    <Link href={`/jobs/${a.jobId}#prep`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
+                      <span className="min-w-0"><span className="block truncate text-sm font-medium">{a.job.title}</span><span className="text-xs text-muted-foreground">{a.job.companyName} · open interview prep</span></span>
+                      <AppStatusBadge status={a.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card className="gap-3 p-5">
+            <h2>Company feeds</h2>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">Companies tracked</span><Link href="/companies" className="font-medium tabular-nums">{companies}</Link></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Verified feeds</span><Link href="/companies?status=verified" className="font-medium tabular-nums">{verified}</Link></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Feeds with errors</span><Link href="/companies?status=errors" className={`font-medium tabular-nums ${errors ? "text-orange-600" : ""}`}>{errors}</Link></div>
+            </div>
+            <p className="text-xs text-muted-foreground" data-testid="last-refresh">{bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total}` : `Last refreshed ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${bulk.newJobs} new jobs`) : "Not refreshed yet"}</p>
+            {newToday > 0 && <Link href={`/jobs?minScore=60&since=${localDate(since)}`} className="text-xs font-medium text-primary">See {newToday} new good matches →</Link>}
+            <Link href="/companies" className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}><Building2 /> Manage companies</Link>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

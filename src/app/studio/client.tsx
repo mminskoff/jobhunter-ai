@@ -47,19 +47,19 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
     try { await api("/api/profile", "PATCH", { action: "updateFact", id: fact.id, ...body }); setEdit(false); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <div className={`py-2 border-t border-zinc-100 ${fact.ambiguous ? "bg-amber-50/60" : ""}`} data-testid="fact">
+    <div className={`py-2 border-t border-stone-100 ${fact.ambiguous ? "bg-amber-50/60" : ""}`} data-testid="fact">
       <div className="flex items-start gap-3">
-        <code className="text-[11px] text-zinc-400 w-20 shrink-0 pt-0.5">{fact.id}</code>
+        <code className="text-[11px] text-stone-400 w-20 shrink-0 pt-0.5">{fact.id}</code>
         <div className="flex-1 text-sm">
           {label && <span className="font-semibold mr-1">{label}</span>}
           {edit ? (
             <div className="space-y-1">
               <Textarea aria-label={`Edit ${fact.id}`} className="h-24" value={text} onChange={(e) => setText(e.target.value)} />
-              <p className="text-[11px] text-zinc-500">Editing a resume fact changes its status to “confirmed by you”. Use **double asterisks** for bold.</p>
+              <p className="text-[11px] text-stone-500">Editing a resume fact changes its status to “confirmed by you”. Use **double asterisks** for bold.</p>
               <div className="flex gap-2"><Button onClick={() => patch({ text })}>Save</Button><Button variant="outline" onClick={() => { setEdit(false); setText(fact.text); }}>Cancel</Button></div>
             </div>
           ) : <Rich text={fact.text} />}
-          <div className="text-[11px] text-zinc-400 mt-0.5">{fact.sourceRef}{fact.reviewNote ? ` · ⚠ ${fact.reviewNote}` : ""}</div>
+          <div className="text-[11px] text-stone-400 mt-0.5">{fact.sourceRef}{fact.reviewNote ? ` · ⚠ ${fact.reviewNote}` : ""}</div>
           <ErrorNote text={err} />
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
@@ -82,23 +82,23 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
   const all = [profile.summary, ...profile.employers.flatMap((e) => e.roles.flatMap((r) => r.bullets)), ...profile.earlier.map((e) => e.fact), ...profile.skills.map((s) => s.fact), ...profile.recognition, ...profile.education, ...profile.additions];
   all.forEach((f) => counts[f.status]++);
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 space-y-4" aria-label="Master profile">
+    <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-4" aria-label="Master profile">
       <div className="flex justify-between items-start">
         <div>
           <h2>Master career profile</h2>
-          <p className="text-xs text-zinc-500 mt-1">{counts.verified} verified · {counts.user_confirmed} confirmed by you · {counts.unverified} unverified · {counts.ai_suggestion} AI suggestions. Only verified and confirmed facts can be used in tailored resumes.</p>
+          <p className="text-xs text-stone-500 mt-1">{counts.verified} verified · {counts.user_confirmed} confirmed by you · {counts.unverified} unverified · {counts.ai_suggestion} AI suggestions. Only verified and confirmed facts can be used in tailored resumes.</p>
         </div>
         <div className="text-right text-sm">
           <div className="font-semibold">{profile.contact.name}</div>
-          <div className="text-zinc-600">{profile.contact.headline}</div>
-          <div className="text-xs text-zinc-500">{profile.contact.website} · {profile.contact.email} · {profile.contact.phone}</div>
+          <div className="text-stone-600">{profile.contact.headline}</div>
+          <div className="text-xs text-stone-500">{profile.contact.website} · {profile.contact.email} · {profile.contact.phone}</div>
         </div>
       </div>
       {profile.extractionWarnings.length > 0 && <div className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">Extraction notes: {profile.extractionWarnings.join(" ")}</div>}
       <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Summary</h3><FactRow fact={profile.summary} /></div>
       {profile.employers.map((e) => (
         <div key={e.id}>
-          <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">{e.name} <span className="text-zinc-500 normal-case font-normal">{e.dates}</span></h3>
+          <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">{e.name} <span className="text-stone-500 normal-case font-normal">{e.dates}</span></h3>
           {e.roles.map((r) => (
             <div key={r.id} className="mt-2">
               <div className="text-sm"><b>{r.unit}</b> · {r.title}</div>
@@ -113,7 +113,7 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
       <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Education</h3>{profile.education.map((f) => <FactRow key={f.id} fact={f} />)}</div>
       <div>
         <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Your additions</h3>
-        <p className="text-xs text-zinc-500">Facts not on the resume (e.g. a tool you use). Mark them “confirmed by you” only if true; they’re then usable as evidence for matching.</p>
+        <p className="text-xs text-stone-500">Facts not on the resume (e.g. a tool you use). Mark them “confirmed by you” only if true; they’re then usable as evidence for matching.</p>
         {profile.additions.map((f) => <FactRow key={f.id} fact={f} />)}
         <div className="flex gap-2 mt-2">
           <Input aria-label="New fact" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="e.g. Designed onboarding flows for B2B admin tools" />
