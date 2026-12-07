@@ -7,7 +7,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "./db";
 import { getProfile, profileToDoc } from "./profile/store";
-import { applyChanges, buildProposal, canAccept, revalidateChange, validateFinalDoc } from "./tailor/tailor";
+import { applyChanges, buildProposal, canAccept, jobBrief, judgeChanges, revalidateChange, validateFinalDoc } from "./tailor/tailor";
+import { llmConfigured } from "./settings";
+import type { JobAnalysis } from "./types";
 import type { MasterProfile, ResumeChange, ResumeDoc, TailorProposal } from "./types";
 import { renderPdf } from "./export/pdf";
 import { renderDocx } from "./export/docx";
@@ -73,6 +75,7 @@ export async function updateChange(versionId: string, action: ChangeAction) {
     return c;
   };
   let error: string | undefined;
+  let edited: ResumeChange | undefined;
   if (action.type === "accept") {
     const c = find(action.changeId);
     const ok = canAccept(c);
@@ -87,6 +90,7 @@ export async function updateChange(versionId: string, action: ChangeAction) {
   } else if (action.type === "edit") {
     const c = find(action.changeId);
     Object.assign(c, revalidateChange({ ...c, editedText: action.text, userConfirmed: false, decision: "pending" }, profile));
+    edited = c;
   } else if (action.type === "confirm") {
     const c = find(action.changeId);
     c.userConfirmed = action.confirmed;
@@ -105,8 +109,17 @@ export async function updateChange(versionId: string, action: ChangeAction) {
     };
     Object.assign(change, revalidateChange({ ...change, editedText: action.text, userConfirmed: false, decision: "pending" }, profile));
     if (!existing) proposal.changes.unshift(change);
+    edited = change;
   } else if (action.type === "acceptAllSafe") {
     for (const c of proposal.changes) if (c.decision === "pending" && canAccept(c).ok && !c.issues.length) c.decision = "accepted";
+  }
+  // Your own wording gets the same trust review as the AI's, when an API key is set (about $0.01 per edit).
+  if (edited && llmConfigured() && edited.editedText !== edited.original) {
+    const job = await prisma.job.findUnique({ where: { id: v.jobId } });
+    if (job) {
+      const { changes } = await judgeChanges([edited], profile, jobBrief(job, JSON.parse(v.analysis) as JobAnalysis));
+      Object.assign(edited, changes[0]);
+    }
   }
   await prisma.resumeVersion.update({ where: { id: versionId }, data: { proposal: JSON.stringify(proposal) } });
   return { proposal, error };

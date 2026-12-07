@@ -23,20 +23,39 @@ export function toReview(v: RawVerdict, model: string): JudgeReview {
   return { verdict, checks, jobFit, summary: v.summary, model };
 }
 
-/** Attach a review and the issues it implies (blocks for unsafe, a warning for "check"). */
-export function applyReview(c: ResumeChange, review: JudgeReview | undefined): ResumeChange {
-  const issues = c.issues.filter((i) => !i.message.startsWith("Judge"));
-  if (!review) {
-    issues.push({ severity: "warn", message: "Judge gave no verdict for this change. Read it yourself." });
-    return { ...c, review: undefined, issues };
-  }
-  if (review.verdict === "unsafe") {
-    for (const ch of review.checks.filter((x) => !x.ok)) issues.push({ severity: "block", message: `Judge: ${ch.label.toLowerCase()} failed. ${ch.note}`.trim() });
-  } else if (review.verdict === "check") {
+const nonJudge = (c: ResumeChange) => c.issues.filter((i) => !i.message.startsWith("Judge"));
+
+/** Issues a review implies: blocks for unsafe, one warning for "check", one warning when there is no verdict. */
+export function reviewIssues(review: JudgeReview | undefined): ResumeChange["issues"] {
+  if (!review) return [{ severity: "warn", message: "Judge gave no verdict for this change. Read it yourself." }];
+  if (review.verdict === "unsafe")
+    return review.checks.filter((x) => !x.ok).map((ch) => ({ severity: "block" as const, message: `Judge: ${ch.label.toLowerCase()} failed. ${ch.note}`.trim() }));
+  if (review.verdict === "check") {
     const notes = review.checks.map((x) => x.note).filter(Boolean).join(" ");
-    issues.push({ severity: "warn", message: `Judge unsure: ${notes || review.summary}` });
+    return [{ severity: "warn", message: `Judge unsure: ${notes || review.summary}` }];
   }
-  return { ...c, review, issues };
+  return [];
+}
+
+/** The review that applies to the wording currently shown, if any. */
+export function activeReview(c: ResumeChange): JudgeReview | undefined {
+  if (c.editedText === undefined) return c.review;
+  return c.editReview && c.editReview.forText === c.editedText ? c.editReview : undefined;
+}
+
+/** Attach a review of the wording currently shown (proposed, or the user's edit) and the issues it implies. */
+export function applyReview(c: ResumeChange, review: JudgeReview | undefined): ResumeChange {
+  const issues = [...nonJudge(c), ...reviewIssues(review)];
+  if (c.editedText === undefined) return { ...c, review, issues };
+  return { ...c, editReview: review ? { ...review, forText: c.editedText } : undefined, issues };
+}
+
+/** Re-derive judge issues after deterministic re-checks (edit, restore). */
+export function reapplyReview(c: ResumeChange): ResumeChange {
+  const r = activeReview(c);
+  if (!r && c.editedText !== undefined) return { ...c, issues: nonJudge(c) }; // edited, not judged yet
+  if (!r && !c.review) return c; // never judged (deterministic or user-created)
+  return { ...c, issues: [...nonJudge(c), ...reviewIssues(r)] };
 }
 
 export type TrustLevel = "blocked" | "read" | "edited" | "skim" | "order";
@@ -52,8 +71,9 @@ export function trustLevel(c: ResumeChange): TrustLevel {
   if (c.kind === "reordered" || c.kind === "skills") return "order";
   const blocked = c.issues.some((i) => i.severity === "block") && !c.userConfirmed;
   if (blocked) return "blocked";
-  if (c.editedText !== undefined) return "edited";
-  if (c.review?.verdict === "safe" && c.issues.length === 0) return "skim";
+  const r = activeReview(c);
+  if (c.editedText !== undefined && !r) return "edited";
+  if (r?.verdict === "safe" && c.issues.length === 0) return "skim";
   return "read";
 }
 

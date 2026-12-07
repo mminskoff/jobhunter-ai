@@ -9,7 +9,7 @@ import { checkClaim, hasBlocking } from "./validate";
 import { applyChanges, effectiveText } from "./apply";
 export { applyChanges, effectiveText };
 import { describeLlmError, llmJudgeChanges, llmTailor, LlmUnavailable, type JudgeItem } from "./llm";
-import { applyReview, toReview } from "./trust";
+import { applyReview, reapplyReview, toReview } from "./trust";
 
 export function analyzeJob(job: Pick<Job, "title" | "description" | "requirements" | "preferred">, profile: MasterProfile): JobAnalysis {
   const text = `${job.title}\n${job.description}`;
@@ -127,6 +127,12 @@ export function sourceLabel(p: MasterProfile, id: string): string {
   return "Other";
 }
 
+/** Short description of the job for the judge's job-fit rating. */
+export function jobBrief(job: { companyName: string; title: string }, analysis: JobAnalysis): string {
+  const top = analysis.keywords.slice().sort((a, b) => b.weight - a.weight).slice(0, 8).map((k) => conceptLabel(k.term));
+  return `${job.companyName} — ${job.title}. Main themes: ${top.join(", ")}.`;
+}
+
 export function judgeItems(changes: ResumeChange[], profile: MasterProfile): JudgeItem[] {
   const facts = factIndex(profile);
   return changes
@@ -135,7 +141,7 @@ export function judgeItems(changes: ResumeChange[], profile: MasterProfile): Jud
       id: c.id,
       location: c.kind === "summary" ? "Summary" : sourceLabel(profile, c.targetId),
       original: c.original,
-      proposed: c.proposed,
+      proposed: c.editedText ?? c.proposed,
       sources: c.sourceFactIds.map((id) => ({ id, from: sourceLabel(profile, id), text: facts.get(id)?.text ?? "(missing fact)" })),
     }));
 }
@@ -215,8 +221,7 @@ export async function buildProposal(job: Job, profile: MasterProfile): Promise<{
       });
     }
     // LLM-as-judge: a cited ID alone does not prove support, so each rewrite is reviewed against its sources.
-    const top = analysis.keywords.slice().sort((a, b) => b.weight - a.weight).slice(0, 8).map((k) => conceptLabel(k.term));
-    const judged = await judgeChanges(changes, profile, `${job.companyName} — ${job.title}. Main themes: ${top.join(", ")}.`);
+    const judged = await judgeChanges(changes, profile, jobBrief(job, analysis));
     changes.splice(0, changes.length, ...judged.changes);
     if (judged.note) notes.push(judged.note);
     const llmOrder = { roles: new Map(out.roleBulletOrder.map((r) => [r.roleId, r.factIds])), skills: out.skillGroupOrder };
@@ -241,10 +246,9 @@ export async function buildProposal(job: Job, profile: MasterProfile): Promise<{
 export function revalidateChange(c: ResumeChange, profile: MasterProfile): ResumeChange {
   if (c.kind === "reordered" || c.kind === "skills") return c;
   const issues = checkClaim({ text: effectiveText(c), sourceFactIds: c.sourceFactIds, facts: factIndex(profile), profileText: verifiedProfileText(profile) });
-  // The judge's findings apply only while the text is still the version it reviewed (e.g. after "Restore proposed").
-  if (c.editedText === undefined && c.review) return applyReview({ ...c, issues }, c.review);
-  const keepSemantic = c.editedText === undefined ? c.issues.filter((i) => i.message.startsWith("Judge") || i.message.startsWith("Semantic")) : [];
-  return { ...c, issues: [...issues, ...keepSemantic] };
+  // Judge findings apply only to the exact wording they reviewed (proposed text, or a judged edit).
+  const legacy = c.editedText === undefined ? c.issues.filter((i) => i.message.startsWith("Semantic")) : [];
+  return reapplyReview({ ...c, issues: [...issues, ...legacy] });
 }
 
 export function canAccept(c: ResumeChange): { ok: boolean; reason?: string } {

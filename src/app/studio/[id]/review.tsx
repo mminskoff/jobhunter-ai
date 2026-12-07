@@ -1,12 +1,22 @@
 "use client";
 import { diffWords } from "diff";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
 import { Rich } from "@/components/ui";
 import { applyChanges, effectiveText } from "@/lib/tailor/apply";
-import { TRUST_ORDER, trustLevel, type TrustLevel } from "@/lib/tailor/trust";
+import { TRUST_ORDER, activeReview, trustLevel, type TrustLevel } from "@/lib/tailor/trust";
+import { docText, screeningCoverage, type CoverageRow } from "@/lib/tailor/screening";
+import type { JobAnalysis } from "@/lib/types";
 import type { Fact, ResumeChange, ResumeDoc } from "@/lib/types";
+
+export type ScreeningInput = {
+  postingText: string;
+  requirementsText: string;
+  keywords: JobAnalysis["keywords"];
+  parsed: { text: string; at: string } | null;
+  judgeOn: boolean;
+};
 
 type ExportRow = { id: string; format: string; filename: string; pageCount: number | null; validation: { ok: boolean; missing: string[]; warnings: string[] }; createdAt: string };
 
@@ -34,9 +44,10 @@ const TRUST_BADGE: Record<TrustLevel, { text: string; cls: string }> = {
 };
 
 function JudgeChecks({ c }: { c: ResumeChange }) {
-  const r = c.review;
+  const active = activeReview(c);
+  const r = active ?? c.review;
   if (!r) return null;
-  const stale = c.editedText !== undefined;
+  const stale = !active;
   return (
     <div className={`text-xs space-y-0.5 ${stale ? "opacity-60" : ""}`} data-testid="judge-checks">
       <div className="flex flex-wrap gap-x-3 gap-y-0.5">
@@ -47,12 +58,13 @@ function JudgeChecks({ c }: { c: ResumeChange }) {
       </div>
       {r.checks.filter((ch) => ch.ok && ch.note).map((ch) => <div key={ch.key} className="text-zinc-500">{ch.label}: {ch.note}</div>)}
       {stale && <div className="text-zinc-500">These checks were for the AI&apos;s wording, before your edit.</div>}
+      {!stale && c.editedText !== undefined && <div className="text-zinc-500">Checked against your edited wording.</div>}
     </div>
   );
 }
 
-export function ReviewClient({ versionId, status, base, initialChanges, problems: initialProblems, exports }: {
-  versionId: string; status: string; base: ResumeDoc; initialChanges: ResumeChange[]; problems: string[]; exports: ExportRow[];
+export function ReviewClient({ versionId, status, base, initialChanges, problems: initialProblems, exports, screening }: {
+  versionId: string; status: string; base: ResumeDoc; initialChanges: ResumeChange[]; problems: string[]; exports: ExportRow[]; screening?: ScreeningInput;
 }) {
   const router = useRouter();
   const [changes, setChanges] = useState(initialChanges);
@@ -116,7 +128,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <span>
         {prefix}
         {changed ? <Diff a={c.original} b={effectiveText(c)} /> : <Rich text={f.text} />}
-        {c && <Controls c={c} />}
+        {c && Controls({ c })}
         {!c && !locked && editing !== `fact-${f.id}` && <button className="ml-1 text-[11px] text-[#1d4a91]" onClick={() => { setEditing(`fact-${f.id}`); setDraft(f.text); }}>edit</button>}
         {editing === `fact-${f.id}` && (
           <span className="block space-y-1 mt-1">
@@ -134,7 +146,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         <div className="text-xl font-bold text-[#1d4a91]">{doc.contact.name}</div>
         <div className="text-zinc-600">{doc.contact.headline}</div>
       </div>
-      <p><FactView f={doc.summary} side={side} /></p>
+      <p>{FactView({ f: doc.summary, side })}</p>
       <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">EXPERIENCE</div>
       {doc.employers.map((e) => (
         <div key={e.id} className="space-y-2">
@@ -145,7 +157,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
             return (
               <div key={r.id}>
                 <div><b>{r.unit}</b> · {r.title}</div>
-                {side === "right" && rc && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5 my-1">Reordered bullets: {rc.proposed}<Controls c={rc} /></div>}
+                {side === "right" && rc && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5 my-1">Reordered bullets: {rc.proposed}{Controls({ c: rc })}</div>}
                 {side === "left" && rc && rc.decision !== "rejected" && <div className="text-[11px] text-sky-700">order will change</div>}
                 <ul className="list-disc pl-5 space-y-1">
                   {r.bullets.map((b, i) => {
@@ -153,7 +165,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
                     return (
                       <li key={b.id}>
                         {side === "right" && from !== i && <span className="pill bg-sky-100 text-sky-800 mr-1">moved {from + 1}→{i + 1}</span>}
-                        <FactView f={b} side={side} />
+                        {FactView({ f: b, side })}
                       </li>
                     );
                   })}
@@ -164,10 +176,10 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         </div>
       ))}
       <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">{doc.earlierLabel.toUpperCase()}</div>
-      <ul className="list-disc pl-5 space-y-1">{doc.earlier.map((er) => <li key={er.id}><FactView f={er.fact} side={side} prefix={`${er.company} · ${er.title}, ${er.dates} — `} /></li>)}</ul>
+      <ul className="list-disc pl-5 space-y-1">{doc.earlier.map((er) => <li key={er.id}>{FactView({ f: er.fact, side, prefix: `${er.company} · ${er.title}, ${er.dates} — ` })}</li>)}</ul>
       <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">SKILLS</div>
-      {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5">Reordered skill groups<Controls c={reorderBy.get("skills")!} /></div>}
-      {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b><FactView f={s.fact} side={side} /></div>)}
+      {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5">Reordered skill groups{Controls({ c: reorderBy.get("skills")! })}</div>}
+      {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b>{FactView({ f: s.fact, side })}</div>)}
       <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">RECOGNITION · EDUCATION</div>
       <p className="text-zinc-700">{doc.recognition.map((f) => f.text).join(" · ")}</p>
       <p className="text-zinc-700">{doc.education.map((f) => f.text).join(" · ")}</p>
@@ -226,12 +238,88 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         {!isText && !(c.originalOrder && c.proposedOrder) && <p className="text-sm text-zinc-700">{c.proposed}</p>}
         {mixed && <p className="text-xs text-amber-700">⚠ Combines facts from {groups.size} different roles. Check nothing is credited to the wrong job.</p>}
         {isText && <JudgeChecks c={c} />}
-        <Controls c={c} />
+        {Controls({ c })}
       </div>
     );
   };
 
-  const [view, setView] = useState<"changes" | "full">("changes");
+  const [view, setView] = useState<"changes" | "full" | "screening">("changes");
+  const [saving, setSaving] = useState(false);
+  const coverage = useMemo(
+    () => (screening ? screeningCoverage({ doc: preview, base, postingText: screening.postingText, requirementsText: screening.requirementsText, keywords: screening.keywords }) : []),
+    [screening, preview, base],
+  );
+
+  const saveLine = async (factId: string, text: string) => {
+    setSaving(true);
+    const c = byTarget.get(factId);
+    await act(c ? { type: "edit", changeId: c.id, text } : { type: "editFact", factId, text });
+    setSaving(false);
+    setEditing(null);
+  };
+
+  const STATUS: Record<CoverageRow["status"], { text: string; cls: string }> = {
+    same: { text: "Their words", cls: "bg-emerald-100 text-emerald-800" },
+    different: { text: "Related wording", cls: "bg-amber-100 text-amber-800" },
+    dropped: { text: "Dropped in this version", cls: "bg-red-100 text-red-800" },
+    unproven: { text: "Not on your resume", cls: "bg-zinc-100 text-zinc-600" },
+  };
+
+  const CoverageLine = ({ r }: { r: CoverageRow }) => (
+    <li className="py-2 space-y-1" data-testid="coverage-row" data-status={r.status}>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className={`pill ${STATUS[r.status].cls}`}>{STATUS[r.status].text}</span>
+        <span className="font-medium">{r.label}</span>
+        {r.mustHave && <span className="pill bg-violet-100 text-violet-800">must-have</span>}
+      </div>
+      <p className="text-xs text-zinc-600">
+        {r.status === "same" && <>Your resume uses the posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;.</>}
+        {r.status === "different" && <>The posting says &ldquo;{r.postingPhrase}&rdquo;; your resume says &ldquo;{r.resumePhrase}&rdquo;{r.fact ? ` (${r.fact.where})` : ""}. Use their words only if they describe what you did. Related terms can mean different things.</>}
+        {r.status === "dropped" && <>Your original says &ldquo;{r.resumePhrase}&rdquo;{r.fact ? ` (${r.fact.where})` : ""}, but this version no longer does. Check whether a rewrite removed it.</>}
+        {r.status === "unproven" && <>The posting asks for this (&ldquo;{r.postingPhrase}&rdquo;) and nothing on your resume shows it. Don&apos;t add it unless it&apos;s true; address it in a cover letter or interview instead.</>}
+      </p>
+      {r.status === "different" && r.fact && !locked && editing !== `scr-${r.fact.id}` && (
+        <button className="btn !py-0.5 !text-xs" onClick={() => { setEditing(`scr-${r.fact!.id}`); setDraft(r.fact!.text); }}>Edit this line</button>
+      )}
+      {r.fact && editing === `scr-${r.fact.id}` && (
+        <div className="space-y-1">
+          <p className="text-[11px] text-zinc-500">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
+          <textarea aria-label="Edit line" className="input h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <div className="flex gap-2">
+            <button className="btn-primary !text-xs" disabled={saving} onClick={() => saveLine(r.fact!.id, draft)}>{saving ? "Saving & checking…" : "Save as change"}</button>
+            <button className="btn !text-xs" onClick={() => setEditing(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+
+  const ScreeningPanel = () => {
+    if (!screening) return null;
+    const must = coverage.filter((r) => r.mustHave);
+    const count = (rows: CoverageRow[], st: CoverageRow["status"]) => rows.filter((r) => r.status === st).length;
+    return (
+      <div className="space-y-4" aria-label="Screening check">
+        <section className="card p-4 space-y-2">
+          <h2 className="text-sm font-semibold">How a screener sees this version</h2>
+          <p className="text-xs text-zinc-500">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
+          <p className="text-sm" data-testid="coverage-summary">
+            <b>Must-haves:</b> {count(must, "same")} of {must.length} in their words · {count(must, "different")} related wording · {count(must, "dropped")} dropped · {count(must, "unproven")} not on your resume
+          </p>
+          <ul className="divide-y divide-zinc-100">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
+        </section>
+        <details className="card p-4" data-testid="parser-view">
+          <summary className="text-sm font-semibold cursor-pointer">What a parser reads</summary>
+          <p className="text-xs text-zinc-500 my-2">
+            {screening.parsed
+              ? `Text pulled from your exported PDF (${new Date(screening.parsed.at).toLocaleString()}). Export again after changing anything.`
+              : "Preview of this version as plain text. After you approve and export, this shows the text pulled from the real PDF."}
+          </p>
+          <pre className="text-xs whitespace-pre-wrap bg-zinc-50 rounded p-3 max-h-[480px] overflow-auto">{screening.parsed?.text ?? docText(preview)}</pre>
+        </details>
+      </div>
+    );
+  };
   const textChanges = changes
     .filter((c) => c.kind === "modified" || c.kind === "summary")
     .sort((a, b) => TRUST_ORDER[trustLevel(a)] - TRUST_ORDER[trustLevel(b)]);
@@ -282,6 +370,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <div className="flex gap-1 text-sm" role="tablist">
         <button role="tab" aria-selected={view === "changes"} className={view === "changes" ? "btn-primary" : "btn"} onClick={() => setView("changes")}>Changes only ({changes.length})</button>
         <button role="tab" aria-selected={view === "full"} className={view === "full" ? "btn-primary" : "btn"} onClick={() => setView("full")}>Full resume side by side</button>
+        {screening && <button role="tab" aria-selected={view === "screening"} className={view === "screening" ? "btn-primary" : "btn"} onClick={() => setView("screening")}>Screening check</button>}
       </div>
       {view === "changes" && (
         <div className="space-y-4" aria-label="Changes only">
@@ -302,21 +391,22 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
                 )}
               </p>
               <p className="text-xs text-zinc-500"><del className="bg-red-100 text-red-800">removed</del> · <ins className="bg-emerald-100 text-emerald-900 no-underline">added</ins> · everything else is unchanged from your resume.</p>
-              {textChanges.map((c) => <ChangeCard key={c.id} c={c} />)}
+              {textChanges.map((c) => <Fragment key={c.id}>{ChangeCard({ c })}</Fragment>)}
             </section>
           )}
           {orderChanges.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold">Order changes ({orderChanges.length}) — same text, new position</h2>
-              {orderChanges.map((c) => <ChangeCard key={c.id} c={c} />)}
+              {orderChanges.map((c) => <Fragment key={c.id}>{ChangeCard({ c })}</Fragment>)}
             </section>
           )}
         </div>
       )}
+      {view === "screening" && ScreeningPanel()}
       {view === "full" && (
         <div className="grid grid-cols-2 gap-4">
-          <section className="card p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div><Doc doc={base} side="left" /></section>
-          <section className="card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div><Doc doc={preview} side="right" /></section>
+          <section className="card p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
+          <section className="card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
         </div>
       )}
     </div>

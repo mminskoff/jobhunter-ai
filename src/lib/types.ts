@@ -152,6 +152,7 @@ export interface JudgeReview {
   jobFit: number; // 1–5, relevance gain for this job (quality, not trust)
   summary: string;
   model: string;
+  forText?: string; // the exact wording that was judged
 }
 
 /** One reviewable change, keyed to a location in the resume. */
@@ -169,7 +170,8 @@ export interface ResumeChange {
   editedText?: string;
   userConfirmed?: boolean; // user attests an edited/flagged claim is true
   userCreated?: boolean; // change exists only because the user edited a bullet; restoring removes it
-  review?: JudgeReview; // LLM-as-judge trust review of the proposed wording (not of later user edits)
+  review?: JudgeReview; // LLM-as-judge trust review of the proposed wording
+  editReview?: JudgeReview; // review of the user's edited wording (valid only while forText === editedText)
   // for reorder changes
   originalOrder?: string[];
   proposedOrder?: string[];

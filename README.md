@@ -35,7 +35,8 @@ One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 | Match Analyst | `src/lib/match/`, `src/lib/roles.ts` | Explainable 0–100 score: role 25, skills 30, seniority 15, domain 15, compensation 10, location 5 (all editable). Unknown pay or location is excluded and the other weights re-normalized, never penalized. Remote roles restricted to states that don't include NJ are flagged. |
 | Resume Tailor | `src/lib/tailor/tailor.ts`, `llm.ts` | Proposes reordering and (with an API key) rewording. Every change cites resume fact IDs. |
 | Resume Validator | `src/lib/tailor/validate.ts` | Blocks metrics, technologies, proper nouns, years-of-experience and management claims that aren't in the cited facts. |
-| Trust judge | `src/lib/tailor/trust.ts`, `llm.ts` | An LLM reviews every rewrite against its sources, told which job each fact came from, on five checks: backed by your resume, credited to the right job, numbers exact, no inflated ownership or scope, same meaning. It also rates job fit 1–5. Any failed check blocks the change; an unsure verdict asks you to read it; the rest are marked safe to skim. Edits you make aren't re-judged. |
+| Trust judge | `src/lib/tailor/trust.ts`, `llm.ts` | An LLM reviews every rewrite against its sources, told which job each fact came from, on five checks: backed by your resume, credited to the right job, numbers exact, no inflated ownership or scope, same meaning. It also rates job fit 1–5. Any failed check blocks the change; an unsure verdict asks you to read it; the rest are marked safe to skim. When you edit wording and an API key is set, the judge re-checks your version too (about $0.01 per edit). |
+| Screening check | `src/lib/tailor/screening.ts` | Shows how a keyword or AI screener sees a tailored resume: the posting's must-have terms marked as in their words, related wording (posting says X, you say Y), dropped by a rewrite, or not on your resume (never added). Plus the plain text a parser pulls from your exported PDF. |
 | Application Assistant | `src/lib/apps/autofill.ts`, `apply.ts` | **Open & pre-fill application** (job page) opens the real form in a separate browser window. It fills name, email, phone, website/portfolio, LinkedIn/GitHub/location/company if set in Settings, attaches the approved resume PDF, and lists what's still required. It never answers work-authorization, sponsorship, salary, demographic or custom questions, never clicks a button, and never submits. Works on Greenhouse, Lever and Ashby forms; other sites are best-effort. |
 | Application Tracker | `src/lib/apps/tracker.ts` | 10 statuses with full history. |
 
@@ -45,7 +46,7 @@ One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 
 ## Screens
 
-Overview · Jobs (search and filters) · Job detail (match explanation, tailoring, application panel with pre-fill) · Resume review (opens on a changes-only diff: wording changes first, then order changes; the full side-by-side is one click away) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
+Overview · Jobs (search and filters) · Job detail (match explanation, tailoring, application panel with pre-fill) · Resume review (opens on a changes-only diff with judge verdicts, problems first; tabs for the full side-by-side and the screening check) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
 
 ## Companies CSV
 

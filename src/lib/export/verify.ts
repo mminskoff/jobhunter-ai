@@ -43,6 +43,14 @@ function check(text: string, doc: ResumeDoc): { missing: string[]; textLength: n
   return { missing, textLength: text.length };
 }
 
+/** The plain text a parser gets from a PDF (what an applicant-tracking system reads). */
+export async function extractPdfText(buf: Uint8Array): Promise<string> {
+  const { extractText, getDocumentProxy } = await import("unpdf");
+  const pdf = await getDocumentProxy(new Uint8Array(buf));
+  const { text } = await extractText(pdf, { mergePages: true });
+  return String(text);
+}
+
 export async function verifyPdf(buf: Buffer, doc: ResumeDoc): Promise<ExportCheck> {
   const warnings: string[] = [];
   try {

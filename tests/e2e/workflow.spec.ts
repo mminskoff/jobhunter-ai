@@ -50,6 +50,13 @@ test("full workflow on a pasted job", async ({ page }) => {
   await expect(page.getByRole("tab", { name: /Changes only/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("change-card").first()).toBeVisible();
 
+  // Screening check: coverage of the posting's terms and the parser's view.
+  await page.getByRole("tab", { name: "Screening check" }).click();
+  await expect(page.getByTestId("coverage-summary")).toContainText("Must-haves:");
+  await expect(page.getByTestId("coverage-row").first()).toBeVisible();
+  await page.getByTestId("parser-view").locator("summary").click();
+  await expect(page.getByTestId("parser-view")).toContainText("EXPERIENCE");
+
   // 4. An invented claim is blocked: edit a bullet to add a metric and a technology not in the resume.
   await page.getByRole("tab", { name: "Full resume side by side" }).click();
   await page.getByRole("button", { name: "edit", exact: true }).first().click();

@@ -103,3 +103,24 @@ describe("edits and restore", () => {
     expect(trustLevel({ ...blocked(), userConfirmed: true })).toBe("read");
   });
 });
+
+describe("judged edits", () => {
+  const safe = () => toReview(verdict() as never, "m");
+  const edited = (text: string): ResumeChange => ({ ...applyReview(summaryChange(), safe()), editedText: text, userCreated: true });
+
+  it("an edit judged safe is skimmable; the review is pinned to that wording", () => {
+    const c = applyReview(edited("Led Ink."), safe());
+    expect(c.editReview?.forText).toBe("Led Ink.");
+    expect(trustLevel(c)).toBe("skim");
+  });
+
+  it("editing again after the judge looked means not judged", () => {
+    const c = { ...applyReview(edited("Led Ink."), safe()), editedText: "Led Ink and more." };
+    expect(trustLevel(revalidateChange(c, profile))).toBe("edited");
+  });
+
+  it("an unsafe edit is blocked", () => {
+    const bad = toReview(verdict({ supported: { ok: false, note: "adds interaction design" } }) as never, "m");
+    expect(trustLevel(applyReview(edited("Lead visual and interaction designer"), bad))).toBe("blocked");
+  });
+});
