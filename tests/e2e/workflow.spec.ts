@@ -114,6 +114,21 @@ test("full workflow on a pasted job", async ({ page }) => {
   await expect(page.getByTestId("status-select")).toHaveValue("Applied");
   await page.goto("/applications");
   await expect(page.getByTestId("application-row").filter({ hasText: "E2E Test Co" })).toBeVisible();
+
+  // 8. Cover letter (no API key → free template quoting real bullets) passes the claim check.
+  await page.goto(jobUrl);
+  await settle(page);
+  await expect(page.getByTestId("interview-prep")).toContainText("Needs an API key");
+  await page.getByTestId("draft-cover-letter").click();
+  await expect(page.getByTestId("letter-ok")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Cover letter text" })).toHaveValue(/^Dear E2E Test Co hiring team,/);
+
+  // 9. Overview shows follow-ups and the pipeline; Settings shows spend with no API calls.
+  await page.goto("/");
+  await expect(page.getByTestId("followups")).toContainText("Nothing due");
+  await expect(page.getByRole("region", { name: "Pipeline" }).or(page.getByLabel("Pipeline"))).toContainText("Applied");
+  await page.goto("/settings");
+  await expect(page.getByTestId("spend-month")).toHaveText("$0.00");
 });
 
 test("company CSV import shows a preview before committing", async ({ page }) => {
