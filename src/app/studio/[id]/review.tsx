@@ -344,6 +344,14 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
 
   const pending = changes.filter((c) => c.decision === "pending").length;
   const blocked = changes.filter((c) => blocking(c) && !c.userConfirmed && c.decision !== "rejected").length;
+  const acceptedUnsupported = changes.filter((c) => c.decision === "accepted" && blocking(c) && !c.userConfirmed).length;
+  const approveBlockers = [
+    pending ? `${pending} ${pending === 1 ? "change is" : "changes are"} still pending: accept or reject each one${blocked ? "" : " (or use “Accept all changes with no issues”)"}.` : "",
+    acceptedUnsupported ? `${acceptedUnsupported} accepted ${acceptedUnsupported === 1 ? "change has" : "changes have"} unsupported claims: edit or confirm ${acceptedUnsupported === 1 ? "it" : "them"}.` : "",
+  ].filter(Boolean);
+  const exported = exports.length > 0;
+  const step = !locked ? (approveBlockers.length ? 1 : 2) : exported ? 4 : 3;
+  const STEPS = ["Decide each change", "Approve", "Export", "Apply on the company site"];
 
   return (
     <div className="space-y-4">
@@ -351,12 +359,12 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         <span className="text-sm">{changes.length} changes · {pending} pending · <span className={blocked ? "text-red-700" : ""}>{blocked} unsupported</span></span>
         {!locked && <Button variant="outline" onClick={() => act({ type: "acceptAllSafe" })}>Accept all changes with no issues</Button>}
         {!locked && (
-          <Button data-testid="approve" disabled={busy} onClick={async () => {
+          <Button data-testid="approve" disabled={busy || approveBlockers.length > 0} title={approveBlockers.join(" ")} onClick={async () => {
  setBusy(true); setErr(null);
  try { await api(`/api/versions/${versionId}/approve`); setProblems([]); router.refresh(); }
  catch (e) { setErr((e as Error).message); setProblems((e as Error).message.split(/(?<=\.)\s/)); }
  finally { setBusy(false); }
- }}>Approve final draft</Button>
+ }}>{approveBlockers.length ? `Decide ${pending || acceptedUnsupported} ${(pending || acceptedUnsupported) === 1 ? "change" : "changes"} to approve` : "Approve final draft"}</Button>
         )}
         {locked && (
           <Button data-testid="export" disabled={busy} onClick={async () => {
@@ -365,9 +373,23 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
  }}>{busy ? "Exporting…" : "Export PDF + DOCX"}</Button>
         )}
         {locked && <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800">Approved — locked</Badge>}
+        <ol className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Steps" data-testid="steps">
+          {STEPS.map((label, n) => (
+            <li key={label} aria-current={step === n + 1 ? "step" : undefined} className={step === n + 1 ? "font-semibold text-primary" : step > n + 1 ? "text-emerald-700" : "text-muted-foreground"}>
+              {step > n + 1 ? "✓" : `${n + 1}.`} {label}
+            </li>
+          ))}
+        </ol>
+        <p className="basis-full text-xs text-muted-foreground" data-testid="next-step">
+          {step === 1 && approveBlockers.join(" ")}
+          {step === 2 && "Ready. Approving locks this resume so nothing else can change it; then you export."}
+          {step === 3 && "Approved and locked. Export makes the PDF and Word files and checks every fact in them."}
+          {step === 4 && "Exported. Open the posting from the job page, use pre-fill, check everything, and submit it yourself."}
+        </p>
       </Card>
       <ErrorNote text={err} />
-      {problems.length > 0 && !err && <ErrorNote text={problems.join(" ")} />}
+      {/* "still pending" is shown live next to the Approve button, so only other saved problems appear here. */}
+      {!err && <ErrorNote text={problems.filter((p) => !/still pending/.test(p)).join(" ") || null} />}
       {exports.length > 0 && (
         <Card className="block gap-0 py-0 p-3 text-sm space-y-1" data-testid="exports">
           <div className="font-medium">Exports</div>

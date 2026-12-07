@@ -78,9 +78,16 @@ test("full workflow on a pasted job", async ({ page }) => {
   await page.getByRole("tab", { name: /Changes only/ }).click();
 
   // 5. Accept safe changes, approve, export.
+  // Approve stays disabled, and says why, until every change is decided.
+  await expect(page.getByTestId("approve")).toBeDisabled();
+  await expect(page.getByTestId("approve")).toHaveText(/^Decide \d+ changes? to approve$/);
+  await expect(page.getByTestId("next-step")).toContainText("still pending");
   await page.getByRole("button", { name: "Accept all changes with no issues" }).click();
+  await expect(page.getByTestId("approve")).toHaveText("Approve final draft");
+  await expect(page.getByTestId("next-step")).toContainText("Ready.");
   await page.getByTestId("approve").click();
   await expect(page.getByText("Approved — locked")).toBeVisible();
+  await expect(page.getByTestId("steps").locator('[aria-current="step"]')).toHaveText(/Export/);
   await page.getByTestId("export").click();
   const exports = page.getByTestId("exports");
   await expect(exports).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
