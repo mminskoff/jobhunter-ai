@@ -17,6 +17,9 @@ describe("application pre-fill: which field gets which value", () => {
     ["Portfolio URL | urls[Portfolio]", "website"],
     ["Current company | org", "currentCompany"],
     ["Location (City)*", "location"],
+    // Seen on a live Ashby form (Harvey), Dec 2026.
+    ["Legal First and Last Name | _systemfield_name", "fullName"],
+    ["Current or most recent employer | 3f87d040", "currentCompany"],
   ])("%s → %s", (d, key) => expect(f(d)).toBe(key));
 
   it.each([

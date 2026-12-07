@@ -31,7 +31,9 @@ async function blockedByRobots(url: string, site: string): Promise<FeedOutcome |
   return (await robotsAllows(url)) ? null : { kind: "feed_error", message: `${site} disallows automated access to its job search (robots.txt), so it is checked manually.` };
 }
 
-function httpProblem(res: Response, site: string): FeedOutcome | null {
+function httpProblem(res: Response, site: string, expectJson = true): FeedOutcome | null {
+  if (res.ok && expectJson && !/json/i.test(res.headers.get("content-type") ?? ""))
+    return { kind: "feed_error", message: `${site} returned a web page instead of job data. It may be limiting automated access right now; check its careers page manually.` };
   if (res.status === 404) return { kind: "invalid_board", message: `${site} job search not found (HTTP 404). Check the board ID.` };
   if (res.status === 429) return { kind: "rate_limited", message: `${site} rate-limited the request (HTTP 429). Try again later.` };
   if (!res.ok) return { kind: "feed_error", message: `${site} returned HTTP ${res.status}.` };
@@ -192,9 +194,9 @@ export async function fetchApple(_board: string, companyName = "Apple"): Promise
   try {
     const hits: any[] = [];
     let total = 0;
-    for (let page = 1; page <= MAX_SCAN / 20; page++) {
+    for (let page = 1; page <= 8; page++) {
       const res = await politeFetch(search(page), 900, { headers: { Accept: "text/html" } });
-      const bad = httpProblem(res, "Apple");
+      const bad = httpProblem(res, "Apple", false);
       if (bad) return bad;
       const data = appleHydration(await res.text());
       const s = data?.loaderData?.search;
@@ -205,7 +207,7 @@ export async function fetchApple(_board: string, companyName = "Apple"): Promise
     }
     const jobs: NormalizedJob[] = [];
     for (const h of hits.filter((x) => isDesignRelated(x.postingTitle ?? ""))) {
-      const r = await politeFetch(`https://jobs.apple.com/en-us/details/${h.reqId ?? h.id}/${h.transformedPostingTitle ?? ""}`, 900, { headers: { Accept: "text/html" } });
+      const r = await politeFetch(`https://jobs.apple.com/en-us/details/${h.reqId ?? h.id}/${h.transformedPostingTitle ?? ""}`, 600, { headers: { Accept: "text/html" } });
       const d = r.ok ? appleHydration(await r.text())?.loaderData?.jobDetails?.jobsData : null;
       jobs.push(normalizeAppleJob(d ?? h, companyName));
     }
