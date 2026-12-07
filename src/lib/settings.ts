@@ -33,6 +33,13 @@ export interface AppSettings {
   /** Hide jobs whose title isn't in any role family (they're still stored). */
   targetRolesOnly: boolean;
   applicant: ApplicantPrefs;
+  /** Paid API guardrails: a monthly cap (0 = no cap) and per-feature pause switches. */
+  budget: BudgetPrefs;
+}
+
+export interface BudgetPrefs {
+  monthlyCapUsd: number;
+  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean };
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -48,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   targetRolesOnly: true,
   applicant: { linkedin: "", github: "", location: "", currentCompany: "" },
+  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false } },
 };
 
 function merge<T>(base: T, over: unknown): T {

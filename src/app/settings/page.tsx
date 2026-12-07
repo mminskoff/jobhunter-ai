@@ -4,11 +4,13 @@ import path from "node:path";
 import { SettingsForm } from "./form";
 import { CopyText } from "./copy";
 import { PageHeader } from "@/components/common";
+import { SpendPanel } from "./spend";
+import { spendSummary } from "@/lib/spend";
 
 export const dynamic = "force-dynamic";
 
 export default async function Settings() {
-  const s = await getSettings();
+  const [s, spend] = await Promise.all([getSettings(), spendSummary()]);
   return (
     <div className="max-w-4xl space-y-4">
       <PageHeader title="Settings" description="Your details for application forms, target roles and locations, and the Chrome Fill button." />
@@ -26,6 +28,7 @@ export default async function Settings() {
         </ol>
         <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update JobHunter, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
       </section>
+      <SpendPanel initial={spend} llm={llmConfigured()} />
       <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>
         <p>Status: {llmConfigured() ? <b className="text-emerald-700">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>
