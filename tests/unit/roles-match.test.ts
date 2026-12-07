@@ -40,6 +40,21 @@ describe("match scoring", () => {
     salaryMax: 260000,
     payPeriod: "year",
   };
+  it("ranks higher pay above adequate pay instead of tying", () => {
+    const high = scoreJob({ ...base, salaryMax: 240000 }, profile, DEFAULT_SETTINGS);
+    const ok = scoreJob({ ...base, salaryMax: 190000 }, profile, DEFAULT_SETTINGS);
+    const comp = (m: typeof high) => m.components.find((c) => c.key === "compensation")!.score!;
+    expect(comp(high)).toBe(100);
+    expect(comp(ok)).toBeGreaterThanOrEqual(85);
+    expect(comp(ok)).toBeLessThan(90);
+    expect(high.rank).toBeGreaterThan(ok.rank);
+  });
+
+  it("rank stays inside the displayed score's band", () => {
+    const m = scoreJob(base, profile, DEFAULT_SETTINGS);
+    expect(Math.abs(m.rank - m.score)).toBeLessThanOrEqual(0.5);
+  });
+
   it("scores a strong match high and explains it", () => {
     const m = scoreJob(base, profile, DEFAULT_SETTINGS);
     expect(m.score).toBeGreaterThanOrEqual(80);

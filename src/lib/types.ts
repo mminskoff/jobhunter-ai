@@ -111,6 +111,7 @@ export interface MatchComponent {
 
 export interface MatchResult {
   score: number;
+  rank: number; // unrounded score (after caps) so equal displayed scores still sort by real fit
   priority: "High" | "Medium" | "Low";
   components: MatchComponent[];
   matching: string[];

@@ -92,11 +92,12 @@ export function buildJobOrder(f: JobFilters): Prisma.JobOrderByWithRelationInput
     case "newest":
       return [{ discoveredAt: "desc" }];
     case "salary":
-      return [{ salaryMax: { sort: "desc", nulls: "last" } }, { matchScore: "desc" }];
+      return [{ salaryMax: { sort: "desc", nulls: "last" } }, { matchRank: { sort: "desc", nulls: "last" } }];
     case "company":
       return [{ companyName: "asc" }, { matchScore: "desc" }];
     default:
-      return [{ matchScore: { sort: "desc", nulls: "last" } }, { discoveredAt: "desc" }];
+      // Ties on the displayed score break on exact fit, then pay disclosed, then newest.
+      return [{ matchScore: { sort: "desc", nulls: "last" } }, { matchRank: { sort: "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }, { discoveredAt: "desc" }];
   }
 }
 

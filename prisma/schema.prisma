@@ -57,6 +57,7 @@ model Job {
   rawSource       String?
   isManual        Boolean   @default(false)
   matchScore      Int?
+  matchRank       Float? // unrounded score, used to order jobs that share a displayed score
   matchJson       String?
   updatedAt       DateTime  @updatedAt
   resumes         ResumeVersion[]

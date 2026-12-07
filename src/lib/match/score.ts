@@ -80,10 +80,13 @@ function compComponent(j: ScoreInput, s: AppSettings): { score: number | null; d
   // Base salary is usually well below total comp, so a base max near ~75% of the TC reference is a strong signal.
   const target = reference * 0.75;
   let score: number;
-  if (max >= target) score = 100;
-  else if (max >= floor) score = Math.round(60 + (40 * (max - floor)) / Math.max(1, target - floor));
+  // 85 at ~75% of the TC reference (base), rising to 100 at ~90%, so higher-paying roles rank above merely adequate ones.
+  const top = reference * 0.9;
+  if (max >= top) score = 100;
+  else if (max >= target) score = Math.round(85 + (15 * (max - target)) / Math.max(1, top - target));
+  else if (max >= floor) score = Math.round(60 + (25 * (max - floor)) / Math.max(1, target - floor));
   else score = Math.max(15, Math.round((60 * max) / floor));
-  const note = score >= 90 ? "in line with your ~$250K TC reference (base only; equity/bonus usually extra)" : score >= 60 ? "somewhat below your reference — still worth a look" : "well below your reference";
+  const note = score >= 85 ? "in line with your ~$250K TC reference (base only; equity/bonus usually extra)" : score >= 60 ? "somewhat below your reference — still worth a look" : "well below your reference";
   return { score, detail: `${range}: ${note}.` };
 }
 
@@ -134,7 +137,8 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
   // Coverage alone saturates (most design JDs ask for things you have), so 40% rewards
   // postings that emphasize your signature strengths.
   const signature = SIGNATURE_THEMES.filter((t) => jdHits.has(t) && ev.skills.has(t));
-  const sigScore = Math.min(100, Math.round((100 * signature.length) / 3));
+  // Full marks need 5 of your signature themes, so the strongest fits stand out instead of tying at 100.
+  const sigScore = Math.min(100, Math.round((100 * signature.length) / 5));
   const coverage = total >= 4 ? (100 * covered) / total : 60;
   let skillsScore = Math.round(0.6 * coverage + 0.4 * sigScore);
   if (signature.length) matching.unshift(`Signature strengths: ${signature.map(conceptLabel).join(", ")}`);
@@ -188,7 +192,8 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
   // Unknown components are excluded and the remaining weights re-normalized.
   const known = components.filter((c) => c.score !== null && c.weight > 0);
   const wsum = known.reduce((a, c) => a + c.weight, 0) || 1;
-  let score = Math.round(known.reduce((a, c) => a + (c.score as number) * c.weight, 0) / wsum);
+  const exact = known.reduce((a, c) => a + (c.score as number) * c.weight, 0) / wsum;
+  let score = Math.round(exact);
   // Hard-fit caps: a great skills match can't hide a job you can't take or don't want to prioritize.
   const caps: string[] = [];
   if (loc.score !== null && loc.score <= 15 && score > 50) {
@@ -209,7 +214,9 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
     (missing.length ? ` Gaps or unverified: ${missing.slice(0, 4).join(", ")}.` : "") +
     (unknowns.length ? ` Unknown: ${unknowns.join(", ")} (excluded from the score).` : "") +
     (caps.length ? ` Score ${caps.join("; ")}.` : "");
-  return { score, priority, components, matching, missing, unknowns, explanation, roleFamily: fam, seniority };
+  // Rank = exact score within the displayed score's band, so caps still apply and ties break on real fit.
+  const rank = Math.min(score + 0.49, Math.max(score - 0.5, exact));
+  return { score, rank, priority, components, matching, missing, unknowns, explanation, roleFamily: fam, seniority };
 }
 
 export function scoreJobRecord(job: Job, profile: MasterProfile | null, settings: AppSettings): MatchResult {

@@ -93,7 +93,7 @@ export async function rescoreJob(id: string) {
   if (!job) return;
   const [profile, settings] = await Promise.all([getProfile(), getSettings()]);
   const m = scoreJobRecord(job, profile, settings);
-  await prisma.job.update({ where: { id }, data: { matchScore: m.score, matchJson: JSON.stringify(m), roleFamily: m.roleFamily, seniority: m.seniority } });
+  await prisma.job.update({ where: { id }, data: { matchScore: m.score, matchRank: m.rank, matchJson: JSON.stringify(m), roleFamily: m.roleFamily, seniority: m.seniority } });
 }
 
 export async function rescoreAll() {

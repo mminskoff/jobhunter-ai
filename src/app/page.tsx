@@ -18,7 +18,7 @@ export default async function Overview() {
     prisma.application.count({ where: { status: { in: ["Recruiter Screen", "Interviewing"] } } }),
     prisma.job.findMany({
       where: { listingStatus: { not: "closed" }, matchScore: { gte: 60 }, OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] },
-      orderBy: { matchScore: "desc" },
+      orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }],
       take: 10,
     }),
     getProfileMeta(),
