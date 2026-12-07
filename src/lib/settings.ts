@@ -1,0 +1,79 @@
+import { prisma } from "./db";
+import { DEFAULT_ROLE_CONFIG, type RoleConfig } from "./roles";
+import type { MatchWeights } from "./types";
+
+export interface LocationPrefs {
+  acceptUsRemote: boolean;
+  homeState: string; // used to check remote eligibility statements
+  preferredPlaces: string[]; // matched against job location text
+}
+
+/** Extra details used only to pre-fill application forms (name, email, phone, website come from the resume). */
+export interface ApplicantPrefs {
+  linkedin: string;
+  github: string;
+  location: string; // e.g. "Montclair, NJ"
+  currentCompany: string;
+}
+
+export interface CompensationPrefs {
+  reference: number; // previous total comp — a reference point, never a hard filter
+  floor: number; // below this the comp score is low (but the job is not rejected)
+}
+
+export interface AppSettings {
+  weights: MatchWeights;
+  roles: RoleConfig;
+  /** 0–100 fit per seniority level. Senior/Staff/Principal/Lead IC are preferred; people-management is deprioritized. */
+  seniorityFit: Record<string, number>;
+  /** Domains to prioritize; matched against job text. */
+  priorityDomains: string[];
+  compensation: CompensationPrefs;
+  location: LocationPrefs;
+  /** Hide jobs whose title isn't in any role family (they're still stored). */
+  targetRolesOnly: boolean;
+  applicant: ApplicantPrefs;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  weights: { role: 25, skills: 30, seniority: 15, domain: 15, compensation: 10, location: 5 },
+  roles: DEFAULT_ROLE_CONFIG,
+  seniorityFit: { senior: 100, staff: 100, principal: 95, lead: 95, unknown: 70, mid: 45, manager: 50, director: 35, junior: 10 },
+  priorityDomains: ["enterprise", "saas", "ai agents", "design systems", "complex workflows", "developer tools", "e-commerce"],
+  compensation: { reference: 250000, floor: 160000 },
+  location: {
+    acceptUsRemote: true,
+    homeState: "NJ",
+    preferredPlaces: ["New York", "NYC", "Brooklyn", "Manhattan", "New Jersey", "NJ", "Jersey City", "Hoboken", "Newark", "Princeton"],
+  },
+  targetRolesOnly: true,
+  applicant: { linkedin: "", github: "", location: "", currentCompany: "" },
+};
+
+function merge<T>(base: T, over: unknown): T {
+  if (!over || typeof over !== "object" || Array.isArray(base)) return (over as T) ?? base;
+  const out = { ...(base as object) } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(over as object)) {
+    const b = (base as Record<string, unknown>)[k];
+    out[k] = b && typeof b === "object" && !Array.isArray(b) ? merge(b, v) : v;
+  }
+  return out as T;
+}
+
+export async function getSettings(): Promise<AppSettings> {
+  const row = await prisma.setting.findUnique({ where: { key: "app" } });
+  if (!row) return DEFAULT_SETTINGS;
+  try {
+    return merge(DEFAULT_SETTINGS, JSON.parse(row.value));
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export async function saveSettings(s: AppSettings): Promise<void> {
+  await prisma.setting.upsert({ where: { key: "app" }, create: { key: "app", value: JSON.stringify(s) }, update: { value: JSON.stringify(s) } });
+}
+
+export function llmConfigured(): boolean {
+  return Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim());
+}

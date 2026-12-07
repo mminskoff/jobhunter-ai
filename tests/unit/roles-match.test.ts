@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { classifyRole, detectSeniority } from "@/lib/roles";
+import { scoreJob } from "@/lib/match/score";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { resumeProfile } from "../helpers";
+
+describe("role search terms (semantic title matching)", () => {
+  const yes: [string, string][] = [
+    ["Sr. UX Designer", "ux-design"], ["Senior Product Designer", "product-design"], ["Staff Product Designer, Platform", "product-design"],
+    ["Principal UX Architect", "ux-design"], ["Lead UX Designer", "ux-design"], ["Senior Interaction Designer", "ux-design"],
+    ["Senior Experience Designer", "ux-design"], ["Staff Design Systems Designer", "design-systems"], ["Design Systems Lead", "design-systems"],
+    ["AI Product Designer", "ai-product-design"], ["Senior AI UX Designer", "ai-product-design"], ["Agentic Experience Designer", "ai-product-design"],
+    ["Conversational AI Designer", "ai-product-design"], ["Human-AI Interaction Designer", "ai-product-design"],
+    ["Senior Design Technologist", "design-engineering"], ["UX Engineer", "design-engineering"], ["Product Design Engineer", "design-engineering"],
+    ["Senior Design Systems Engineer", "design-systems"], ["Designer, Product (Senior)", "product-design"], ["Senior User Experience Designer", "ux-design"],
+  ];
+  it.each(yes)("%s → %s", (title, fam) => expect(classifyRole(title)).toBe(fam));
+  it.each(["Graphic Designer", "Senior Software Engineer", "Manager, Software Engineering - AI Design Systems", "Learning Experience Designer", "Physical Design Engineer", "Brand Designer"])(
+    "excludes %s",
+    (t) => expect(classifyRole(t)).toBeNull(),
+  );
+  it("detects seniority", () => {
+    expect(detectSeniority("Sr. Product Designer")).toBe("senior");
+    expect(detectSeniority("Staff UX Designer")).toBe("staff");
+    expect(detectSeniority("Design Manager")).toBe("manager");
+    expect(detectSeniority("Product Designer II")).toBe("mid");
+  });
+});
+
+describe("match scoring", () => {
+  const profile = resumeProfile();
+  const base = {
+    title: "Senior Product Designer, Design Systems",
+    description:
+      "Remote in the United States. Lead our design system: components, tokens, documentation and adoption across enterprise SaaS. Partner cross-functionally with product and engineering. Accessibility (WCAG) expertise. Prototype in Figma and code. AI agents experience a plus.",
+    requirements: ["8+ years of product design experience", "Design systems at scale", "Figma"],
+    location: "Remote - US",
+    remoteType: "remote",
+    salaryMin: 200000,
+    salaryMax: 260000,
+    payPeriod: "year",
+  };
+  it("scores a strong match high and explains it", () => {
+    const m = scoreJob(base, profile, DEFAULT_SETTINGS);
+    expect(m.score).toBeGreaterThanOrEqual(80);
+    expect(m.priority).toBe("High");
+    expect(m.matching).toContain("Design systems");
+    expect(m.components.map((c) => c.key)).toEqual(["role", "skills", "seniority", "domain", "compensation", "location"]);
+  });
+  it("treats unknown compensation and location as unknown, not negative", () => {
+    const m = scoreJob({ ...base, salaryMin: null, salaryMax: null, location: null, remoteType: "unknown", description: base.description.replace("Remote in the United States. ", "") }, profile, DEFAULT_SETTINGS);
+    expect(m.components.find((c) => c.key === "compensation")!.score).toBeNull();
+    expect(m.components.find((c) => c.key === "location")!.score).toBeNull();
+    expect(m.unknowns).toEqual(expect.arrayContaining(["Compensation", "Location"]));
+    expect(m.score).toBeGreaterThanOrEqual(80);
+  });
+  it("never assumes an unspecified remote role accepts NJ", () => {
+    const m = scoreJob({ ...base, location: "Remote", description: base.description.replace("Remote in the United States. ", "") }, profile, DEFAULT_SETTINGS);
+    const loc = m.components.find((c) => c.key === "location")!;
+    expect(loc.score).toBeLessThan(100);
+    expect(loc.detail).toMatch(/not stated|unverified/i);
+  });
+  it("flags state-restricted remote roles that exclude NJ", () => {
+    const m = scoreJob({ ...base, description: base.description + "\nThis role is remote and open to residents of the following states: California, Washington, Texas, Colorado." }, profile, DEFAULT_SETTINGS);
+    expect(m.components.find((c) => c.key === "location")!.score).toBeLessThanOrEqual(15);
+    expect(m.score).toBeLessThanOrEqual(50);
+  });
+  it("does not reject lower compensation, just scores it lower", () => {
+    const m = scoreJob({ ...base, salaryMin: 130000, salaryMax: 150000 }, profile, DEFAULT_SETTINGS);
+    const c = m.components.find((x) => x.key === "compensation")!;
+    expect(c.score!).toBeGreaterThan(0);
+    expect(c.score!).toBeLessThan(60);
+    expect(m.score).toBeGreaterThan(60);
+  });
+  it("deprioritizes people-management roles and junior roles", () => {
+    const mgr = scoreJob({ ...base, title: "Design Manager", description: base.description + " You will manage a team of 8 designers as direct reports." }, profile, DEFAULT_SETTINGS);
+    expect(mgr.score).toBeLessThanOrEqual(68);
+    const jr = scoreJob({ ...base, title: "Associate Product Designer" }, profile, DEFAULT_SETTINGS);
+    expect(jr.score).toBeLessThanOrEqual(68);
+  });
+  it("does not exclude generalist roles that don't mention AI", () => {
+    const m = scoreJob({ ...base, title: "Senior Product Designer", description: "Design end-to-end experiences for our e-commerce checkout. User research, prototyping, interaction and visual design, mobile. Partner cross-functionally." }, profile, DEFAULT_SETTINGS);
+    expect(m.score).toBeGreaterThanOrEqual(75);
+  });
+  it("respects configurable weights", () => {
+    const m = scoreJob(base, profile, { ...DEFAULT_SETTINGS, weights: { role: 0, skills: 0, seniority: 0, domain: 0, compensation: 0, location: 100 } });
+    expect(m.score).toBe(m.components.find((c) => c.key === "location")!.score);
+  });
+});
+
+describe("non-UX engineering and hardware titles are excluded", () => {
+  it.each([
+    "Senior RF Design Engineer, EW",
+    "Electrical Design Engineer, Expeditionary Systems",
+    "Industrial Engineering Lead, Maritime Production System Design",
+    "Staff Visual Designer, Product Creative",
+    "Senior Backend Engineer, Design Systems Platform",
+  ])("%s → no family", (t) => expect(classifyRole(t)).toBeNull());
+
+  it.each([
+    ["Staff Design Engineer, Design Infrastructure", "design-engineering"],
+    ["Principal UX Engineer, Ads", "design-engineering"],
+  ])("%s still matches", (t, fam) => expect(classifyRole(t)).toBe(fam));
+});

@@ -1,0 +1,199 @@
+# name|website|tier|slug hints (comma)|careers url (if not an ATS board)
+Apple|apple.com|1||https://jobs.apple.com
+Google|google.com|1||https://www.google.com/about/careers/applications/jobs/results
+Figma|figma.com|1|figma|
+Netflix|netflix.com|1|netflix|https://explore.jobs.netflix.net/careers
+Microsoft|microsoft.com|1||https://jobs.careers.microsoft.com
+Meta|meta.com|1||https://www.metacareers.com/jobs
+OpenAI|openai.com|1|openai|
+Anthropic|anthropic.com|1|anthropic|
+Adobe|adobe.com|1||https://careers.adobe.com
+Airbnb|airbnb.com|1|airbnb|
+Stripe|stripe.com|1|stripe|
+NVIDIA|nvidia.com|1||https://www.nvidia.com/en-us/about-nvidia/careers/
+Amazon|amazon.com|1||https://www.amazon.jobs
+Salesforce|salesforce.com|1||https://careers.salesforce.com
+LinkedIn|linkedin.com|1||https://careers.linkedin.com
+Uber|uber.com|1||https://www.uber.com/us/en/careers/
+Atlassian|atlassian.com|1|atlassian|https://www.atlassian.com/company/careers
+Intuit|intuit.com|1||https://jobs.intuit.com
+ServiceNow|servicenow.com|1||https://careers.servicenow.com
+Shopify|shopify.com|1|shopify|https://www.shopify.com/careers
+Datadog|datadoghq.com|1|datadog|
+Snowflake|snowflake.com|1|snowflake,snowflakecomputing|https://careers.snowflake.com
+Cursor|cursor.com|1|cursor,anysphere|
+Vercel|vercel.com|1|vercel|
+Notion|notion.so|1|notion|
+Linear|linear.app|1|linear|
+Canva|canva.com|1|canva|https://www.lifeatcanva.com/en/jobs
+Perplexity|perplexity.ai|1|perplexity,perplexityai|
+Replit|replit.com|1|replit|
+Scale AI|scale.com|2|scaleai,scale|
+Databricks|databricks.com|1|databricks|
+Pinterest|pinterest.com|1|pinterest|
+Spotify|spotify.com|1|spotify|
+Dropbox|dropbox.com|2|dropbox|
+Slack|slack.com|2||https://slack.com/careers
+Asana|asana.com|1|asana|
+Airtable|airtable.com|2|airtable|
+Discord|discord.com|2|discord|
+Reddit|reddit.com|2|reddit|
+Robinhood|robinhood.com|2|robinhood|
+Coinbase|coinbase.com|2|coinbase|
+Plaid|plaid.com|2|plaid|
+Ramp|ramp.com|1|ramp|
+Brex|brex.com|2|brex|
+Mercury|mercury.com|2|mercury|
+Chime|chime.com|2|chime|
+Affirm|affirm.com|2|affirm|
+Block|block.xyz|2|block,squareup|https://block.xyz/careers
+PayPal|paypal.com|2||https://careers.pypl.com
+Instacart|instacart.com|2|instacart|
+DoorDash|doordash.com|2|doordash,doordashusa|
+Lyft|lyft.com|2|lyft|
+Etsy|etsy.com|2|etsy|https://careers.etsy.com
+eBay|ebay.com|3||https://jobs.ebayinc.com
+Wayfair|wayfair.com|3|wayfair|
+Squarespace|squarespace.com|2|squarespace|
+Wix|wix.com|3||https://careers.wix.com
+Webflow|webflow.com|1|webflow|
+Framer|framer.com|1|framer|
+Miro|miro.com|1|miro,realtimeboard|
+Loom|loom.com|3|loom|
+Calendly|calendly.com|3|calendly|
+Zoom|zoom.us|3||https://careers.zoom.us
+HubSpot|hubspot.com|2|hubspot|
+Twilio|twilio.com|2|twilio|
+Okta|okta.com|3|okta|
+Cloudflare|cloudflare.com|2|cloudflare|
+MongoDB|mongodb.com|2|mongodb|
+Elastic|elastic.co|3|elastic|
+HashiCorp|hashicorp.com|3|hashicorp|
+GitLab|gitlab.com|2|gitlab|
+GitHub|github.com|1||https://www.github.careers
+Postman|postman.com|2|postman|
+Supabase|supabase.com|2|supabase|
+Netlify|netlify.com|3|netlify|
+Sentry|sentry.io|2|sentry|
+PostHog|posthog.com|2|posthog|
+Retool|retool.com|1|retool|
+Zapier|zapier.com|2|zapier|
+Grammarly|grammarly.com|2|grammarly|
+Duolingo|duolingo.com|2|duolingo|
+Peloton|onepeloton.com|3|peloton|
+Gusto|gusto.com|2|gusto|
+Rippling|rippling.com|2|rippling|
+Deel|deel.com|3|deel|
+Workday|workday.com|3||https://www.workday.com/en-us/company/careers/overview.html
+Oracle|oracle.com|3||https://careers.oracle.com
+IBM|ibm.com|3||https://www.ibm.com/careers
+Intercom|intercom.com|2|intercom|
+Zendesk|zendesk.com|3||https://jobs.zendesk.com
+Box|box.com|3|boxinc,box|
+DocuSign|docusign.com|3||https://careers.docusign.com
+Autodesk|autodesk.com|2||https://autodesk.wd1.myworkdayjobs.com/Ext
+Unity|unity.com|3||https://careers.unity.com
+Roblox|roblox.com|2|roblox|
+Epic Games|epicgames.com|3|epicgames|
+Snap|snap.com|2||https://careers.snap.com
+TikTok|tiktok.com|3||https://careers.tiktok.com
+X|x.com|3||https://careers.x.com
+Twitch|twitch.tv|2|twitch|
+Hinge|hinge.co|2|hinge|
+Match Group|mtch.com|3|matchgroup|
+Bumble|bumble.com|3|bumble|
+The New York Times|nytimes.com|1|thenewyorktimes,nytimes|
+Vox Media|voxmedia.com|3|voxmedia|
+Condé Nast|condenast.com|3||https://careers.condenast.com
+BuzzFeed|buzzfeed.com|3|buzzfeed|
+Warner Bros. Discovery|wbd.com|3||https://careers.wbd.com
+Disney|disney.com|3||https://jobs.disneycareers.com
+Mailchimp|mailchimp.com|3||https://mailchimp.com/careers
+Klaviyo|klaviyo.com|2|klaviyo|
+Faire|faire.com|2|faire|
+Toast|toasttab.com|3|toast|
+Flexport|flexport.com|3|flexport|
+Samsara|samsara.com|2|samsara|
+Verkada|verkada.com|3|verkada|
+Anduril|anduril.com|3|andurilindustries,anduril|
+Palantir|palantir.com|2|palantir|
+Hugging Face|huggingface.co|2|huggingface|
+Cohere|cohere.com|2|cohere|
+Mistral AI|mistral.ai|3|mistral|
+Runway|runwayml.com|1|runwayml,runway|
+ElevenLabs|elevenlabs.io|2|elevenlabs|
+Glean|glean.com|1|gleanwork,glean|
+Harvey|harvey.ai|2|harvey|
+Sierra|sierra.ai|1|sierra|
+Decagon|decagon.ai|2|decagon|
+Hebbia|hebbia.ai|3|hebbia|
+Character.AI|character.ai|3|character|
+Midjourney|midjourney.com|3||
+Lovable|lovable.dev|1|lovable|
+Bolt (StackBlitz)|stackblitz.com|2|stackblitz|
+Weights & Biases|wandb.ai|3|wandb|
+LangChain|langchain.com|2|langchain|
+Pinecone|pinecone.io|3|pinecone|
+Clay|clay.com|2|claylabs,clay|
+Attio|attio.com|2|attio|
+Superhuman|superhuman.com|2|superhuman|
+Raycast|raycast.com|2|raycast|
+Arc (The Browser Company)|thebrowser.company|2|thebrowsercompany,browsercompany|
+Pitch|pitch.com|3|pitch|
+Coda|coda.io|3|coda|
+ClickUp|clickup.com|3|clickup|
+monday.com|monday.com|3||https://monday.com/careers
+Smartsheet|smartsheet.com|3||https://www.smartsheet.com/careers
+Lattice|lattice.com|2|lattice|
+Benchling|benchling.com|3|benchling|
+Oscar Health|hioscar.com|3|oscar|
+Ro|ro.co|3|ro|
+Headway|headway.co|3|headway|
+Spring Health|springhealth.com|3|springhealth|
+Zocdoc|zocdoc.com|2|zocdoc|
+Betterment|betterment.com|3|betterment|
+Wealthfront|wealthfront.com|3|wealthfront|
+Carta|carta.com|3|carta|
+Bloomberg|bloomberg.com|2||https://www.bloomberg.com/company/what-we-do/careers/
+Goldman Sachs|goldmansachs.com|3||https://www.goldmansachs.com/careers
+JPMorgan Chase|jpmorganchase.com|3||https://careers.jpmorgan.com
+Capital One|capitalone.com|2||https://www.capitalonecareers.com
+American Express|americanexpress.com|3||https://aexp.eightfold.ai/careers
+Visa|visa.com|3||https://corporate.visa.com/en/jobs
+Mastercard|mastercard.com|3||https://careers.mastercard.com
+Walmart|walmart.com|2||https://careers.walmart.com
+Target|target.com|3||https://corporate.target.com/careers
+Nike|nike.com|3||https://jobs.nike.com
+Expedia Group|expediagroup.com|3||https://careers.expediagroup.com
+Booking.com|booking.com|3||https://careers.booking.com
+Grubhub|grubhub.com|3||https://careers.grubhub.com
+Yahoo|yahooinc.com|3||https://www.yahooinc.com/careers
+Medium|medium.com|3|medium|
+Substack|substack.com|2|substack|
+Patreon|patreon.com|3|patreon|
+Kickstarter|kickstarter.com|3|kickstarter|
+Vimeo|vimeo.com|3|vimeo|
+Descript|descript.com|2|descript|
+Gamma|gamma.app|2|gamma|
+Tome|tome.app|3|tome|
+Writer|writer.com|2|writer|
+Jasper|jasper.ai|3|jasper|
+Abridge|abridge.com|3|abridge|
+Hex|hex.tech|2|hex|
+dbt Labs|getdbt.com|3|dbtlabsinc,dbtlabs|
+Fivetran|fivetran.com|3|fivetran|
+Amplitude|amplitude.com|2|amplitude|
+Mixpanel|mixpanel.com|3|mixpanel|
+Segment|segment.com|3||
+LaunchDarkly|launchdarkly.com|3|launchdarkly|
+Grafana Labs|grafana.com|3|grafanalabs|
+Temporal|temporal.io|3|temporal,temporaltechnologies|
+Modal|modal.com|3|modal|
+Stainless|stainless.com|3|stainlessapi,stainless|
+Warp|warp.dev|2|warp|
+Zed Industries|zed.dev|3|zed|
+Mozilla|mozilla.org|3|mozilla|
+Wikimedia Foundation|wikimediafoundation.org|3|wikimedia|
+Khan Academy|khanacademy.org|3|khanacademy|
+Coursera|coursera.org|3|coursera|
+Chegg|chegg.com|3||

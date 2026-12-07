@@ -1,0 +1,24 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// The e2e server uses its own SQLite file (prisma/e2e.db, recreated each run) and build dir,
+// so tests never touch your real data and can run while `npm run dev` is up on :3000.
+const env = { DATABASE_URL: "file:./e2e.db", NEXT_DIST_DIR: ".next-e2e", ANTHROPIC_API_KEY: "" };
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
+  workers: 1,
+  reporter: [["list"]],
+  use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: "rm -f prisma/e2e.db prisma/e2e.db-journal && npx prisma db push --skip-generate && npx tsx scripts/setup.ts && npx next dev -p 3100",
+    url: "http://localhost:3100/api/health",
+    timeout: 180_000,
+    reuseExistingServer: false,
+    stdout: "pipe",
+    stderr: "pipe",
+    env,
+  },
+});

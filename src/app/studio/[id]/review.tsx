@@ -1,0 +1,324 @@
+"use client";
+import { diffWords } from "diff";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { api, ErrorNote } from "@/components/client";
+import { Rich } from "@/components/ui";
+import { applyChanges, effectiveText } from "@/lib/tailor/apply";
+import { TRUST_ORDER, trustLevel, type TrustLevel } from "@/lib/tailor/trust";
+import type { Fact, ResumeChange, ResumeDoc } from "@/lib/types";
+
+type ExportRow = { id: string; format: string; filename: string; pageCount: number | null; validation: { ok: boolean; missing: string[]; warnings: string[] }; createdAt: string };
+
+function Diff({ a, b }: { a: string; b: string }) {
+  const parts = diffWords(a.replace(/\*\*/g, ""), b.replace(/\*\*/g, ""));
+  return (
+    <span>
+      {parts.map((p, i) =>
+        p.added ? <ins key={i} className="bg-emerald-100 text-emerald-900 no-underline">{p.value}</ins>
+        : p.removed ? <del key={i} className="bg-red-100 text-red-800">{p.value}</del>
+        : <span key={i}>{p.value}</span>,
+      )}
+    </span>
+  );
+}
+
+const blocking = (c: ResumeChange) => c.issues.some((i) => i.severity === "block");
+
+const TRUST_BADGE: Record<TrustLevel, { text: string; cls: string }> = {
+  blocked: { text: "⛔ Judge found a problem", cls: "bg-red-100 text-red-800" },
+  read: { text: "Read this one", cls: "bg-amber-100 text-amber-800" },
+  edited: { text: "Your wording: not judged", cls: "bg-amber-100 text-amber-800" },
+  skim: { text: "✓ Judge: safe to skim", cls: "bg-emerald-100 text-emerald-800" },
+  order: { text: "Order only", cls: "bg-zinc-100 text-zinc-600" },
+};
+
+function JudgeChecks({ c }: { c: ResumeChange }) {
+  const r = c.review;
+  if (!r) return null;
+  const stale = c.editedText !== undefined;
+  return (
+    <div className={`text-xs space-y-0.5 ${stale ? "opacity-60" : ""}`} data-testid="judge-checks">
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+        {r.checks.map((ch) => (
+          <span key={ch.key} className={ch.ok ? "text-emerald-700" : "text-red-700 font-medium"}>{ch.ok ? "✓" : "✗"} {ch.label}</span>
+        ))}
+        <span className="text-zinc-600">Job fit {r.jobFit}/5</span>
+      </div>
+      {r.checks.filter((ch) => ch.ok && ch.note).map((ch) => <div key={ch.key} className="text-zinc-500">{ch.label}: {ch.note}</div>)}
+      {stale && <div className="text-zinc-500">These checks were for the AI&apos;s wording, before your edit.</div>}
+    </div>
+  );
+}
+
+export function ReviewClient({ versionId, status, base, initialChanges, problems: initialProblems, exports }: {
+  versionId: string; status: string; base: ResumeDoc; initialChanges: ResumeChange[]; problems: string[]; exports: ExportRow[];
+}) {
+  const router = useRouter();
+  const [changes, setChanges] = useState(initialChanges);
+  const [err, setErr] = useState<string | null>(null);
+  const [problems, setProblems] = useState(initialProblems);
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const locked = status === "approved";
+
+  // Right side previews every non-rejected change; pending ones are highlighted.
+  const preview = useMemo(() => applyChanges(base, changes.map((c) => (c.decision === "rejected" ? c : { ...c, decision: "accepted" as const }))), [base, changes]);
+  const byTarget = useMemo(() => new Map(changes.filter((c) => c.kind === "modified" || c.kind === "summary").map((c) => [c.targetId, c])), [changes]);
+  const reorderBy = useMemo(() => new Map(changes.filter((c) => c.kind === "reordered" || c.kind === "skills").map((c) => [c.targetId, c])), [changes]);
+
+  const act = async (body: object) => {
+    setErr(null);
+    try {
+      const r = await api<{ proposal: { changes: ResumeChange[] }; error?: string }>(`/api/versions/${versionId}/change`, "POST", body);
+      setChanges(r.proposal.changes);
+    } catch (e) { setErr((e as Error).message); }
+  };
+
+  const Controls = ({ c }: { c: ResumeChange }) => (
+    <div className="mt-1 space-y-1" data-testid={`change-${c.id}`}>
+      {c.issues.length > 0 && (
+        <ul className="text-xs space-y-0.5">
+          {c.issues.map((i, k) => <li key={k} className={i.severity === "block" ? "text-red-700" : "text-amber-700"}>{i.severity === "block" ? "⛔ Unsupported: " : "⚠ "}{i.message}</li>)}
+        </ul>
+      )}
+      <div className="text-[11px] text-zinc-500">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
+      {!locked && (
+        <div className="flex flex-wrap gap-1.5 items-center text-xs">
+          <span className={`pill ${c.decision === "accepted" ? "bg-emerald-100 text-emerald-800" : c.decision === "rejected" ? "bg-zinc-200 text-zinc-600" : "bg-amber-100 text-amber-800"}`}>{c.decision}</span>
+          <button className="btn !py-0.5 !text-xs" disabled={blocking(c) && !c.userConfirmed} onClick={() => act({ type: "accept", changeId: c.id })}>Accept</button>
+          <button className="btn !py-0.5 !text-xs" onClick={() => act({ type: "reject", changeId: c.id })}>Reject</button>
+          {(c.kind === "modified" || c.kind === "summary") && <button className="btn !py-0.5 !text-xs" onClick={() => { setEditing(c.id); setDraft(effectiveText(c)); }}>Edit wording</button>}
+          {c.editedText !== undefined && <button className="btn !py-0.5 !text-xs" onClick={() => act({ type: "restore", changeId: c.id })}>{c.userCreated ? "Restore original" : "Restore proposed"}</button>}
+          {blocking(c) && (
+            <label className="inline-flex items-center gap-1 text-red-800">
+              <input type="checkbox" checked={Boolean(c.userConfirmed)} onChange={(e) => act({ type: "confirm", changeId: c.id, confirmed: e.target.checked })} />
+              I confirm this is true
+            </label>
+          )}
+        </div>
+      )}
+      {editing === c.id && (
+        <div className="space-y-1">
+          <textarea aria-label="Edit wording" className="input h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <div className="flex gap-2"><button className="btn-primary !text-xs" onClick={async () => { await act({ type: "edit", changeId: c.id, text: draft }); setEditing(null); }}>Save & re-check</button><button className="btn !text-xs" onClick={() => setEditing(null)}>Cancel</button></div>
+        </div>
+      )}
+    </div>
+  );
+
+  const FactView = ({ f, side, prefix }: { f: Fact; side: "left" | "right"; prefix?: string }) => {
+    const c = byTarget.get(f.id);
+    const changed = c && c.decision !== "rejected";
+    if (side === "left") return <span className={changed ? "bg-yellow-50" : ""}>{prefix}<Rich text={f.text} /></span>;
+    return (
+      <span>
+        {prefix}
+        {changed ? <Diff a={c.original} b={effectiveText(c)} /> : <Rich text={f.text} />}
+        {c && <Controls c={c} />}
+        {!c && !locked && editing !== `fact-${f.id}` && <button className="ml-1 text-[11px] text-[#1d4a91]" onClick={() => { setEditing(`fact-${f.id}`); setDraft(f.text); }}>edit</button>}
+        {editing === `fact-${f.id}` && (
+          <span className="block space-y-1 mt-1">
+            <textarea aria-label={`Edit ${f.id}`} className="input h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <span className="flex gap-2"><button className="btn-primary !text-xs" onClick={async () => { await act({ type: "editFact", factId: f.id, text: draft }); setEditing(null); }}>Save as change</button><button className="btn !text-xs" onClick={() => setEditing(null)}>Cancel</button></span>
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const Doc = ({ doc, side }: { doc: ResumeDoc; side: "left" | "right" }) => (
+    <div className="text-[13px] leading-5 space-y-3">
+      <div className="border-b-2 border-zinc-900 pb-2">
+        <div className="text-xl font-bold text-[#1d4a91]">{doc.contact.name}</div>
+        <div className="text-zinc-600">{doc.contact.headline}</div>
+      </div>
+      <p><FactView f={doc.summary} side={side} /></p>
+      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">EXPERIENCE</div>
+      {doc.employers.map((e) => (
+        <div key={e.id} className="space-y-2">
+          <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-zinc-500">{e.dates}</span></div>
+          {e.roles.map((r) => {
+            const rc = reorderBy.get(r.id);
+            const origOrder = base.employers.flatMap((x) => x.roles).find((x) => x.id === r.id)?.bullets.map((b) => b.id) ?? [];
+            return (
+              <div key={r.id}>
+                <div><b>{r.unit}</b> · {r.title}</div>
+                {side === "right" && rc && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5 my-1">Reordered bullets: {rc.proposed}<Controls c={rc} /></div>}
+                {side === "left" && rc && rc.decision !== "rejected" && <div className="text-[11px] text-sky-700">order will change</div>}
+                <ul className="list-disc pl-5 space-y-1">
+                  {r.bullets.map((b, i) => {
+                    const from = origOrder.indexOf(b.id);
+                    return (
+                      <li key={b.id}>
+                        {side === "right" && from !== i && <span className="pill bg-sky-100 text-sky-800 mr-1">moved {from + 1}→{i + 1}</span>}
+                        <FactView f={b} side={side} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">{doc.earlierLabel.toUpperCase()}</div>
+      <ul className="list-disc pl-5 space-y-1">{doc.earlier.map((er) => <li key={er.id}><FactView f={er.fact} side={side} prefix={`${er.company} · ${er.title}, ${er.dates} — `} /></li>)}</ul>
+      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">SKILLS</div>
+      {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5">Reordered skill groups<Controls c={reorderBy.get("skills")!} /></div>}
+      {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b><FactView f={s.fact} side={side} /></div>)}
+      <div className="text-[11px] font-bold tracking-widest text-[#1d4a91]">RECOGNITION · EDUCATION</div>
+      <p className="text-zinc-700">{doc.recognition.map((f) => f.text).join(" · ")}</p>
+      <p className="text-zinc-700">{doc.education.map((f) => f.text).join(" · ")}</p>
+    </div>
+  );
+
+  // Where each fact lives, so a change can say "Amazon Business" instead of "AB-2".
+  const where = useMemo(() => {
+    const m = new Map<string, { label: string; text: string; group: string }>();
+    m.set(base.summary.id, { label: "Summary", text: base.summary.text, group: "Summary" });
+    for (const e of base.employers) for (const r of e.roles) {
+      m.set(r.id, { label: `${r.unit} · ${r.title}`, text: "", group: r.id });
+      for (const b of r.bullets) m.set(b.id, { label: `${r.unit} · ${r.title}`, text: b.text, group: r.id });
+    }
+    for (const er of base.earlier) m.set(er.fact.id, { label: `${er.company} (earlier experience)`, text: er.fact.text, group: er.id });
+    for (const s of base.skills) {
+      m.set(s.id, { label: `Skills · ${s.label}`, text: s.label, group: "skills" });
+      m.set(s.fact.id, { label: `Skills · ${s.label}`, text: s.label, group: "skills" });
+    }
+    for (const f of [...base.recognition, ...base.education]) m.set(f.id, { label: "Recognition / education", text: f.text, group: "other" });
+    return m;
+  }, [base]);
+
+  const short = (t: string, n = 90) => { const s = t.replace(/\*\*/g, ""); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+
+  const ChangeCard = ({ c }: { c: ResumeChange }) => {
+    const isText = c.kind === "modified" || c.kind === "summary";
+    const kindLabel = c.userCreated ? "Your edit" : isText ? "Reworded" : c.kind === "skills" ? "Skill order" : c.kind === "reordered" ? "Bullet order" : c.kind;
+    const loc = where.get(c.targetId)?.label ?? c.location;
+    // A claim built from several roles can attach one job's work to another; ask for a close look.
+    const groups = new Set(c.sourceFactIds.filter((id) => id !== base.summary.id).map((id) => where.get(id)?.group).filter(Boolean));
+    const mixed = isText && groups.size > 1;
+    const t = trustLevel(c);
+    return (
+      <div className={`card p-3 space-y-2 ${t === "blocked" ? "border-red-300" : ""}`} data-testid="change-card" data-trust={t}>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className={`pill ${isText ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{kindLabel}</span>
+          <span className="font-medium text-zinc-700">{loc}</span>
+          {isText && <span className={`pill ${TRUST_BADGE[t].cls}`}>{TRUST_BADGE[t].text}</span>}
+        </div>
+        {isText && <p className="text-sm leading-6"><Diff a={c.original} b={effectiveText(c)} /></p>}
+        {!isText && c.originalOrder && c.proposedOrder && (
+          <ol className="text-sm space-y-0.5 list-decimal pl-5">
+            {c.proposedOrder.map((id, i) => {
+              const from = c.originalOrder!.indexOf(id);
+              return (
+                <li key={id} className={from !== i ? "" : "text-zinc-500"}>
+                  {from > i && <span className="pill bg-emerald-100 text-emerald-800 mr-1">↑ was {from + 1}</span>}
+                  {from < i && from >= 0 && <span className="pill bg-zinc-100 text-zinc-600 mr-1">↓ was {from + 1}</span>}
+                  {short(where.get(id)?.text || id)}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {!isText && !(c.originalOrder && c.proposedOrder) && <p className="text-sm text-zinc-700">{c.proposed}</p>}
+        {mixed && <p className="text-xs text-amber-700">⚠ Combines facts from {groups.size} different roles. Check nothing is credited to the wrong job.</p>}
+        {isText && <JudgeChecks c={c} />}
+        <Controls c={c} />
+      </div>
+    );
+  };
+
+  const [view, setView] = useState<"changes" | "full">("changes");
+  const textChanges = changes
+    .filter((c) => c.kind === "modified" || c.kind === "summary")
+    .sort((a, b) => TRUST_ORDER[trustLevel(a)] - TRUST_ORDER[trustLevel(b)]);
+  const tally = textChanges.reduce((m, c) => { const t = trustLevel(c); m[t] = (m[t] ?? 0) + 1; return m; }, {} as Partial<Record<TrustLevel, number>>);
+  const judged = textChanges.some((c) => c.review);
+  const orderChanges = changes.filter((c) => !(c.kind === "modified" || c.kind === "summary"));
+
+  const pending = changes.filter((c) => c.decision === "pending").length;
+  const blocked = changes.filter((c) => blocking(c) && !c.userConfirmed && c.decision !== "rejected").length;
+
+  return (
+    <div className="space-y-4">
+      <div className="card p-3 flex flex-wrap items-center gap-3 sticky top-0 z-10">
+        <span className="text-sm">{changes.length} changes · {pending} pending · <span className={blocked ? "text-red-700" : ""}>{blocked} unsupported</span></span>
+        {!locked && <button className="btn" onClick={() => act({ type: "acceptAllSafe" })}>Accept all changes with no issues</button>}
+        {!locked && (
+          <button data-testid="approve" className="btn-primary" disabled={busy} onClick={async () => {
+            setBusy(true); setErr(null);
+            try { await api(`/api/versions/${versionId}/approve`); setProblems([]); router.refresh(); }
+            catch (e) { setErr((e as Error).message); setProblems((e as Error).message.split(/(?<=\.)\s/)); }
+            finally { setBusy(false); }
+          }}>Approve final draft</button>
+        )}
+        {locked && (
+          <button data-testid="export" className="btn-primary" disabled={busy} onClick={async () => {
+            setBusy(true); setErr(null);
+            try { await api(`/api/versions/${versionId}/export`); router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+          }}>{busy ? "Exporting…" : "Export PDF + DOCX"}</button>
+        )}
+        {locked && <span className="pill bg-emerald-100 text-emerald-800">Approved — locked</span>}
+      </div>
+      <ErrorNote text={err} />
+      {problems.length > 0 && !err && <ErrorNote text={problems.join(" ")} />}
+      {exports.length > 0 && (
+        <div className="card p-3 text-sm space-y-1" data-testid="exports">
+          <div className="font-medium">Exports</div>
+          {exports.map((e) => (
+            <div key={e.id} className="flex gap-3 items-center">
+              <a className="text-[#1d4a91] underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
+              <span className={`pill ${e.validation.ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{e.validation.ok ? "validated" : "validation failed"}</span>
+              {e.pageCount != null && <span className="text-xs text-zinc-500">{e.pageCount} pages</span>}
+              {e.validation.missing.length > 0 && <span className="text-xs text-red-700">missing: {e.validation.missing.join(", ")}</span>}
+              {e.validation.warnings.map((w, i) => <span key={i} className="text-xs text-amber-700">{w}</span>)}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-1 text-sm" role="tablist">
+        <button role="tab" aria-selected={view === "changes"} className={view === "changes" ? "btn-primary" : "btn"} onClick={() => setView("changes")}>Changes only ({changes.length})</button>
+        <button role="tab" aria-selected={view === "full"} className={view === "full" ? "btn-primary" : "btn"} onClick={() => setView("full")}>Full resume side by side</button>
+      </div>
+      {view === "changes" && (
+        <div className="space-y-4" aria-label="Changes only">
+          {changes.length === 0 && <p className="text-sm text-zinc-500">No changes proposed. The tailored resume is identical to the original.</p>}
+          {textChanges.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold">Wording changes ({textChanges.length})</h2>
+              <p className="text-sm" data-testid="trust-summary">
+                {judged ? (
+                  <>
+                    <b>Read closely: {(tally.blocked ?? 0) + (tally.read ?? 0) + (tally.edited ?? 0)}</b>
+                    {(tally.blocked ?? 0) > 0 && <span className="text-red-700"> ({tally.blocked} with a problem)</span>}
+                    {" · "}<span className="text-emerald-700">Safe to skim: {tally.skim ?? 0}</span>
+                    <span className="text-xs text-zinc-500"> · The judge checks each rewrite against your resume for support, the right job, exact numbers, inflation and meaning. Problems are listed first.</span>
+                  </>
+                ) : (
+                  <span className="text-amber-700">No judge review on this draft. Read every wording change.</span>
+                )}
+              </p>
+              <p className="text-xs text-zinc-500"><del className="bg-red-100 text-red-800">removed</del> · <ins className="bg-emerald-100 text-emerald-900 no-underline">added</ins> · everything else is unchanged from your resume.</p>
+              {textChanges.map((c) => <ChangeCard key={c.id} c={c} />)}
+            </section>
+          )}
+          {orderChanges.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold">Order changes ({orderChanges.length}) — same text, new position</h2>
+              {orderChanges.map((c) => <ChangeCard key={c.id} c={c} />)}
+            </section>
+          )}
+        </div>
+      )}
+      {view === "full" && (
+        <div className="grid grid-cols-2 gap-4">
+          <section className="card p-4" aria-label="Original resume"><div className="text-xs font-medium text-zinc-500 mb-3">LEFT — ORIGINAL (unchanged)</div><Doc doc={base} side="left" /></section>
+          <section className="card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-zinc-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div><Doc doc={preview} side="right" /></section>
+        </div>
+      )}
+    </div>
+  );
+}

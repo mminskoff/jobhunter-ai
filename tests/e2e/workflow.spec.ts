@@ -1,0 +1,103 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// In dev mode a page's client JS may still be compiling when it first renders; clicks before
+// hydration are dropped. Wait for the network to go quiet before interacting.
+const settle = (page: Page) => page.waitForLoadState("networkidle");
+
+// A pasted job (no network needed) taken through the whole workflow:
+// add → match → tailor → claim validation → approve → export → Applied → persists.
+const JD = `Senior Product Designer, Design Systems
+
+We're looking for a senior product designer to lead our design system and shape AI agent experiences in our enterprise SaaS platform.
+
+Responsibilities
+- Own components, patterns, and documentation for the design system
+- Drive adoption across product and engineering partners
+- Design agentic workflows with human-in-the-loop review and error recovery
+- Champion accessibility (WCAG 2.1)
+
+Requirements
+- 8+ years of product design experience
+- Deep Figma expertise including variables
+- Experience with complex workflows and internal tools`;
+
+test("full workflow on a pasted job", async ({ page }) => {
+  // 1. Add a job by pasting its description.
+  await page.goto("/jobs/new");
+  await settle(page);
+  await page.fill("#companyName", "E2E Test Co");
+  await page.fill("#title", "Senior Product Designer, Design Systems");
+  await page.fill("#location", "New York, NY");
+  await page.selectOption("#remoteType", "hybrid");
+  await page.fill("#description", JD);
+  await page.getByRole("button", { name: "Save job" }).click();
+  // First hits compile routes in dev mode, so allow extra time for the initial page loads.
+  await expect(page.getByTestId("job-title")).toHaveText("Senior Product Designer, Design Systems", { timeout: 90_000 });
+  const jobUrl = page.url();
+
+  // 2. The match is explained component by component.
+  await expect(page.getByRole("region", { name: "Match explanation" })).toContainText("Role relevance");
+  await expect(page.getByRole("region", { name: "Match explanation" })).toContainText("Title matches target family: Design Systems");
+
+  // 3. Tailor (deterministic mode — no API key in the e2e server).
+  await settle(page);
+  await page.getByTestId("tailor").click();
+  await page.waitForURL(/\/studio\/[a-z0-9]+$/, { timeout: 90_000 });
+  await expect(page.getByRole("tab", { name: /Changes only/ })).toBeVisible();
+  await settle(page);
+
+  // The review opens on the changes-only diff; reorders are listed there.
+  await expect(page.getByRole("tab", { name: /Changes only/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("change-card").first()).toBeVisible();
+
+  // 4. An invented claim is blocked: edit a bullet to add a metric and a technology not in the resume.
+  await page.getByRole("tab", { name: "Full resume side by side" }).click();
+  await page.getByRole("button", { name: "edit", exact: true }).first().click();
+  const box = page.getByRole("textbox").first();
+  await box.fill("Led Ink and increased conversion 40% by rebuilding it in React.");
+  await page.getByRole("button", { name: "Save as change" }).click();
+  await expect(page.getByText(/Metric "40%" does not appear/)).toBeVisible();
+  await expect(page.getByText(/Mentions "react"/)).toBeVisible();
+  const restore = page.getByRole("button", { name: "Restore original" });
+  await restore.click();
+  await expect(page.getByText(/Metric "40%" does not appear/)).toHaveCount(0);
+
+  // 5. Accept safe changes, approve, export.
+  await page.getByRole("button", { name: "Accept all changes with no issues" }).click();
+  await page.getByTestId("approve").click();
+  await expect(page.getByText("Approved — locked")).toBeVisible();
+  await page.getByTestId("export").click();
+  const exports = page.getByTestId("exports");
+  await expect(exports).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
+  await expect(exports).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.docx");
+  await expect(exports.getByText("validated", { exact: true })).toHaveCount(2);
+
+  // 6. The PDF downloads with the expected name.
+  const [download] = await Promise.all([page.waitForEvent("download"), exports.getByRole("link", { name: /\.pdf$/ }).click()]);
+  expect(download.suggestedFilename()).toBe("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
+
+  // 7. Mark Applied; it persists across a reload and shows on Applications.
+  await page.goto(jobUrl);
+  await settle(page);
+  await expect(page.getByTestId("status-select")).toHaveValue("Ready to Apply");
+  await page.getByTestId("status-select").selectOption("Applied");
+  await expect(page.locator("#appliedAt")).not.toHaveValue("");
+  await page.reload();
+  await expect(page.getByTestId("status-select")).toHaveValue("Applied");
+  await page.goto("/applications");
+  await expect(page.getByTestId("application-row").filter({ hasText: "E2E Test Co" })).toBeVisible();
+});
+
+test("company CSV import shows a preview before committing", async ({ page }) => {
+  await page.goto("/companies");
+  await settle(page);
+  await page.getByRole("button", { name: "Import companies from CSV…" }).click();
+  const csv = "name,website,careersUrl,tier,atsProvider,atsBoardId\nE2E Board Co,https://example.com,,2,greenhouse,e2eboardco\nFigma,https://figma.com,,1,greenhouse,figma\nE2E Board Co,https://example.com,,2,greenhouse,e2eboardco\n";
+  await page.locator('input[type="file"]').setInputFiles({ name: "companies.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Preview" }).click();
+  // Figma already exists (update), the repeated row is a duplicate, nothing is written yet.
+  await expect(page.getByText("1 new · 1 update · 1 duplicate · 0 invalid")).toBeVisible();
+  await page.getByRole("button", { name: "Import valid rows" }).click();
+  await page.goto("/companies?q=E2E");
+  await expect(page.getByTestId("company-row").filter({ hasText: "E2E Board Co" })).toContainText("Not checked yet");
+});

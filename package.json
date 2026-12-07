@@ -3,25 +3,53 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "next start -p 3000",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "db:push": "prisma db push",
+    "setup": "prisma db push && tsx scripts/setup.ts",
+    "refresh:top": "tsx scripts/setup.ts --refresh-top",
+    "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "test:e2e": "playwright test",
+    "probe:ats": "tsx scripts/probe-ats.ts",
+    "eval:judge": "tsx --env-file=.env scripts/judge-eval.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@fontsource/inter": "^5.3.1",
+    "@prisma/client": "^6.19.3",
+    "diff": "^9.0.0",
+    "docx": "^9.16.2",
+    "jszip": "^3.10.2",
+    "next": "15.5.29",
+    "node-html-parser": "^9.0.14",
+    "papaparse": "^5.7.1",
+    "pdfkit": "^0.21.0",
+    "playwright-core": "^1.65.2",
+    "prisma": "^6.19.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "next": "15.5.29"
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4",
+    "@types/diff": "^7.0.2",
     "@types/node": "^20",
+    "@types/papaparse": "^5.5.2",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "@eslint/eslintrc": "^3"
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

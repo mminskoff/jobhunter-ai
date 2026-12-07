@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id                 String    @id @default(cuid())
+  name               String    @unique
+  website            String?
+  careersUrl         String?
+  tier               Int       @default(3)
+  atsProvider        String    @default("unknown") // greenhouse | lever | ashby | unknown | unsupported
+  atsBoardId         String?
+  verificationStatus String    @default("unverified") // unverified | verified | verified_no_matches | invalid_board | feed_error | rate_limited | unsupported
+  lastAttemptedAt    DateTime?
+  lastSuccessAt      DateTime?
+  errorDetails       String?
+  notes              String?
+  totalPostings      Int?
+  matchingPostings   Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  jobs               Job[]
+}
+
+model Job {
+  id              String    @id @default(cuid())
+  companyId       String?
+  company         Company?  @relation(fields: [companyId], references: [id])
+  companyName     String
+  title           String
+  roleFamily      String? // matched target role family or null
+  seniority       String? // junior | mid | senior | staff | principal | lead | manager | director | unknown
+  description     String    @default("")
+  descriptionHtml String?
+  responsibilities String   @default("[]") // JSON string[]
+  requirements    String    @default("[]")
+  preferred       String    @default("[]")
+  salaryMin       Int?
+  salaryMax       Int?
+  currency        String?
+  payPeriod       String? // year | hour | month
+  location        String?
+  remoteType      String    @default("unknown") // remote | hybrid | onsite | unknown
+  sourceUrl       String?
+  canonicalUrl    String?   @unique
+  applyUrl        String?
+  atsProvider     String    @default("manual")
+  providerJobId   String?
+  discoveredAt    DateTime  @default(now())
+  lastVerifiedAt  DateTime?
+  listingStatus   String    @default("open") // open | closed | unknown
+  rawSource       String?
+  isManual        Boolean   @default(false)
+  matchScore      Int?
+  matchJson       String?
+  updatedAt       DateTime  @updatedAt
+  resumes         ResumeVersion[]
+  application     Application?
+
+  @@unique([atsProvider, providerJobId])
+  @@index([matchScore])
+  @@index([companyName])
+}
+
+model Profile {
+  id         String   @id @default("master")
+  data       String // JSON MasterProfile
+  sourceFile String?
+  sourceHash String?
+  importedAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model ResumeVersion {
+  id          String    @id @default(cuid())
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  method      String // llm | deterministic
+  status      String    @default("draft") // draft | approved
+  analysis    String // JSON job analysis
+  proposal    String // JSON proposed changes
+  validation  String // JSON validation results
+  finalDoc    String? // JSON final ResumeDoc when approved
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  approvedAt  DateTime?
+  exports     Export[]
+}
+
+model Export {
+  id              String        @id @default(cuid())
+  resumeVersionId String
+  resumeVersion   ResumeVersion @relation(fields: [resumeVersionId], references: [id], onDelete: Cascade)
+  format          String // pdf | docx
+  filename        String
+  path            String
+  pageCount       Int?
+  validation      String // JSON
+  createdAt       DateTime      @default(now())
+}
+
+model Application {
+  id              String          @id @default(cuid())
+  jobId           String          @unique
+  job             Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status          String          @default("Discovered")
+  resumeVersionId String?
+  appliedAt       DateTime?
+  notes           String          @default("")
+  checklist       String          @default("{}")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  history         StatusHistory[]
+}
+
+model StatusHistory {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  at            DateTime    @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}

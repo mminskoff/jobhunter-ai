@@ -1,0 +1,145 @@
+/**
+ * Flexible role-family and seniority classification for design job titles.
+ * All terms are editable in Settings → Search; these are the defaults.
+ * Matching is synonym-normalized and order-insensitive (every token of a term must appear in the title).
+ */
+
+export interface RoleFamilyConfig {
+  id: string;
+  label: string;
+  terms: string[]; // phrases, matched after synonym normalization
+}
+
+export const DEFAULT_ROLE_FAMILIES: RoleFamilyConfig[] = [
+  {
+    id: "ai-product-design",
+    label: "AI / Agentic UX",
+    terms: [
+      "ai product designer", "ai ux designer", "ai designer", "agentic ux", "agentic experience designer", "agentic designer",
+      "conversational ai designer", "conversational designer", "conversation designer", "human ai interaction designer",
+      "ai interaction designer", "genai designer", "generative ai designer", "ml product designer", "agent designer", "ai experience designer",
+    ],
+  },
+  {
+    id: "design-systems",
+    label: "Design Systems",
+    terms: ["design systems designer", "design system designer", "design systems lead", "design systems", "design system"],
+  },
+  {
+    id: "design-engineering",
+    label: "Design Technologist / UX Engineer",
+    terms: [
+      "design technologist", "ux engineer", "design engineer", "product design engineer", "design systems engineer",
+      "ui engineer design", "creative technologist", "prototyper", "ux developer",
+    ],
+  },
+  {
+    id: "product-design",
+    label: "Product Designer",
+    terms: ["product designer", "product design lead", "product design", "designer product"],
+  },
+  {
+    id: "ux-design",
+    label: "UX / Interaction / Experience Designer",
+    terms: [
+      "ux designer", "ux architect", "interaction designer", "experience designer", "ux lead", "ux ui designer",
+      "user interface designer", "ux design", "ui designer", "service designer",
+    ],
+  },
+  {
+    id: "design-leadership",
+    label: "Design Leadership",
+    terms: ["design lead", "lead designer", "head of design", "design manager", "ux manager", "director of design", "design director", "director ux", "head of ux"],
+  },
+];
+
+export const DEFAULT_EXCLUDE_TERMS = [
+  "graphic designer", "interior", "fashion", "industrial design", "mechanical", "hardware design", "chip", "asic", "circuit",
+  "pcb", "rtl", "physical design", "analog", "silicon", "instructional design", "learning experience designer", "landscape",
+  "architectural designer", "game designer", "level designer", "sound designer", "motion designer", "brand designer",
+  "marketing designer", "content designer", "copywriter", "recruiter", "sourcer", "coordinator", "intern", "packaging",
+  "print designer", "textile", "jewelry", "lighting designer", "software engineering", "engineering manager",
+  "manager software", "solutions engineer", "sales engineer", "visual designer", "product creative", "creative director",
+  "backend", "data engineer", "machine learning engineer", "rf", "electrical", "industrial engineering", "manufacturing",
+  "production system", "embedded", "firmware", "avionics", "propulsion", "structural", "test engineer", "validation engineer", "configuration",
+];
+
+/** Synonym normalization applied to both titles and terms before matching. */
+const SYNONYMS: [RegExp, string][] = [
+  [/\bsr\.?(?=\s|$)/g, "senior"],
+  [/\bjr\.?(?=\s|$)/g, "junior"],
+  [/\bprin\.?(?=\s|$)/g, "principal"],
+  [/\buser experience\b/g, "ux"],
+  [/\bui\s*\/\s*ux\b|\bux\s*\/\s*ui\b/g, "ux ui"],
+  [/\bhuman[- ]ai\b/g, "human ai"],
+  [/\bhuman[- ]computer\b/g, "human computer"],
+  [/\bartificial intelligence\b/g, "ai"],
+  [/\bgen[- ]?ai\b/g, "genai"],
+  [/\bdesign[- ]system\b/g, "design system"],
+  [/\bdesigner,\s*/g, "designer "],
+  [/[^a-z0-9 ]+/g, " "],
+  [/\s+/g, " "],
+];
+
+export function normalizeTitle(s: string): string {
+  let t = ` ${s.toLowerCase()} `;
+  for (const [re, rep] of SYNONYMS) t = t.replace(re, rep);
+  return t.trim();
+}
+
+function tokens(s: string): string[] {
+  return normalizeTitle(s).split(" ").filter(Boolean);
+}
+
+/** Every token of `term` appears in `title` (order-insensitive, stem-tolerant for design/designer & system/systems). */
+export function termMatches(title: string, term: string): boolean {
+  const tt = new Set(tokens(title).flatMap((t) => [t, t.replace(/s$/, ""), t.replace(/er$/, "")]));
+  return tokens(term).every((k) => tt.has(k) || tt.has(k.replace(/s$/, "")) || tt.has(k.replace(/er$/, "")));
+}
+
+export interface RoleConfig {
+  families: RoleFamilyConfig[];
+  excludeTerms: string[];
+}
+
+export const DEFAULT_ROLE_CONFIG: RoleConfig = { families: DEFAULT_ROLE_FAMILIES, excludeTerms: DEFAULT_EXCLUDE_TERMS };
+
+export function isExcluded(title: string, cfg: RoleConfig = DEFAULT_ROLE_CONFIG): boolean {
+  const n = ` ${normalizeTitle(title)} `;
+  return cfg.excludeTerms.some((x) => n.includes(` ${normalizeTitle(x)} `));
+}
+
+/** Returns the best role-family id for a title, or null. Earlier families win (AI and Design Systems are most specific). */
+export function classifyRole(title: string, cfg: RoleConfig = DEFAULT_ROLE_CONFIG): string | null {
+  if (!title || isExcluded(title, cfg)) return null;
+  for (const f of cfg.families) if (f.terms.some((t) => termMatches(title, t))) return f.id;
+  return null;
+}
+
+/** Broad "is this design-related at all" check, used to decide which feed postings to store. */
+export function isDesignRelated(title: string): boolean {
+  const n = normalizeTitle(title);
+  if (/\b(chip|asic|circuit|pcb|rtl|silicon|analog|verification|physical design)\b/.test(n)) return false;
+  return /\b(design|designer|designers|ux|interaction|technologist|ux architect|prototyper)\b/.test(n);
+}
+
+export function familyLabel(id: string | null, cfg: RoleConfig = DEFAULT_ROLE_CONFIG): string {
+  return cfg.families.find((f) => f.id === id)?.label ?? "Other design";
+}
+
+export const SENIORITY_LEVELS = ["junior", "mid", "senior", "lead", "staff", "principal", "manager", "director", "unknown"] as const;
+export type Seniority = (typeof SENIORITY_LEVELS)[number];
+
+export function detectSeniority(title: string): Seniority {
+  const t = normalizeTitle(title);
+  if (/\b(vp|vice president|head of|director|chief)\b/.test(t)) return "director";
+  if (/\b(manager|mgr)\b/.test(t) && !/\bproduct manager\b/.test(t)) return "manager";
+  if (/\bprincipal\b/.test(t)) return "principal";
+  if (/\bstaff\b/.test(t)) return "staff";
+  if (/\blead\b/.test(t)) return "lead";
+  if (/\bsenior\b/.test(t)) return "senior";
+  if (/\b(junior|associate|entry|intern|new grad|apprentice)\b/.test(t)) return "junior";
+  if (/\b(iii|iv|3|4)\b/.test(t)) return "senior";
+  if (/\b(ii|2)\b/.test(t)) return "mid";
+  return "unknown";
+}

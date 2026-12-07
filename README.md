@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JobHunter AI
 
-## Getting Started
+A local, private app for finding senior design jobs, explaining how well each one matches your resume, tailoring the resume per job without inventing anything, and tracking applications. It never submits an application for you.
 
-First, run the development server:
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run setup        # creates prisma/dev.db, imports data/companies.csv and your resume
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open **Companies → Refresh all feeds** to pull current postings (≈2 minutes for ~120 public job boards), or run `npm run refresh:top` to refresh tier-1 companies from the command line.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Requires Node 20+.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment variables (`.env`, see `.env.example`)
 
-## Learn More
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | SQLite file, default `file:./dev.db` (relative to `prisma/`) |
+| `ANTHROPIC_API_KEY` | no | Enables LLM-assisted tailoring and the trust judge. Without it, tailoring is deterministic (reorders verified bullets and skills; wording unchanged). Using it incurs API charges. |
+| `LLM_MODEL` | no | Overrides the model (default `claude-opus-5-5`) |
+| `JUDGE_MODEL` | no | Model for the trust judge (default: same as `LLM_MODEL`) |
 
-To learn more about Next.js, take a look at the following resources:
+No secrets are stored in code. `.env` is gitignored.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 
-## Deploy on Vercel
+| Module | Where | What it does |
+|---|---|---|
+| Job Scout | `src/lib/scout/` | Greenhouse, Lever and Ashby public APIs with a polite per-host rate limiter. Normalizes, dedupes, marks vanished jobs closed (never deletes). Distinguishes unsupported ATS, invalid board, temporary feed error, rate-limited, and verified-with-no-matches. Manual entry by URL (ATS API → JSON-LD → page text; respects robots.txt, stops at CAPTCHA/login) or by pasting a description. |
+| Match Analyst | `src/lib/match/`, `src/lib/roles.ts` | Explainable 0–100 score: role 25, skills 30, seniority 15, domain 15, compensation 10, location 5 (all editable). Unknown pay or location is excluded and the other weights re-normalized, never penalized. Remote roles restricted to states that don't include NJ are flagged. |
+| Resume Tailor | `src/lib/tailor/tailor.ts`, `llm.ts` | Proposes reordering and (with an API key) rewording. Every change cites resume fact IDs. |
+| Resume Validator | `src/lib/tailor/validate.ts` | Blocks metrics, technologies, proper nouns, years-of-experience and management claims that aren't in the cited facts. |
+| Trust judge | `src/lib/tailor/trust.ts`, `llm.ts` | An LLM reviews every rewrite against its sources, told which job each fact came from, on five checks: backed by your resume, credited to the right job, numbers exact, no inflated ownership or scope, same meaning. It also rates job fit 1–5. Any failed check blocks the change; an unsure verdict asks you to read it; the rest are marked safe to skim. Edits you make aren't re-judged. |
+| Application Assistant | `src/lib/apps/autofill.ts`, `apply.ts` | **Open & pre-fill application** (job page) opens the real form in a separate browser window. It fills name, email, phone, website/portfolio, LinkedIn/GitHub/location/company if set in Settings, attaches the approved resume PDF, and lists what's still required. It never answers work-authorization, sponsorship, salary, demographic or custom questions, never clicks a button, and never submits. Works on Greenhouse, Lever and Ashby forms; other sites are best-effort. |
+| Application Tracker | `src/lib/apps/tracker.ts` | 10 statuses with full history. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Your resume is the source of truth.** It's copied read-only to `storage/originals/` and parsed into a master profile where every fact has an ID (e.g. `AB-2`), a source reference, and a status (verified / user-confirmed / unverified / AI suggestion). The original file is never modified.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Export** renders PDF (pdfkit + Inter) and DOCX in a template that matches the original resume's layout, then reopens both files to verify every fact, section and the page count. Files are named `Michael_Minskoff_<Company>_<Role>_Resume.pdf/.docx` and saved in `exports/<versionId>/`.
+
+## Screens
+
+Overview · Jobs (search and filters) · Job detail (match explanation, tailoring, application panel with pre-fill) · Resume review (opens on a changes-only diff: wording changes first, then order changes; the full side-by-side is one click away) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
+
+## Companies CSV
+
+`data/companies.csv` holds 198 real companies. Board IDs were found by probing public ATS APIs (`npm run probe:ats`); none are invented. Imported rows always start as "not checked yet". A feed is marked verified only after a successful fetch.
+
+## Tests
+
+```bash
+npm test             # unit tests (Vitest), offline, uses prisma/test.db
+npm run test:live    # hits real Greenhouse/Lever/Ashby endpoints
+npm run eval:judge   # calibrates the trust judge on planted mistakes (API key, ~$0.12 per run)
+npm run test:e2e     # Playwright: full workflow in Chromium on port 3100 with its own prisma/e2e.db
+npm run typecheck
+npm run build
+```
+
+The first e2e run needs `npx playwright install chromium`.
+
+## Limitations
+
+- Only Greenhouse, Lever and Ashby feeds are automated; Workday, iCIMS, custom career sites, etc. are marked unsupported (use Add job).
+- Lever and Ashby boards are matched by slug, which can't always be confirmed against the company name; the CSV notes flag these.
+- Without an API key, tailoring only reorders verified content; it doesn't rewrite wording.
+- The trust judge is an LLM and can be wrong. On the calibration set (11 planted mistakes, 6 faithful rewrites, 3 runs) it caught 33/33 mistakes and flagged 3/18 faithful rewrites for reading. That set is small, so read anything that's blocked or marked "read this one", and spot-check the rest now and then.
+- Scores are a prioritization aid built from keyword and taxonomy matching, not a prediction of hiring outcomes.
+- Seniority and pay come from what the posting says; many postings don't disclose pay.
+
+## Not in version 1
+
+Automatic submission, CAPTCHA handling, logged-in job sites (LinkedIn etc.), cover-letter generation, scheduled background refresh, multi-user support.

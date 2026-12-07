@@ -39,3 +39,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.env
+prisma/*.db*
+exports/
+storage/
+test-results/
+playwright-report/
+
+# e2e test server build
+/.next-e2e/
+!.env.example
+
+# your resume stays local (the app reads it from here)
+/*.pdf
+/*.docx
