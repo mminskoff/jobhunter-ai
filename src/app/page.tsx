@@ -7,6 +7,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { CompanyAvatar, PageHeader, Stat, ScoreBadge, money } from "@/components/common";
 import { getProfileMeta } from "@/lib/profile/store";
 import { buildJobWhere, parseFilters } from "@/lib/jobs/filter";
+import { dueFollowUps, FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
+import { ActionButton } from "@/components/client";
+import { AppStatusBadge } from "@/components/common";
+import { BellRing, CalendarClock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +43,13 @@ export default async function Overview() {
     prisma.job.count({ where: NEXT_BEST }),
     prisma.application.groupBy({ by: ["status"], _count: true }),
   ]);
+  const active = await prisma.application.findMany({
+    where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing"] } },
+    include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
+  });
+  const due = dueFollowUps(active);
+  const jobOf = new Map(active.map((a) => [a.jobId, a]));
+  const interviewing = active.filter((a) => a.status !== "Applied");
   const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
   return (
     <div className="max-w-6xl">
@@ -105,6 +116,42 @@ export default async function Overview() {
         </Card>
 
         <div className="space-y-4">
+          <Card className="gap-0 py-0" aria-label="Follow-ups" data-testid="followups">
+            <div className="flex items-center gap-2 border-b px-5 py-3"><BellRing className="size-4 text-primary" /><h2>Follow-ups due</h2></div>
+            {due.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">Nothing due. A reminder appears here a week after you apply (5 days during interviews) if nothing has changed.</p>
+            ) : (
+              <ul className="divide-y">
+                {due.slice(0, 6).map((f) => {
+                  const a = jobOf.get(f.jobId)!;
+                  return (
+                    <li key={f.jobId} className="space-y-1.5 px-5 py-3">
+                      <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{a.job.title}</Link>
+                      <div className="text-xs text-muted-foreground">{a.job.companyName} · {f.status} · quiet for {f.quietDays} days</div>
+                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+          <Card className="gap-0 py-0" aria-label="Interviews">
+            <div className="flex items-center gap-2 border-b px-5 py-3"><CalendarClock className="size-4 text-primary" /><h2>In interviews</h2></div>
+            {interviewing.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">No screens or interviews yet. When one is scheduled, set the job&apos;s status and open its interview prep.</p>
+            ) : (
+              <ul className="divide-y">
+                {interviewing.map((a) => (
+                  <li key={a.jobId}>
+                    <Link href={`/jobs/${a.jobId}#prep`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
+                      <span className="min-w-0"><span className="block truncate text-sm font-medium">{a.job.title}</span><span className="text-xs text-muted-foreground">{a.job.companyName} · open interview prep</span></span>
+                      <AppStatusBadge status={a.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
           <Card className="gap-3 p-5">
             <h2>Company feeds</h2>
             <div className="space-y-2 text-sm">

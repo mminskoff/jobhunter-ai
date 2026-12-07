@@ -33,7 +33,7 @@ export const CompanyRow = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined)
-    .refine((v) => !v || /^[A-Za-z0-9._-]+$/.test(v), "board ID may only contain letters, digits, . _ -"),
+    .refine((v) => !v || /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+){0,2}$/.test(v), "board ID may only contain letters, digits, . _ - (Workday and Eightfold IDs use / between parts)"),
   notes: z.string().trim().optional(),
 });
 export type CompanyRowT = z.infer<typeof CompanyRow>;

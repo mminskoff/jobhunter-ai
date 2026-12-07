@@ -25,7 +25,7 @@ function List({ title, items }: { title: string; items: string[] }) {
 export function InterviewPrepCard({ jobId, company, prep, llm, paused }: { jobId: string; company: string; prep: StoredPrep | null; llm: boolean; paused: boolean }) {
   const cannot = !llm ? "Needs an API key (Settings → LLM)." : paused ? "Paused in Settings → API spend." : null;
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5 shadow-card" aria-label="Interview prep" data-testid="interview-prep">
+    <section id="prep" className="scroll-mt-6 space-y-4 rounded-xl border bg-card p-5 shadow-card" aria-label="Interview prep" data-testid="interview-prep">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="grid size-8 place-items-center rounded-lg bg-violet-50 text-violet-600"><MessagesSquare className="size-4" /></span>
