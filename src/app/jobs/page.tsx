@@ -6,22 +6,45 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { buildJobOrder, buildJobWhere, parseFilters } from "@/lib/jobs/filter";
+import { SORT_DEFAULT_DIR, buildJobOrder, buildJobWhere, parseFilters, sortByStatus, type SortKey } from "@/lib/jobs/filter";
 import { getSettings } from "@/lib/settings";
 import { SENIORITY_LEVELS, familyLabel } from "@/lib/roles";
 import { APPLICATION_STATUSES } from "@/lib/types";
-import { Empty, ScoreBadge, fmtDate, money } from "@/components/common";
+import { AppStatusBadge, Empty, ScoreBadge, fmtDate, money } from "@/components/common";
 
 export const dynamic = "force-dynamic";
+
+const APPLIED_OR_LATER = new Set(["Applied", "Recruiter Screen", "Interviewing", "Offer"]);
 
 export default async function Jobs({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const f = parseFilters(sp);
   const settings = await getSettings();
-  const [jobs, count] = await Promise.all([
-    prisma.job.findMany({ where: buildJobWhere(f), orderBy: buildJobOrder(f), take: 300, include: { application: { select: { status: true } } } }),
+  const dir = f.dir ?? SORT_DEFAULT_DIR[f.sort ?? "score"];
+  const [found, count] = await Promise.all([
+    // Status order is applied in memory, so fetch every match for that sort before trimming to 300.
+    prisma.job.findMany({ where: buildJobWhere(f), orderBy: buildJobOrder(f), take: f.sort === "status" ? undefined : 300, include: { application: { select: { status: true } } } }),
     prisma.job.count({ where: buildJobWhere(f) }),
   ]);
+  const jobs = f.sort === "status" ? sortByStatus(found, APPLICATION_STATUSES, dir).slice(0, 300) : found;
+  // Column headers keep every current filter and only change the sort; clicking the active column flips it.
+  const sortHref = (key: SortKey) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "sort" && k !== "dir") p.set(k, Array.isArray(v) ? v.join(",") : v);
+    p.set("sort", key);
+    if ((f.sort ?? "score") === key) p.set("dir", dir === "asc" ? "desc" : "asc");
+    return `/jobs?${p.toString()}`;
+  };
+  const SortHead = ({ k, children, className }: { k: SortKey; children: React.ReactNode; className?: string }) => {
+    const active = (f.sort ?? "score") === k;
+    return (
+      <TableHead className={className} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : undefined}>
+        <Link href={sortHref(k)} className={`inline-flex items-center gap-1 hover:text-primary ${active ? "text-primary" : ""}`} data-testid={`sort-${k}`}>
+          {children}<span aria-hidden className="text-[10px]">{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
+        </Link>
+      </TableHead>
+    );
+  };
   return (
     <div className="space-y-4 max-w-7xl">
       <div className="flex items-end justify-between">
@@ -67,7 +90,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         </div>
         <div>
           <Label htmlFor="sort" className="mb-1 text-xs text-muted-foreground">Sort</Label>
-          <NativeSelect id="sort" name="sort" defaultValue={f.sort}><option value="score">Best match</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="company">Company</option></NativeSelect>
+          <NativeSelect id="sort" name="sort" defaultValue={f.sort}><option value="score">Best match</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="company">Company</option><option value="title">Role</option><option value="status">Status (furthest along)</option></NativeSelect>
         </div>
         <div className="col-span-2 md:col-span-6 flex items-center gap-4 text-sm">
           <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="hideUnknownSalary" value="1" defaultChecked={f.hideUnknownSalary} /> Hide unknown salary</label>
@@ -83,16 +106,16 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
       ) : (
         <Card className="block gap-0 py-0 overflow-x-auto">
           <Table className="w-full">
-            <TableHeader><TableRow><TableHead >Match</TableHead><TableHead >Role</TableHead><TableHead >Family · level</TableHead><TableHead >Location</TableHead><TableHead >Salary</TableHead><TableHead >Status</TableHead><TableHead >Found</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><SortHead k="score">Match</SortHead><SortHead k="title">Role</SortHead><TableHead>Family · level</TableHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
             <TableBody>
               {jobs.map((j) => (
-                <TableRow key={j.id} data-testid="job-row" className={j.listingStatus === "closed" ? "opacity-50" : ""}>
+                <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-emerald-50/60 shadow-[inset_3px_0_0_var(--color-emerald-600)]" : ""}`}>
                   <TableCell className="align-top whitespace-normal"><ScoreBadge score={j.matchScore} /></TableCell>
                   <TableCell className="align-top whitespace-normal"><Link href={`/jobs/${j.id}`} className="font-medium hover:underline">{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName} · {j.atsProvider}{j.listingStatus === "closed" ? " · closed" : ""}</div></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs">{familyLabel(j.roleFamily, settings.roles)}<div className="text-zinc-500">{j.seniority}</div></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs max-w-56">{j.location ?? "Unknown"}<div className="text-zinc-500">{j.remoteType}</div></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
-                  <TableCell className="align-top whitespace-normal text-xs">{j.application?.status ?? "Discovered"}</TableCell>
+                  <TableCell className="align-top whitespace-normal text-xs"><AppStatusBadge status={j.application?.status ?? "Discovered"} /></TableCell>
                   <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(j.discoveredAt)}</TableCell>
                 </TableRow>
               ))}

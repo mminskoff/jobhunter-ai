@@ -26,6 +26,24 @@ const STATUS_LABEL: Record<string, string> = {
   rate_limited: "Rate limited",
   unsupported: "Unsupported ATS",
 };
+const APP_STATUS_TONE: Record<string, string> = {
+  Discovered: "bg-muted text-muted-foreground",
+  Interested: "bg-sky-100 text-sky-800",
+  "Resume Drafted": "bg-indigo-100 text-indigo-800",
+  "Ready to Apply": "bg-amber-100 text-amber-900",
+  Applied: "bg-emerald-600 text-white",
+  "Recruiter Screen": "bg-emerald-100 text-emerald-800",
+  Interviewing: "bg-emerald-100 text-emerald-800",
+  Offer: "bg-emerald-700 text-white",
+  Rejected: "bg-red-100 text-red-800",
+  Withdrawn: "bg-zinc-200 text-zinc-700",
+};
+
+/** Application stage as a colored pill: Applied and later stages in green so they stand out in lists. */
+export function AppStatusBadge({ status }: { status: string }) {
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS_TONE[status] ?? "bg-muted text-muted-foreground"}`}>{status}</span>;
+}
+
 export function FeedStatus({ status }: { status: string }) {
   return <Badge variant="outline" className={`border-transparent ${STATUS_STYLE[status] ?? "bg-zinc-100"}`}>{STATUS_LABEL[status] ?? status}</Badge>;
 }

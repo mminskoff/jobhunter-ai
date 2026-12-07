@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dedupeBatch, dedupeKey } from "@/lib/jobs/store";
-import { buildJobWhere, parseFilters } from "@/lib/jobs/filter";
+import { buildJobOrder, buildJobWhere, parseFilters, sortByStatus } from "@/lib/jobs/filter";
+import { APPLICATION_STATUSES } from "@/lib/types";
 import { canonicalizeUrl } from "@/lib/text";
 import type { NormalizedJob } from "@/lib/types";
 
@@ -47,5 +48,30 @@ describe("search / filter logic", () => {
     const w = JSON.stringify(buildJobWhere(parseFilters({ location: "New York, NJ" })));
     expect(w).toContain("New York");
     expect(w).toContain("NJ");
+  });
+});
+
+describe("job table sorting", () => {
+  it("uses each column's natural direction, and flips with dir", () => {
+    expect(buildJobOrder(parseFilters({ sort: "salary" }))[0]).toEqual({ salaryMax: { sort: "desc", nulls: "last" } });
+    expect(buildJobOrder(parseFilters({ sort: "salary", dir: "asc" }))[0]).toEqual({ salaryMax: { sort: "asc", nulls: "last" } });
+    expect(buildJobOrder(parseFilters({ sort: "title" }))[0]).toEqual({ title: "asc" });
+    expect(buildJobOrder(parseFilters({ sort: "newest", dir: "asc" }))[0]).toEqual({ discoveredAt: "asc" });
+  });
+
+  it("ignores unknown sort values", () => {
+    expect(parseFilters({ sort: "drop table" }).sort).toBe("score");
+    expect(parseFilters({ dir: "sideways" }).dir).toBeUndefined();
+  });
+
+  it("sorts by pipeline stage, keeping match order within a stage", () => {
+    const jobs = [
+      { id: "a", application: null },
+      { id: "b", application: { status: "Applied" } },
+      { id: "c", application: { status: "Interviewing" } },
+      { id: "d", application: { status: "Applied" } },
+    ];
+    expect(sortByStatus(jobs, APPLICATION_STATUSES, "desc").map((j) => j.id)).toEqual(["c", "b", "d", "a"]);
+    expect(sortByStatus(jobs, APPLICATION_STATUSES, "asc").map((j) => j.id)).toEqual(["a", "b", "d", "c"]);
   });
 });
