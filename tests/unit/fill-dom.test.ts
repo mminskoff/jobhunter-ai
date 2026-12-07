@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyField } from "@/lib/apps/autofill";
+import { classifyField } from "@/lib/apps/fill-dom";
 import { applicationUrl, splitName } from "@/lib/apps/apply";
 
 const f = (descriptor: string, type = "text", tag = "input") => classifyField({ descriptor: descriptor.toLowerCase(), type, tag });

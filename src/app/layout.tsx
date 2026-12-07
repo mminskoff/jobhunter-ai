@@ -19,15 +19,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen">
         <div className="flex min-h-screen">
-          <nav className="w-48 shrink-0 border-r border-zinc-200 bg-white px-3 py-5 sticky top-0 h-screen" aria-label="Main">
+          <nav className="w-48 shrink-0 border-r bg-card px-3 py-5 sticky top-0 h-screen" aria-label="Main">
             <Link href="/" className="block px-2 mb-6">
-              <div className="text-[15px] font-bold text-[#1d4a91]">JobHunter AI</div>
-              <div className="text-[11px] text-zinc-500">local · private</div>
+              <div className="text-[15px] font-bold text-primary">JobHunter AI</div>
+              <div className="text-[11px] text-muted-foreground">local · private</div>
             </Link>
             <ul className="space-y-0.5">
               {NAV.map(([href, label]) => (
                 <li key={href}>
-                  <Link href={href} className="block rounded-md px-2 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100">
+                  <Link href={href} className="block rounded-md px-2 py-1.5 text-sm text-foreground/80 hover:bg-accent hover:text-accent-foreground">
                     {label}
                   </Link>
                 </li>

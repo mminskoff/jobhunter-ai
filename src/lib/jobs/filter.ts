@@ -16,8 +16,15 @@ export interface JobFilters {
   ats?: string;
   includeClosed?: boolean;
   targetOnly?: boolean;
-  sort?: "score" | "newest" | "salary" | "company";
+  anyLocation?: boolean; // include jobs scored as outside your locations (hidden by default)
+  sort?: SortKey;
+  dir?: "asc" | "desc"; // omitted = the column's natural direction (see SORT_DEFAULT_DIR)
 }
+
+export const SORT_KEYS = ["score", "title", "company", "salary", "status", "newest"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+/** Natural first-click direction per column: best/highest/newest/furthest-along first, names A→Z. */
+export const SORT_DEFAULT_DIR: Record<SortKey, "asc" | "desc"> = { score: "desc", title: "asc", company: "asc", salary: "desc", status: "desc", newest: "desc" };
 
 const LIST_KEYS = ["seniority"];
 
@@ -51,7 +58,9 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     ats: one("ats"),
     includeClosed: one("includeClosed") === "1",
     targetOnly: one("targetOnly") !== "0",
-    sort: (one("sort") as JobFilters["sort"]) ?? "score",
+    anyLocation: one("anyLocation") === "1",
+    sort: SORT_KEYS.includes(one("sort") as SortKey) ? (one("sort") as SortKey) : "score",
+    dir: one("dir") === "asc" || one("dir") === "desc" ? (one("dir") as "asc" | "desc") : undefined,
   };
 }
 
@@ -59,6 +68,8 @@ export function buildJobWhere(f: JobFilters): Prisma.JobWhereInput {
   const and: Prisma.JobWhereInput[] = [];
   if (!f.includeClosed) and.push({ listingStatus: { not: "closed" } });
   if (f.targetOnly) and.push({ OR: [{ roleFamily: { not: null } }, { isManual: true }] });
+  // The flag is written by scoring (MatchResult.outsideLocations); unscored jobs stay visible.
+  if (!f.anyLocation) and.push({ OR: [{ matchJson: null }, { NOT: { matchJson: { contains: '"outsideLocations":true' } } }] });
   if (f.q) and.push({ OR: [{ title: { contains: f.q } }, { companyName: { contains: f.q } }, { description: { contains: f.q } }] });
   if (f.company) and.push({ companyName: { contains: f.company } });
   if (f.family && f.family !== "any") and.push({ roleFamily: f.family });
@@ -88,17 +99,29 @@ export function buildJobWhere(f: JobFilters): Prisma.JobWhereInput {
 }
 
 export function buildJobOrder(f: JobFilters): Prisma.JobOrderByWithRelationInput[] {
-  switch (f.sort) {
+  const sort = f.sort ?? "score";
+  const d = f.dir ?? SORT_DEFAULT_DIR[sort];
+  const best: Prisma.JobOrderByWithRelationInput[] = [{ matchScore: { sort: "desc", nulls: "last" } }, { matchRank: { sort: "desc", nulls: "last" } }];
+  switch (sort) {
     case "newest":
-      return [{ discoveredAt: "desc" }];
+      return [{ discoveredAt: d }, ...best];
     case "salary":
-      return [{ salaryMax: { sort: "desc", nulls: "last" } }, { matchRank: { sort: "desc", nulls: "last" } }];
+      return [{ salaryMax: { sort: d, nulls: "last" } }, ...best];
     case "company":
-      return [{ companyName: "asc" }, { matchScore: "desc" }];
+      return [{ companyName: d }, ...best];
+    case "title":
+      return [{ title: d }, ...best];
+    case "status": // pipeline order is applied in memory by sortByStatus; fetch best-first so ties stay best-first
     default:
       // Ties on the displayed score break on exact fit, then pay disclosed, then newest.
-      return [{ matchScore: { sort: "desc", nulls: "last" } }, { matchRank: { sort: "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }, { discoveredAt: "desc" }];
+      return [{ matchScore: { sort: sort === "score" ? d : "desc", nulls: "last" } }, { matchRank: { sort: sort === "score" ? d : "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }, { discoveredAt: "desc" }];
   }
+}
+
+/** Pipeline order (Discovered → … → Offer, then Rejected/Withdrawn), stable so equal statuses keep match order. */
+export function sortByStatus<T extends { application?: { status: string } | null }>(jobs: T[], order: readonly string[], dir: "asc" | "desc"): T[] {
+  const rank = (j: T) => order.indexOf(j.application?.status ?? "Discovered");
+  return jobs.map((j, i) => ({ j, i })).sort((a, b) => (dir === "desc" ? rank(b.j) - rank(a.j) : rank(a.j) - rank(b.j)) || a.i - b.i).map((x) => x.j);
 }
 
 export function filtersToQuery(f: Partial<JobFilters>): string {

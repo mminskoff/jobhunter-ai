@@ -1,13 +1,25 @@
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { Stat, ScoreBadge, money } from "@/components/ui";
+import { Stat, ScoreBadge, money } from "@/components/common";
 import { llmConfigured } from "@/lib/settings";
 import { getProfileMeta } from "@/lib/profile/store";
 
 export const dynamic = "force-dynamic";
 
+/** Open design jobs scoring 60+ that you haven't started on yet. */
+const NEXT_BEST = {
+  listingStatus: { not: "closed" },
+  matchScore: { gte: 60 },
+  AND: [
+    { OR: [{ roleFamily: { not: null } }, { isManual: true }] },
+    { OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] },
+  ],
+} satisfies Prisma.JobWhereInput;
+
 export default async function Overview() {
-  const [companies, verified, errors, jobs, high, apps, applied, interviews, top, meta] = await Promise.all([
+  const [companies, verified, errors, jobs, high, apps, applied, interviews, top, meta, nextCount] = await Promise.all([
     prisma.company.count(),
     prisma.company.count({ where: { verificationStatus: { in: ["verified", "verified_no_matches"] } } }),
     prisma.company.count({ where: { verificationStatus: { in: ["invalid_board", "feed_error", "rate_limited"] } } }),
@@ -17,11 +29,12 @@ export default async function Overview() {
     prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
     prisma.application.count({ where: { status: { in: ["Recruiter Screen", "Interviewing"] } } }),
     prisma.job.findMany({
-      where: { listingStatus: { not: "closed" }, matchScore: { gte: 60 }, OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] },
+      where: NEXT_BEST,
       orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }],
       take: 10,
     }),
     getProfileMeta(),
+    prisma.job.count({ where: NEXT_BEST }),
   ]);
   return (
     <div className="space-y-6 max-w-6xl">
@@ -46,28 +59,31 @@ export default async function Overview() {
         <Stat label="Applied (incl. later stages)" value={applied} href="/applications?status=Applied" />
         <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" />
       </div>
-      <section className="card">
+      <section className="rounded-xl border bg-card text-card-foreground shadow-sm">
         <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200">
-          <h2>Next best jobs to work on</h2>
-          <Link href="/jobs" className="text-sm text-[#1d4a91]">All jobs →</Link>
+          <div>
+            <h2>Next best jobs to work on</h2>
+            <p className="text-xs text-muted-foreground" data-testid="next-best-count">Top {top.length} of {nextCount} design jobs scoring 60+ that you haven&apos;t started</p>
+          </div>
+          <Link href="/jobs?minScore=60" className="text-sm text-primary">See all {nextCount} →</Link>
         </div>
         {top.length === 0 ? (
           <p className="p-4 text-sm text-zinc-500">
             No scored jobs yet. <Link className="underline" href="/companies">Refresh company feeds</Link> or <Link className="underline" href="/jobs/new">add a job</Link>.
           </p>
         ) : (
-          <table className="w-full">
-            <tbody>
+          <Table className="w-full">
+            <TableBody>
               {top.map((j) => (
-                <tr key={j.id}>
-                  <td className="td w-12"><ScoreBadge score={j.matchScore} /></td>
-                  <td className="td"><Link className="font-medium hover:underline" href={`/jobs/${j.id}`}>{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName}</div></td>
-                  <td className="td text-xs text-zinc-600">{j.location ?? "—"} · {j.remoteType}</td>
-                  <td className="td text-xs text-zinc-600 whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</td>
-                </tr>
+                <TableRow key={j.id}>
+                  <TableCell className="align-top whitespace-normal w-12"><ScoreBadge score={j.matchScore} /></TableCell>
+                  <TableCell className="align-top whitespace-normal"><Link className="font-medium hover:underline" href={`/jobs/${j.id}`}>{j.title}</Link><div className="text-xs text-zinc-500">{j.companyName}</div></TableCell>
+                  <TableCell className="align-top whitespace-normal text-xs text-zinc-600">{j.location ?? "—"} · {j.remoteType}</TableCell>
+                  <TableCell className="align-top whitespace-normal text-xs text-zinc-600 whitespace-nowrap">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
     </div>

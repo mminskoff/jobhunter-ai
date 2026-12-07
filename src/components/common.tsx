@@ -1,9 +1,11 @@
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 
 export function ScoreBadge({ score }: { score: number | null | undefined }) {
-  if (score == null) return <span className="pill bg-zinc-100 text-zinc-500">—</span>;
+  if (score == null) return <Badge variant="outline" className="border-transparent bg-zinc-100 text-zinc-500">—</Badge>;
   const c = score >= 75 ? "bg-emerald-100 text-emerald-800" : score >= 60 ? "bg-amber-100 text-amber-800" : "bg-zinc-100 text-zinc-600";
-  return <span className={`pill ${c} tabular-nums`} title="Match score (prioritization aid, not a prediction)">{score}</span>;
+  return <Badge variant="outline" className={`border-transparent ${c} tabular-nums`} title="Match score (prioritization aid, not a prediction)">{score}</Badge>;
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -24,8 +26,26 @@ const STATUS_LABEL: Record<string, string> = {
   rate_limited: "Rate limited",
   unsupported: "Unsupported ATS",
 };
+const APP_STATUS_TONE: Record<string, string> = {
+  Discovered: "bg-muted text-muted-foreground",
+  Interested: "bg-sky-100 text-sky-800",
+  "Resume Drafted": "bg-indigo-100 text-indigo-800",
+  "Ready to Apply": "bg-amber-100 text-amber-900",
+  Applied: "bg-emerald-600 text-white",
+  "Recruiter Screen": "bg-emerald-100 text-emerald-800",
+  Interviewing: "bg-emerald-100 text-emerald-800",
+  Offer: "bg-emerald-700 text-white",
+  Rejected: "bg-red-100 text-red-800",
+  Withdrawn: "bg-zinc-200 text-zinc-700",
+};
+
+/** Application stage as a colored pill: Applied and later stages in green so they stand out in lists. */
+export function AppStatusBadge({ status }: { status: string }) {
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS_TONE[status] ?? "bg-muted text-muted-foreground"}`}>{status}</span>;
+}
+
 export function FeedStatus({ status }: { status: string }) {
-  return <span className={`pill ${STATUS_STYLE[status] ?? "bg-zinc-100"}`}>{STATUS_LABEL[status] ?? status}</span>;
+  return <Badge variant="outline" className={`border-transparent ${STATUS_STYLE[status] ?? "bg-zinc-100"}`}>{STATUS_LABEL[status] ?? status}</Badge>;
 }
 
 export function FactBadge({ status }: { status: string }) {
@@ -36,7 +56,7 @@ export function FactBadge({ status }: { status: string }) {
     ai_suggestion: ["AI suggestion", "bg-violet-50 text-violet-700 border border-violet-200"],
   };
   const [l, c] = m[status] ?? [status, "bg-zinc-100"];
-  return <span className={`pill ${c}`}>{l}</span>;
+  return <Badge variant="outline" className={`border-transparent ${c}`}>{l}</Badge>;
 }
 
 export function money(min: number | null, max: number | null, period?: string | null, currency?: string | null) {
@@ -48,15 +68,15 @@ export function money(min: number | null, max: number | null, period?: string | 
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="card p-8 text-center text-sm text-zinc-500">{children}</div>;
+  return <Card className="block gap-0 py-0 p-8 text-center text-sm text-zinc-500">{children}</Card>;
 }
 
 export function Stat({ label, value, href, tone }: { label: string; value: number | string; href?: string; tone?: "warn" }) {
   const body = (
-    <div className={`card p-4 ${href ? "hover:border-zinc-400" : ""}`}>
+    <Card className={`block gap-0 py-0 p-4 ${href ? "hover:border-zinc-400" : ""}`}>
       <div className={`text-2xl font-semibold tabular-nums ${tone === "warn" && value ? "text-orange-700" : ""}`}>{value}</div>
       <div className="text-xs text-zinc-500 mt-1">{label}</div>
-    </div>
+    </Card>
   );
   return href ? <Link href={href}>{body}</Link> : body;
 }

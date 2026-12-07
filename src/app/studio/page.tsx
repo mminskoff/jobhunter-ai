@@ -1,7 +1,10 @@
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getProfile, getProfileMeta } from "@/lib/profile/store";
-import { fmtDate } from "@/components/ui";
+import { fmtDate } from "@/components/common";
 import { ProfileEditor, ResumeImport } from "./client";
 
 export const dynamic = "force-dynamic";
@@ -23,23 +26,23 @@ export default async function Studio() {
         </div>
         <ResumeImport hasProfile={Boolean(profile)} />
       </div>
-      <section className="card">
+      <section className="rounded-xl border bg-card text-card-foreground shadow-sm">
         <div className="px-4 py-3 border-b border-zinc-200"><h2>Tailored versions</h2></div>
         {versions.length === 0 ? <p className="p-4 text-sm text-zinc-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
-          <table className="w-full"><tbody>
+          <Table className="w-full"><TableBody>
             {versions.map((v) => (
-              <tr key={v.id}>
-                <td className="td"><Link className="font-medium hover:underline" href={`/studio/${v.id}`}>{v.job.companyName} — {v.job.title}</Link></td>
-                <td className="td text-xs">{v.status === "approved" ? <span className="pill bg-emerald-100 text-emerald-800">approved</span> : <span className="pill bg-amber-100 text-amber-800">draft</span>}</td>
-                <td className="td text-xs">{v.method}</td>
-                <td className="td text-xs">{v.exports.length ? `${v.exports.length} files` : "—"}</td>
-                <td className="td text-xs">{fmtDate(v.createdAt)}</td>
-              </tr>
+              <TableRow key={v.id}>
+                <TableCell className="align-top whitespace-normal"><Link className="font-medium hover:underline" href={`/studio/${v.id}`}>{v.job.companyName} — {v.job.title}</Link></TableCell>
+                <TableCell className="align-top whitespace-normal text-xs">{v.status === "approved" ? <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800">approved</Badge> : <Badge variant="outline" className="border-transparent bg-amber-100 text-amber-800">draft</Badge>}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs">{v.method}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs">{v.exports.length ? `${v.exports.length} files` : "—"}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs">{fmtDate(v.createdAt)}</TableCell>
+              </TableRow>
             ))}
-          </tbody></table>
+          </TableBody></Table>
         )}
       </section>
-      {profile ? <ProfileEditor profile={profile} /> : <div className="card p-6 text-sm">No profile yet. Import your resume above.</div>}
+      {profile ? <ProfileEditor profile={profile} /> : <Card className="block gap-0 py-0 p-6 text-sm">No profile yet. Import your resume above.</Card>}
     </div>
   );
 }

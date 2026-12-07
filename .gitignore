@@ -42,7 +42,7 @@ next-env.d.ts
 
 .env
 prisma/*.db*
-exports/
+/exports/
 storage/
 test-results/
 playwright-report/

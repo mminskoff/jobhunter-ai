@@ -40,6 +40,24 @@ describe("match scoring", () => {
     salaryMax: 260000,
     payPeriod: "year",
   };
+  it("flags jobs outside your locations so the Jobs list can hide them", () => {
+    const desc = "Product designer for our design system and AI features.";
+    const at = (location: string, remoteType: string) => scoreJob({ ...base, description: desc, location, remoteType }, profile, DEFAULT_SETTINGS).outsideLocations;
+    expect(at("Tel Aviv, Israel", "hybrid")).toBe(true);
+    expect(at("London, UK", "onsite")).toBe(true);
+    expect(at("New York, NY", "hybrid")).toBe(false);
+    expect(at("San Francisco, CA • New York, NY • United States", "unknown")).toBe(false);
+    expect(at("Remote - US", "remote")).toBe(false);
+    // Real listings that were wrongly hidden:
+    expect(at("Atlanta, GA - Hybrid; Denver, CO - Hybrid; New York, NY - Hybrid; San Francisco, CA - Hybrid; Toronto, Ontario - Remote", "hybrid")).toBe(false);
+    expect(at("United States (Remote); Seattle, Washington; San Francisco, California", "remote")).toBe(false);
+    expect(at("Hybrid", "hybrid")).toBe(false);
+    expect(at("BLANK,BLANK,Multiple Locations", "unknown")).toBe(false);
+    // Still hidden:
+    expect(at("Remote - Canada", "remote")).toBe(true);
+    expect(at("San Francisco", "hybrid")).toBe(true);
+  });
+
   it("ranks higher pay above adequate pay instead of tying", () => {
     const high = scoreJob({ ...base, salaryMax: 240000 }, profile, DEFAULT_SETTINGS);
     const ok = scoreJob({ ...base, salaryMax: 190000 }, profile, DEFAULT_SETTINGS);
@@ -110,10 +128,52 @@ describe("non-UX engineering and hardware titles are excluded", () => {
     "Industrial Engineering Lead, Maritime Production System Design",
     "Staff Visual Designer, Product Creative",
     "Senior Backend Engineer, Design Systems Platform",
+    // "Design" in the title, but the job is program / project / product management, not design.
+    "Senior Program Manager, Design",
+    "Lead Program Manager, Design",
+    "Design Program Manager",
+    "Technical Program Manager, Design Systems",
+    "Project Manager, Design",
+    "Senior Product Manager, Design Tools",
+    // Engineering roles on a UX-named team are still engineering roles.
+    "Senior Software Engineer, Fullstack (Repayments UX)",
+    "Senior Software Engineer, Mobile (Repayment UX)",
+    "Senior Frontend Engineer - Design Systems",
+    "Senior Frontend Engineer, Discovery UX",
+    "Applied AI Engineer, Beneficial Deployments, Life Sciences (Molecular Design)",
+    // Other disciplines that share design words.
+    "Sr. Manager, Technical Recruiting (Product & Design)",
+    "Senior HR Business Partner - Engineering, Product, and Design",
+    "UX Research Manager, Payments",
+    "Lead UX Researcher, Growth",
+    "Senior Manager, UX Writing",
+    "Brand Design Manager, Growth",
+    "Director of Learning Design, Language Learning",
+    "Games Creative/Design Director",
+    "Policy Design Manager, Conventional Weapons",
+    "Manager, Insurance Product and Benefit Design",
+    "Account Director, Design & Technology (I) - China",
+    // Hardware "design engineers".
+    "Battery Prototype Design Engineer, Missiles",
+    "Data Center Design Engineer",
+    "Harness / Interconnect Design Engineer (Flex)",
+    "Senior EMC Design Engineer, Air Dominance and Strike",
+    "Senior Optical Engineer, Design & Architecture",
+    "Modeling and Simulation Engineer, Space Mission Design",
+    "AV Engineer, Builds and Design",
   ])("%s → no family", (t) => expect(classifyRole(t)).toBeNull());
 
   it.each([
     ["Staff Design Engineer, Design Infrastructure", "design-engineering"],
     ["Principal UX Engineer, Ads", "design-engineering"],
+    ["Senior Product Design Manager", "product-design"],
+    ["Design Manager, Payments", "design-leadership"],
+    ["Design Engineer, Design Platform", "design-engineering"],
+    ["Sr. UX Engineer", "design-engineering"],
+    ["Creative Technologist, Hinge Futures", "design-engineering"],
+    ["Senior Design Manager - Design Systems", "design-systems"],
+    ["Senior Product Design Manager, Enterprise", "product-design"],
+    ["Director, Product Design - AI & Context", "ai-product-design"],
+    ["Senior Group Manager, Experience Design", "ux-design"],
   ])("%s still matches", (t, fam) => expect(classifyRole(t)).toBe(fam));
 });

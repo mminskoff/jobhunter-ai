@@ -112,6 +112,7 @@ export interface MatchComponent {
 export interface MatchResult {
   score: number;
   rank: number; // unrounded score (after caps) so equal displayed scores still sort by real fit
+  outsideLocations?: boolean; // not in your places and not remote you can take; hidden from Jobs by default
   priority: "High" | "Medium" | "Low";
   components: MatchComponent[];
   matching: string[];

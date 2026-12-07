@@ -44,26 +44,32 @@ function locationComponent(j: ScoreInput, s: AppSettings): { score: number | nul
   const text = `${loc}\n${j.description}`;
   const prefs = s.location;
   const inPreferred = prefs.preferredPlaces.some((p) => new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(loc));
+  // "Hybrid", "Multiple Locations", "BLANK" name no place at all: unknown, never counted against the job.
+  const named = loc.replace(/\b(blank|hybrid|remote|on-?site|in[- ]office|multiple locations?|various locations?|flexible|tbd)\b/gi, "").replace(/[\s,;:()\-–|/•]+/g, "");
+  if (loc && !named && j.remoteType !== "remote" && !/remote/i.test(loc)) return { score: null, detail: `Location not specific ("${loc}") (unknown).`, unknown: "Location" };
+  // Any listed office in your area counts, even when other listed offices are elsewhere or remote.
+  if (inPreferred) return { score: 100, detail: `Includes a preferred location (${loc}).` };
   if (j.remoteType === "remote" || /remote/i.test(loc)) {
     if (!prefs.acceptUsRemote) return { score: inPreferred ? 100 : 30, detail: "Remote role (US-remote not enabled in settings)." };
     if (/\b(uk|united kingdom|london|europe|emea|germany|berlin|canada|toronto|india|apac|australia|latam|brazil|mexico|ireland|spain|france|netherlands|poland|singapore|japan)\b/i.test(loc) && !/\b(us|usa|united states|north america|americas)\b/i.test(loc))
       return { score: 10, detail: `Remote, but located outside the US (${loc}).` };
     // State-restricted remote: check whether NJ is listed.
     // Collect US states named in eligibility-style sentences anywhere in the posting.
-    const eligibility = text
+    // A location line that already says US-wide remote lists offices, not eligibility limits.
+    const usWide = /\b(united states|usa|u\.s\.|us)\b[^;]*remote|remote[^;]*\b(united states|usa|u\.s\.|us)\b/i.test(loc);
+    const eligibility = (usWide ? j.description : text)
       .split(/\n|(?<=[.!?])\s+/)
       .filter((s) => /(remote|eligib|residents?|located in|hire in|reside|following states)/i.test(s))
       .join(" ");
     const states = [...new Set((eligibility.match(US_STATES) ?? []).map((x) => x.toLowerCase()))];
     const home = prefs.homeState.toLowerCase() === "nj" ? "new jersey" : prefs.homeState.toLowerCase();
     if (states.length >= 2 && !states.includes(home)) return { score: 15, detail: `Remote limited to listed states that don't include ${prefs.homeState}.` };
-    if (states.includes(home) || inPreferred) return { score: 100, detail: `Remote, ${prefs.homeState} explicitly eligible.` };
+    if (states.includes(home)) return { score: 100, detail: `Remote, ${prefs.homeState} explicitly eligible.` };
     if (/\b(us|usa|u\.s\.|united states|north america|anywhere in the (us|united states))\b/i.test(text))
       return { score: 85, detail: `US remote — ${prefs.homeState} eligibility not explicitly stated (unverified).`, unknown: `${prefs.homeState} remote eligibility` };
     return { score: 60, detail: `Remote, but country/state eligibility isn't stated (unverified).`, unknown: "Remote eligibility" };
   }
   if (!loc) return { score: null, detail: "Location not listed (unknown).", unknown: "Location" };
-  if (inPreferred) return { score: 100, detail: `${j.remoteType === "hybrid" ? "Hybrid" : "On-site"} in a preferred location (${loc}).` };
   if (j.remoteType === "unknown" && /\b(us|united states)\b/i.test(loc)) return { score: 50, detail: `Location "${loc}" — work arrangement unknown.` };
   return { score: 15, detail: `${j.remoteType === "hybrid" ? "Hybrid" : j.remoteType === "onsite" ? "On-site" : "Location"} outside preferred areas (${loc}).` };
 }
@@ -216,7 +222,8 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
     (caps.length ? ` Score ${caps.join("; ")}.` : "");
   // Rank = exact score within the displayed score's band, so caps still apply and ties break on real fit.
   const rank = Math.min(score + 0.49, Math.max(score - 0.5, exact));
-  return { score, rank, priority, components, matching, missing, unknowns, explanation, roleFamily: fam, seniority };
+  const outsideLocations = loc.score !== null && loc.score <= 15;
+  return { score, rank, priority, components, matching, missing, unknowns, explanation, roleFamily: fam, seniority, outsideLocations };
 }
 
 export function scoreJobRecord(job: Job, profile: MasterProfile | null, settings: AppSettings): MatchResult {
