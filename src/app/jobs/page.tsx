@@ -14,6 +14,8 @@ import { AppStatusBadge, Empty, ScoreBadge, fmtDate, money } from "@/components/
 
 export const dynamic = "force-dynamic";
 
+const PAGE_SIZE = 50;
+
 const APPLIED_OR_LATER = new Set(["Applied", "Recruiter Screen", "Interviewing", "Offer"]);
 
 export default async function Jobs({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -21,16 +23,41 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
   const f = parseFilters(sp);
   const settings = await getSettings();
   const dir = f.dir ?? SORT_DEFAULT_DIR[f.sort ?? "score"];
-  const [found, count] = await Promise.all([
-    // Status order is applied in memory, so fetch every match for that sort before trimming to 300.
-    prisma.job.findMany({ where: buildJobWhere(f), orderBy: buildJobOrder(f), take: f.sort === "status" ? undefined : 300, include: { application: { select: { status: true } } } }),
-    prisma.job.count({ where: buildJobWhere(f) }),
-  ]);
-  const jobs = f.sort === "status" ? sortByStatus(found, APPLICATION_STATUSES, dir).slice(0, 300) : found;
+  const count = await prisma.job.count({ where: buildJobWhere(f) });
+  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const pageNo = Math.min(Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1), pages);
+  const skip = (pageNo - 1) * PAGE_SIZE;
+  // Status order is applied in memory, so that sort fetches every match and then takes the page.
+  const found = await prisma.job.findMany({
+    where: buildJobWhere(f), orderBy: buildJobOrder(f), include: { application: { select: { status: true } } },
+    ...(f.sort === "status" ? {} : { skip, take: PAGE_SIZE }),
+  });
+  const jobs = f.sort === "status" ? sortByStatus(found, APPLICATION_STATUSES, dir).slice(skip, skip + PAGE_SIZE) : found;
+  const pageHref = (n: number) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "page") p.set(k, Array.isArray(v) ? v.join(",") : v);
+    if (n > 1) p.set("page", String(n));
+    const q = p.toString();
+    return q ? `/jobs?${q}` : "/jobs";
+  };
+  const Pager = () => (
+    <nav className="flex items-center justify-between gap-3 px-4 py-3 text-sm" aria-label="Pages">
+      <span className="text-muted-foreground" data-testid="showing">
+        {count ? `Showing ${skip + 1}–${skip + jobs.length} of ${count}` : "No jobs"}
+      </span>
+      {pages > 1 && (
+        <span className="flex items-center gap-2">
+          {pageNo > 1 ? <Link href={pageHref(pageNo - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>← Previous</Link> : <span className={buttonVariants({ variant: "outline", size: "sm", className: "pointer-events-none opacity-40" })}>← Previous</span>}
+          <span className="tabular-nums text-muted-foreground">Page {pageNo} of {pages}</span>
+          {pageNo < pages ? <Link href={pageHref(pageNo + 1)} className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="next-page">Next →</Link> : <span className={buttonVariants({ variant: "outline", size: "sm", className: "pointer-events-none opacity-40" })}>Next →</span>}
+        </span>
+      )}
+    </nav>
+  );
   // Column headers keep every current filter and only change the sort; clicking the active column flips it.
   const sortHref = (key: SortKey) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "sort" && k !== "dir") p.set(k, Array.isArray(v) ? v.join(",") : v);
+    for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "sort" && k !== "dir" && k !== "page") p.set(k, Array.isArray(v) ? v.join(",") : v);
     p.set("sort", key);
     if ((f.sort ?? "score") === key) p.set("dir", dir === "asc" ? "desc" : "asc");
     return `/jobs?${p.toString()}`;
@@ -105,6 +132,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         <Empty>No jobs match. Try fewer filters, <Link className="underline" href="/companies">refresh feeds</Link>, or <Link className="underline" href="/jobs/new">add a job manually</Link>.</Empty>
       ) : (
         <Card className="block gap-0 py-0 overflow-x-auto">
+          <div className="border-b"><Pager /></div>
           <Table className="w-full">
             <TableHeader><TableRow><SortHead k="score">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Family · level</TableHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
             <TableBody>
@@ -122,6 +150,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
               ))}
             </TableBody>
           </Table>
+          <div className="border-t"><Pager /></div>
         </Card>
       )}
     </div>
