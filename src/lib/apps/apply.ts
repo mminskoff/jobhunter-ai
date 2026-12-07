@@ -1,10 +1,9 @@
-/* Opens a job's application in a visible browser window and pre-fills it. Never submits. */
+/* What the JobHunter Fill extension needs: which saved job a page is, your details, and the approved PDF. Never submits. */
 import fs from "node:fs";
-import type { Browser } from "playwright-core";
 import { prisma } from "../db";
 import { getProfile } from "../profile/store";
 import { getSettings } from "../settings";
-import { prefillApplication, type Applicant, type FillReport } from "./autofill";
+import type { Applicant, FillData, FillReport } from "./fill-dom";
 
 type JobForApply = { atsProvider: string; providerJobId: string | null; applyUrl: string | null; sourceUrl: string | null; company: { atsBoardId: string | null } | null };
 
@@ -48,43 +47,54 @@ export async function approvedResumePdf(jobId: string) {
   return ex;
 }
 
-// One visible browser for the app's lifetime (kept on globalThis so dev reloads don't orphan it).
-const g = globalThis as unknown as { jhBrowser?: Browser };
-async function visibleBrowser(): Promise<Browser> {
-  if (g.jhBrowser?.isConnected()) return g.jhBrowser;
-  const { chromium } = await import("playwright-core");
+const norm = (u: string) => {
   try {
-    g.jhBrowser = await chromium.launch({ headless: false });
-  } catch (e) {
-    throw new Error(`Couldn't open a browser window (${(e as Error).message.split("\n")[0]}). Run: npx playwright install chromium`);
+    const x = new URL(u);
+    return `${x.hostname.replace(/^www\./, "").toLowerCase()}${x.pathname.replace(/\/(apply|application)\/?$/, "").replace(/\/$/, "")}`;
+  } catch {
+    return u;
   }
-  return g.jhBrowser;
+};
+
+/**
+ * The saved job an application page belongs to: by the ATS job id in the URL (Greenhouse gh_jid,
+ * Lever/Ashby UUIDs, Greenhouse numeric ids), else by comparing the posting and form URLs.
+ */
+export async function matchJobForUrl(url: string) {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  const ids = new Set([...u.pathname.split("/"), u.searchParams.get("gh_jid") ?? "", u.searchParams.get("jobId") ?? ""].filter((t) => t.length >= 6));
+  const include = { company: { select: { atsBoardId: true } } } as const;
+  if (ids.size) {
+    const byId = await prisma.job.findMany({ where: { providerJobId: { in: [...ids] } }, include, orderBy: { discoveredAt: "desc" } });
+    if (byId.length) return byId[0];
+  }
+  const target = norm(url);
+  const all = await prisma.job.findMany({ where: { OR: [{ applyUrl: { not: null } }, { sourceUrl: { not: null } }] }, include });
+  return all.find((j) => [j.applyUrl, j.sourceUrl, applicationUrl(j)].some((x) => x && norm(x) === target)) ?? null;
 }
 
-export async function openAndPrefill(jobId: string): Promise<FillReport & { resumeFile: string | null }> {
-  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { company: { select: { atsBoardId: true } } } });
-  if (!job) throw new Error("Job not found");
-  const url = applicationUrl(job);
-  if (!url) throw new Error("This job has no application link. Add one on the job page (Edit) or apply from the company site.");
-  const [applicant, pdf] = await Promise.all([applicantDetails(), approvedResumePdf(jobId)]);
+/** Everything the extension needs to fill one page. Contact details are always returned; the resume only for a matched job. */
+export async function fillDataForUrl(url: string, appUrl: string): Promise<FillData> {
+  const [applicant, job] = await Promise.all([applicantDetails(), matchJobForUrl(url)]);
+  if (!job) return { applicant, job: null, resume: null, appUrl };
+  const [pdf, app] = await Promise.all([approvedResumePdf(job.id), prisma.application.findUnique({ where: { jobId: job.id } })]);
+  return {
+    applicant,
+    job: { id: job.id, title: job.title, company: job.companyName, status: app?.status ?? "Discovered" },
+    resume: pdf ? { filename: pdf.filename, base64: fs.readFileSync(pdf.path).toString("base64") } : null,
+    appUrl,
+  };
+}
 
-  const browser = await visibleBrowser();
-  const context = await browser.newContext({ viewport: null });
-  const page = await context.newPage();
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-  // Ashby and some Lever pages render the form client-side; wait for an email box (or give up quietly).
-  await page.waitForSelector('input[type="email"], input[name*="email" i], input[id*="email" i]', { timeout: 15_000 }).catch(() => undefined);
-  const report = await prefillApplication(page, applicant, pdf?.path ?? null);
-  await page.bringToFront();
-  // Log it in the history without changing status: submitting (and marking Applied) is the person's job.
+/** Logs a fill in the job's history without changing its status: submitting and marking Applied are yours. */
+export async function logFill(jobId: string, report: Pick<FillReport, "filled" | "resumeAttached" | "needsYou">) {
   const app = await prisma.application.findUnique({ where: { jobId } });
-  if (app) {
-    await prisma.statusHistory.create({
-      data: {
-        applicationId: app.id, fromStatus: app.status, toStatus: app.status,
-        note: `Form opened and pre-filled (${report.filled.length} fields${report.resumeAttached ? ", resume attached" : ""}). Not submitted.`,
-      },
-    });
-  }
-  return { ...report, resumeFile: pdf?.filename ?? null };
+  if (!app) return;
+  await prisma.statusHistory.create({
+    data: {
+      applicationId: app.id, fromStatus: app.status, toStatus: app.status,
+      note: `Form filled in your browser (${report.filled?.length ?? 0} fields${report.resumeAttached ? ", resume attached" : ""}${report.needsYou?.length ? `, ${report.needsYou.length} left for you` : ""}). Not submitted.`,
+    },
+  });
 }

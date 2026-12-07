@@ -1,6 +1,8 @@
 import { getSettings, llmConfigured } from "@/lib/settings";
 import { llmModel } from "@/lib/tailor/llm";
+import path from "node:path";
 import { SettingsForm } from "./form";
+import { CopyText } from "./copy";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +11,20 @@ export default async function Settings() {
   return (
     <div className="max-w-4xl space-y-4">
       <h1>Settings</h1>
+      <section id="fill-button" className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
+        <h2>Fill button for Chrome (one-time setup)</h2>
+        <p className="text-muted-foreground">
+          Adds a <b>JobHunter ✓</b> button to Chrome. On a job application page, click it to fill your contact details and attach the tailored resume
+          for that job. It runs only when you click it, talks only to this app on your computer, and never submits.
+        </p>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>In Chrome, open this address (paste it into the address bar): <CopyText text="chrome://extensions" /></li>
+          <li>Turn on <b>Developer mode</b> (top right).</li>
+          <li>Click <b>Load unpacked</b> and choose this folder: <CopyText text={path.join(process.cwd(), "extension")} /></li>
+          <li>Click the puzzle-piece icon in Chrome&apos;s toolbar and pin <b>JobHunter Fill</b> so the ✓ button stays visible.</li>
+        </ol>
+        <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update JobHunter, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
+      </section>
       <section className="rounded-xl border bg-card text-card-foreground shadow-sm p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>
         <p>Status: {llmConfigured() ? <b className="text-emerald-700">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "JobHunter Fill",
+  "version": "1.0.0",
+  "description": "Fills your contact details and attaches your tailored resume on a job application page. Never submits.",
+  "action": { "default_title": "JobHunter: fill this application" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*", "https://*.greenhouse.io/*", "https://jobs.lever.co/*", "https://jobs.ashbyhq.com/*"],
+  "icons": { "128": "icon-128.png" }
+}

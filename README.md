@@ -37,7 +37,7 @@ One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 | Resume Validator | `src/lib/tailor/validate.ts` | Blocks metrics, technologies, proper nouns, years-of-experience and management claims that aren't in the cited facts. |
 | Trust judge | `src/lib/tailor/trust.ts`, `llm.ts` | An LLM reviews every rewrite against its sources, told which job each fact came from, on five checks: backed by your resume, credited to the right job, numbers exact, no inflated ownership or scope, same meaning. It also rates job fit 1–5. Any failed check blocks the change; an unsure verdict asks you to read it; the rest are marked safe to skim. When you edit wording and an API key is set, the judge re-checks your version too (about $0.01 per edit). |
 | Screening check | `src/lib/tailor/screening.ts` | Shows how a keyword or AI screener sees a tailored resume: the posting's must-have terms marked as in their words, related wording (posting says X, you say Y), dropped by a rewrite, or not on your resume (never added). Plus the plain text a parser pulls from your exported PDF. |
-| Application Assistant | `src/lib/apps/autofill.ts`, `apply.ts` | **Open & pre-fill application** (job page) opens the real form in a separate browser window. It fills name, email, phone, website/portfolio, LinkedIn/GitHub/location/company if set in Settings, attaches the approved resume PDF, and lists what's still required. It never answers work-authorization, sponsorship, salary, demographic or custom questions, never clicks a button, and never submits. Works on Greenhouse, Lever and Ashby forms; other sites are best-effort. |
+| Application Assistant | `extension/` (Chrome), `src/lib/apps/fill-dom.ts`, `apply.ts`, `/api/fill` | Each job page is one guided path: **Tailor → Review & approve → Export → Apply**. On the Apply step, **Open application** opens the real form in your own Chrome; clicking the **JobHunter ✓** toolbar button fills name, email, phone, website/portfolio, LinkedIn, location and current company, and attaches that job's approved PDF. It finds the form inside embedded Greenhouse/Lever/Ashby frames and ignores other boxes on the page (like newsletter signups). Work authorization, sponsorship, salary, demographics and custom questions are always left for you, and it **never submits**. The on-page panel lists what's left and has an "I submitted it" button that marks the job Applied. One-time setup: Settings → Fill button. |
 | Application Tracker | `src/lib/apps/tracker.ts` | 10 statuses with full history. |
 
 **Your resume is the source of truth.** It's copied read-only to `storage/originals/` and parsed into a master profile where every fact has an ID (e.g. `AB-2`), a source reference, and a status (verified / user-confirmed / unverified / AI suggestion). The original file is never modified.
@@ -46,7 +46,7 @@ One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 
 ## Screens
 
-Overview · Jobs (search and filters) · Job detail (match explanation, tailoring, application panel with pre-fill) · Resume review (opens on a changes-only diff with judge verdicts, problems first; tabs for the full side-by-side and the screening check) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
+Overview · Jobs (search and filters) · Job detail (guided Apply steps, match explanation, tracking) · Resume review (opens on a changes-only diff with judge verdicts, problems first; tabs for the full side-by-side and the screening check) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
 
 The UI uses [shadcn/ui](https://ui.shadcn.com) components (Radix, new-york style) in `src/components/ui/`, themed through the CSS variables in `src/app/globals.css` (`--primary` is the JobHunter blue). App-specific shared pieces live in `src/components/common.tsx` and `src/components/client.tsx`. Forms that rely on native submission use `NativeSelect` rather than the Radix select. Add a component with `npx shadcn@latest add <name>`.
 
@@ -65,7 +65,9 @@ npm run typecheck
 npm run build
 ```
 
-The first e2e run needs `npx playwright install chromium`.
+The first e2e run needs `npx playwright install chromium`. Playwright is only used for tests; the app itself never drives a browser.
+
+After changing `src/lib/apps/fill-dom.ts`, run `npm run build:extension` to rebuild `extension/fill.js`, then reload the extension in chrome://extensions.
 
 ## Limitations
 

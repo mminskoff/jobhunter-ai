@@ -1,16 +1,26 @@
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { prefillApplication, type Applicant } from "../../src/lib/apps/autofill";
+import type { Applicant, FillData, FillReport } from "../../src/lib/apps/fill-dom";
+
+// These run the real extension/fill.js (what the Chrome extension injects) on fake application forms.
 
 // Fake applicant: tests never use the real profile.
 const A: Applicant = {
   firstName: "Test", lastName: "Person", email: "test.person@example.com", phone: "555-0100",
   website: "https://example.com", linkedin: "https://www.linkedin.com/in/test-person", location: "Hoboken, NJ", currentCompany: "Acme",
 };
-const resume = path.join(os.tmpdir(), "Test_Person_Resume.pdf");
-test.beforeAll(() => fs.writeFileSync(resume, "%PDF-1.4\n%fake\n"));
+const resume = { filename: "Test_Person_Resume.pdf", base64: Buffer.from("%PDF-1.4\n%fake\n").toString("base64") };
+const job = { id: "job1", title: "Senior Product Designer", company: "Acme", status: "Ready to Apply" };
+const FILL_JS = path.join(__dirname, "../../extension/fill.js");
+
+/** Inject the extension's filler and run it, like clicking the toolbar button. Marking Applied is recorded, not sent. */
+async function fill(page: Page, data: Partial<FillData> & { applicant: Applicant }): Promise<FillReport> {
+  await page.addScriptTag({ path: FILL_JS });
+  return page.evaluate((d) => {
+    const w = window as unknown as { __marked?: string; __jobhunterFill: (d: unknown, cb?: () => Promise<string>) => FillReport };
+    return w.__jobhunterFill(d, async () => { w.__marked = "yes"; return "Marked"; });
+  }, { job, resume, appUrl: "http://localhost:3000", ...data });
+}
 
 // Any submit is recorded so the tests can prove nothing was submitted.
 const GUARD = `<script>window.__submitted=false;document.addEventListener('submit',e=>{window.__submitted=true;e.preventDefault()},true)</script>`;
@@ -19,7 +29,7 @@ const GREENHOUSE = `${GUARD}<form id="application-form">
   <div><label for="first_name">First Name<span>*</span></label><input id="first_name" name="first_name" type="text" aria-required="true"></div>
   <div><label for="last_name">Last Name<span>*</span></label><input id="last_name" name="last_name" type="text" aria-required="true"></div>
   <div><label for="preferred_name">Preferred First Name</label><input id="preferred_name" type="text"></div>
-  <div><label for="email">Email<span>*</span></label><input id="email" type="text" aria-required="true"></div>
+  <div><label for="email">Email<span>*</span></label><input id="email" type="text" aria-required="true"><script>document.getElementById("email").addEventListener("input",e=>window.__emailEvent=e.target.value)</script></div>
   <div><label for="phone">Phone</label><input id="phone" type="tel"></div>
   <div><label for="resume">Resume/CV<span>*</span></label><input id="resume" type="file" aria-required="true"></div>
   <div><label for="cover_letter">Cover Letter</label><input id="cover_letter" type="file"></div>
@@ -63,7 +73,7 @@ const fileName = (page: Page, sel: string) => page.locator(sel).evaluate((el) =>
 
 test("Greenhouse-style form: fills contact fields and resume, leaves the rest, never submits", async ({ page }) => {
   await page.setContent(GREENHOUSE);
-  const r = await prefillApplication(page, A, resume);
+  const r = await fill(page, { applicant: A });
   expect(await val(page, "#first_name")).toBe("Test");
   expect(await val(page, "#last_name")).toBe("Person");
   expect(await val(page, "#preferred_name")).toBe("");
@@ -81,13 +91,19 @@ test("Greenhouse-style form: fills contact fields and resume, leaves the rest, n
   expect(r.needsYou.join(" | ")).toMatch(/Why do you want/);
   expect(r.needsYou.join(" | ")).not.toMatch(/Resume/);
   expect(r.skipped.join(" | ")).toMatch(/Gender/);
-  await expect(page.locator("#jobhunter-banner")).toContainText("click Submit yourself");
+  // Frameworks like React only see a value when an input event fires, as typing would.
+  expect(await page.evaluate(() => (window as unknown as { __emailEvent: string }).__emailEvent)).toBe("test.person@example.com");
+  const banner = page.locator("#jobhunter-banner");
+  await expect(banner).toContainText("Senior Product Designer · Acme");
+  await expect(banner).toContainText("Attached Test_Person_Resume.pdf");
+  await expect(banner).toContainText("press the site's Submit button yourself");
+  await expect(banner).toContainText("Still for you (3)");
   expect(await page.evaluate(() => (window as unknown as { __submitted: boolean }).__submitted)).toBe(false);
 });
 
 test("Lever-style form: full name, company, links", async ({ page }) => {
   await page.setContent(LEVER);
-  const r = await prefillApplication(page, A, resume);
+  const r = await fill(page, { applicant: A });
   expect(await val(page, 'input[name="name"]')).toBe("Test Person");
   expect(await val(page, 'input[name="email"]')).toBe(A.email);
   expect(await val(page, 'input[name="phone"]')).toBe(A.phone);
@@ -104,7 +120,7 @@ test("Lever-style form: full name, company, links", async ({ page }) => {
 test("Ashby-style form rendered after load: fills once it appears; radios left alone", async ({ page }) => {
   await page.setContent(ASHBY);
   await page.waitForSelector('input[type="email"]');
-  const r = await prefillApplication(page, { ...A, github: undefined }, resume);
+  const r = await fill(page, { applicant: { ...A, github: undefined } });
   expect(await val(page, "#_systemfield_name")).toBe("Test Person");
   expect(await val(page, "#_systemfield_email")).toBe(A.email);
   expect(await val(page, "#ph")).toBe(A.phone);
@@ -116,11 +132,30 @@ test("Ashby-style form rendered after load: fills once it appears; radios left a
   expect(await page.evaluate(() => (window as unknown as { __submitted: boolean }).__submitted)).toBe(false);
 });
 
-test("dry run reports but changes nothing; no resume means a clear warning", async ({ page }) => {
+test("no approved resume or no matching job: contact details only, with a clear note", async ({ page }) => {
   await page.setContent(GREENHOUSE);
-  const r = await prefillApplication(page, A, null, { dryRun: true });
-  expect(r.filled.map((f) => f.field)).toEqual(expect.arrayContaining(["firstName", "lastName", "email", "phone", "linkedin", "website"]));
-  expect(await val(page, "#first_name")).toBe("");
+  const r = await fill(page, { applicant: A, job: null, resume: null });
+  expect(await val(page, "#first_name")).toBe("Test");
+  expect(await fileName(page, "#resume")).toBeNull();
   expect(r.warnings.join(" ")).toMatch(/No approved resume/);
-  await expect(page.locator("#jobhunter-banner")).toHaveCount(0);
+  await expect(page.locator("#jobhunter-banner")).toContainText("isn't one of your saved jobs");
+  await expect(page.getByRole("button", { name: /mark as Applied/ })).toHaveCount(0);
+});
+
+test("'I submitted it' only records Applied in JobHunter and never touches the form", async ({ page }) => {
+  await page.setContent(GREENHOUSE);
+  await fill(page, { applicant: A });
+  await page.getByRole("button", { name: "I submitted it: mark as Applied" }).click();
+  await expect(page.getByRole("button", { name: "Marked" })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __marked?: string }).__marked)).toBe("yes");
+  expect(await page.evaluate(() => (window as unknown as { __submitted: boolean }).__submitted)).toBe(false);
+});
+
+test("pressing Fill twice doesn't duplicate the panel or overwrite your edits", async ({ page }) => {
+  await page.setContent(GREENHOUSE);
+  await fill(page, { applicant: A });
+  await page.fill("#email", "edited@example.com");
+  await fill(page, { applicant: A });
+  expect(await val(page, "#email")).toBe("edited@example.com");
+  await expect(page.locator("#jobhunter-banner")).toHaveCount(1);
 });

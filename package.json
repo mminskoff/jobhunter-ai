@@ -15,7 +15,8 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:e2e": "playwright test",
     "probe:ats": "tsx scripts/probe-ats.ts",
-    "eval:judge": "tsx --env-file=.env scripts/judge-eval.ts"
+    "eval:judge": "tsx --env-file=.env scripts/judge-eval.ts",
+    "build:extension": "tsx scripts/build-extension.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -31,7 +32,6 @@
     "node-html-parser": "^9.0.14",
     "papaparse": "^5.7.1",
     "pdfkit": "^0.21.0",
-    "playwright-core": "^1.65.2",
     "prisma": "^6.19.3",
     "radix-ui": "^1.8.3",
     "react": "19.1.0",

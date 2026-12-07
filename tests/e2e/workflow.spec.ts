@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 const settle = (page: Page) => page.waitForLoadState("networkidle");
 
 // A pasted job (no network needed) taken through the whole workflow:
-// add → match → tailor → claim validation → approve → export → Applied → persists.
+// add → match → tailor → claim validation → approve → export → guided Apply step → Applied → persists.
 const JD = `Senior Product Designer, Design Systems
 
 We're looking for a senior product designer to lead our design system and shape AI agent experiences in our enterprise SaaS platform.
@@ -102,7 +102,13 @@ test("full workflow on a pasted job", async ({ page }) => {
   await page.goto(jobUrl);
   await settle(page);
   await expect(page.getByTestId("status-select")).toHaveValue("Ready to Apply");
-  await page.getByTestId("status-select").selectOption("Applied");
+  // The guided flow is on its last step: open the application, fill it, submit yourself, then record it.
+  const flow = page.getByTestId("apply-flow");
+  await expect(flow.locator('[aria-current="step"]')).toHaveText(/Apply/);
+  await expect(flow).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
+  await page.getByTestId("mark-applied").click();
+  await expect(flow).toContainText(/Applied on/);
+  await expect(page.getByTestId("status-select")).toHaveValue("Applied");
   await expect(page.locator("#appliedAt")).not.toHaveValue("");
   await page.reload();
   await expect(page.getByTestId("status-select")).toHaveValue("Applied");
