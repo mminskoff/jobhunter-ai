@@ -14,6 +14,8 @@ import { ApplicationPanel, DescriptionEditor, TailorButton } from "./client";
 import { ApplyFlow } from "./apply-flow";
 import { InterviewPrepCard } from "./interview-prep";
 import { getInterviewPrep } from "@/lib/prep/interview";
+import { CoverLetterCard } from "./cover-letter";
+import { getCoverLetter } from "@/lib/coverletter";
 import { localDate } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +35,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const approved = job.resumes.find((r) => r.status === "approved");
   const pdf = await approvedResumePdf(job.id);
   const formUrl = applicationUrl(job);
-  const prep = await getInterviewPrep(job.companyName);
+  const [prep, letter] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id)]);
   return (
     <div className="max-w-7xl space-y-5">
       <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← Jobs</Link>
@@ -77,6 +79,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
+          <CoverLetterCard key={letter?.updatedAt.toISOString() ?? "none"} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} />
           {m && (
             <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
               <div className="flex items-center gap-3"><ScoreBadge score={m.score} size="lg" /><div><h2>{m.priority} priority match</h2><div className="text-xs text-muted-foreground">A prioritization aid, not a prediction</div></div></div>

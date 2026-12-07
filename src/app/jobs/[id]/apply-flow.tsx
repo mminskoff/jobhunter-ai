@@ -93,7 +93,7 @@ export function ApplyFlow(p: {
               <li className="flex gap-3">
                 <Num n={3} />
                 <div className="space-y-1">
-                  Answer the remaining questions, then press <b>Submit</b> on the site.
+                  Answer the remaining questions, then press <b>Submit</b> on the site. Asked for a cover letter? <a href="#cover-letter" className="text-primary underline">Draft one below</a>.
                   <ChecklistItems jobId={p.jobId} keys={beforeSubmit} checklist={p.checklist} labels={p.checklistLabels} />
                 </div>
               </li>
