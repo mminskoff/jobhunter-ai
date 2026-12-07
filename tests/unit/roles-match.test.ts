@@ -110,10 +110,19 @@ describe("non-UX engineering and hardware titles are excluded", () => {
     "Industrial Engineering Lead, Maritime Production System Design",
     "Staff Visual Designer, Product Creative",
     "Senior Backend Engineer, Design Systems Platform",
+    // "Design" in the title, but the job is program / project / product management, not design.
+    "Senior Program Manager, Design",
+    "Lead Program Manager, Design",
+    "Design Program Manager",
+    "Technical Program Manager, Design Systems",
+    "Project Manager, Design",
+    "Senior Product Manager, Design Tools",
   ])("%s → no family", (t) => expect(classifyRole(t)).toBeNull());
 
   it.each([
     ["Staff Design Engineer, Design Infrastructure", "design-engineering"],
     ["Principal UX Engineer, Ads", "design-engineering"],
+    ["Senior Product Design Manager", "product-design"],
+    ["Design Manager, Payments", "design-leadership"],
   ])("%s still matches", (t, fam) => expect(classifyRole(t)).toBe(fam));
 });

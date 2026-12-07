@@ -61,7 +61,7 @@ export const DEFAULT_EXCLUDE_TERMS = [
   "print designer", "textile", "jewelry", "lighting designer", "software engineering", "engineering manager",
   "manager software", "solutions engineer", "sales engineer", "visual designer", "product creative", "creative director",
   "backend", "data engineer", "machine learning engineer", "rf", "electrical", "industrial engineering", "manufacturing",
-  "production system", "embedded", "firmware", "avionics", "propulsion", "structural", "test engineer", "validation engineer", "configuration",
+  "production system", "program manager", "program management", "technical program", "project manager", "product manager", "embedded", "firmware", "avionics", "propulsion", "structural", "test engineer", "validation engineer", "configuration",
 ];
 
 /** Synonym normalization applied to both titles and terms before matching. */
