@@ -7,7 +7,7 @@ A local, private app for finding senior design jobs, explaining how well each on
 ```bash
 npm install
 npm run setup        # creates prisma/dev.db, imports data/companies.csv and your resume
-npm run dev          # http://localhost:3000
+npm run dev          # http://localhost:3001 (development)
 ```
 
 Then open **Companies → Refresh all feeds** to pull current postings (≈2 minutes for ~120 public job boards), or run `npm run refresh:top` to refresh tier-1 companies from the command line.
