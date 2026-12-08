@@ -20,6 +20,11 @@ describe("matching an application page to a saved job (for the Fill extension)",
     expect((await matchJobForUrl("https://fillgreen.com/careers?gh_jid=4484248777"))?.companyName).toBe("FillGreen");
   });
 
+  it("finds an Apple job from its multi-step application form", async () => {
+    await upsertJob({ ...base, companyName: "FillApple", atsProvider: "apple", providerJobId: "209900111", sourceUrl: "https://jobs.apple.com/en-us/details/PIPE-209900111/lead-designer" });
+    expect((await matchJobForUrl("https://jobs.apple.com/app/en-us/apply/209900111-2459?stepName=resumeParsedinfo"))?.companyName).toBe("FillApple");
+  });
+
   it("returns nothing for pages that aren't saved jobs, or bad URLs", async () => {
     expect(await matchJobForUrl("https://example.com/some/other/page")).toBeNull();
     expect(await matchJobForUrl("not a url")).toBeNull();

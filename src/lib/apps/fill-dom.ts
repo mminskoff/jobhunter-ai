@@ -1,9 +1,9 @@
 /*
  * Application form filler that runs inside the application page itself (the JobHunter Chrome
  * extension injects it when you click its toolbar button). Fills ONLY the applicant's own contact
- * fields and attaches the approved resume, then stops. It never clicks a button, never submits, and
- * leaves every other question (work authorization, sponsorship, salary, demographics, custom
- * questions) for the person.
+ * fields, the voluntary self-identification answers they saved in Settings, and the approved resume,
+ * then stops. It never clicks a button, never submits, and leaves every other question (work
+ * authorization, sponsorship, salary, consent, custom questions) for the person.
  *
  * Plain DOM code with no imports: it is bundled into extension/fill.js by scripts/build-extension.ts.
  */
@@ -18,7 +18,11 @@ export interface Applicant {
   github?: string;
   location?: string;
   currentCompany?: string;
+  selfId?: Partial<Record<SelfIdKind, string>>;
 }
+
+/** Voluntary self-identification (EEO) questions Fill can answer from your saved Settings. */
+export type SelfIdKind = "gender" | "race" | "hispanic" | "veteran" | "disability";
 
 /** What the extension gets from the app (GET /api/fill?url=…) and hands to fillApplication. */
 export interface FillData {
@@ -45,6 +49,7 @@ export interface FieldInfo {
   required: boolean;
   filled: boolean;
   visible: boolean;
+  option?: string; // a radio/checkbox's own label, e.g. "Male" in a "Gender" group
 }
 
 type Key = keyof Applicant | "fullName";
@@ -69,6 +74,37 @@ const RULES: { key: Key; match: RegExp; not?: RegExp }[] = [
 // Never filled, even when a guess is possible. Listed back to the person as "left for you".
 const SENSITIVE = /(authori[sz]|sponsor|visa|citizen|clearance|salary|compensation|\bpay\b|gender|race|ethnic|veteran|disab|hispanic|sexual|orientation|\bage\b|birth|ssn|social security|criminal|conviction|consent|agree|acknowledg|certif|signature|how did you hear|\breferr)/;
 
+/** Which self-identification question a select or choice group is asking, if any. Pure; unit-tested. */
+export function selfIdKind(d: string): SelfIdKind | null {
+  if (/sexual|orientation|transgender|pronoun/.test(d)) return null;
+  if (/veteran/.test(d)) return "veteran";
+  if (/disab/.test(d)) return "disability";
+  if (/\brace\b|ethnic/.test(d)) return "race";
+  if (/hispanic|latin[oax]/.test(d)) return "hispanic";
+  if (/\bgender\b|\bsex\b/.test(d)) return "gender";
+  return null;
+}
+
+const DECLINE = /decline|prefer not|don.?t (wish|want)|do not (wish|want)|not (wish|want) to|choose not|rather not|not to (answer|disclose|say|self)/;
+const ANSWERS: Record<SelfIdKind, Record<string, RegExp>> = {
+  gender: { male: /^(male|man)\b/, female: /^(female|woman)\b/, nonbinary: /non-?binary/, decline: DECLINE },
+  race: {
+    white: /^white\b/, black: /^black\b/, asian: /^asian\b/, hispanic: /^hispanic|^latin/, native: /american indian|alaska/,
+    pacific: /hawaiian|pacific/, two: /two or more/, decline: DECLINE,
+  },
+  hispanic: { no: /^no\b|not hispanic/, yes: /^yes\b/, decline: DECLINE },
+  veteran: { not: /\bnot a (protected )?veteran|i am not\b|^no\b/, protected: /^i identify as|^yes\b|protected veteran$/, decline: DECLINE },
+  disability: { no: /^no\b|do(n.?t| not) have a disability/, yes: /^yes\b/, decline: DECLINE },
+};
+
+/** Index of the option matching your saved answer, or -1. Decline answers are checked first so "No, I don't wish to answer" isn't read as "No". */
+export function pickOption(kind: SelfIdKind, answer: string, options: string[]): number {
+  const re = ANSWERS[kind][answer];
+  if (!re) return -1;
+  const norm = options.map((o) => o.replace(/\s+/g, " ").trim().toLowerCase());
+  return norm.findIndex((o) => (answer === "decline" ? re.test(o) : re.test(o) && !DECLINE.test(o)));
+}
+
 export function valueFor(a: Applicant, key: Key): string | undefined {
   if (key === "fullName") return `${a.firstName} ${a.lastName}`.trim();
   const v = a[key];
@@ -76,14 +112,18 @@ export function valueFor(a: Applicant, key: Key): string | undefined {
 }
 
 /** Decide which applicant value (if any) belongs in a field. Pure; unit-tested. */
-export function classifyField(f: Pick<FieldInfo, "type" | "descriptor" | "tag">): Key | "resume" | "coverLetter" | "sensitive" | null {
+export function classifyField(f: Pick<FieldInfo, "type" | "descriptor" | "tag">): Key | "resume" | "coverLetter" | "sensitive" | `self:${SelfIdKind}` | null {
   const d = f.descriptor;
   if (f.type === "file") {
     if (/cover/.test(d)) return "coverLetter";
     if (/resume|résumé|\bcv\b|curriculum/.test(d) || !d) return "resume";
     return null;
   }
-  if (f.tag === "select" || ["checkbox", "radio"].includes(f.type)) return SENSITIVE.test(d) ? "sensitive" : null;
+  if (f.tag === "select" || ["checkbox", "radio"].includes(f.type)) {
+    const k = selfIdKind(d);
+    if (k) return `self:${k}`;
+    return SENSITIVE.test(d) ? "sensitive" : null;
+  }
   if (SENSITIVE.test(d)) return "sensitive";
   if (f.type === "email") return /confirm|re-?enter/.test(d) ? null : "email";
   if (f.type === "tel") return "phone";
@@ -156,7 +196,8 @@ export function scanFields(doc: Document): { el: HTMLElement; info: FieldInfo }[
       ? Boolean(doc.querySelector(`input[type="radio"][name="${CSS.escape(name)}"]:checked`))
       : isChoice ? (el as HTMLInputElement).checked
       : type === "file" ? Boolean((el as HTMLInputElement).files?.length) : Boolean((el as HTMLInputElement).value?.trim());
-    out.push({ el, info: { tag: el.tagName.toLowerCase(), type, descriptor, label: label || clean(name) || el.id || type, required, filled, visible } });
+    const option = isChoice ? own || clean(el.getAttribute("value")) : undefined;
+    out.push({ el, info: { tag: el.tagName.toLowerCase(), type, descriptor, label: label || clean(name) || el.id || type, required, filled, visible, option } });
   }
   return out;
 }
@@ -170,7 +211,7 @@ export function formScore(doc: Document): number {
   for (const { info } of scanFields(doc)) {
     const k = classifyField(info);
     if (k === "resume") score += 3;
-    else if (k && k !== "sensitive" && k !== "coverLetter" && info.visible) score += 1;
+    else if (k && k !== "sensitive" && k !== "coverLetter" && !isSelfId(k) && info.visible) score += 1;
   }
   return score;
 }
@@ -201,6 +242,15 @@ export function base64ToFile(b64: string, filename: string): File {
 
 const mark = (el: HTMLElement) => { el.style.outline = "2px solid #16a34a"; el.style.outlineOffset = "1px"; };
 
+const isSelfId = (k: ReturnType<typeof classifyField>): k is `self:${SelfIdKind}` => typeof k === "string" && k.startsWith("self:");
+
+/** Choose a select option the way a person would, so React-controlled selects notice. */
+function chooseSelect(el: HTMLSelectElement, index: number) {
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(el, el.options[index].value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 /** Fill the application form on this page. Never clicks anything and never submits. */
 export function fillApplication(doc: Document, data: Pick<FillData, "applicant" | "resume">): FillReport {
   const report: FillReport = { url: doc.location?.href ?? "", filled: [], resumeAttached: null, needsYou: [], skipped: [], warnings: [] };
@@ -213,6 +263,36 @@ export function fillApplication(doc: Document, data: Pick<FillData, "applicant" 
   for (const { el, info } of fields) {
     const kind = classifyField(info);
     if (kind === "sensitive") { if (!report.skipped.includes(info.label)) report.skipped.push(info.label); continue; }
+    if (isSelfId(kind)) {
+      const sk = kind.slice(5) as SelfIdKind;
+      const answer = data.applicant.selfId?.[sk];
+      const leave = () => { if (!report.skipped.includes(info.label)) report.skipped.push(info.label); };
+      if (done.has(el)) continue;
+      if (!answer) { leave(); continue; }
+      if (info.tag === "select") {
+        const sel = el as HTMLSelectElement;
+        if (sel.selectedIndex > 0 && sel.value) continue; // already answered
+        const i = pickOption(sk, answer, Array.from(sel.options).map((o) => o.textContent ?? ""));
+        if (i < 0) { leave(); continue; }
+        chooseSelect(sel, i);
+        mark(el);
+        done.add(el);
+        report.filled.push({ field: sk, label: info.label });
+        continue;
+      }
+      // Radio or checkbox group: answer once per group by clicking the matching option (an input, never a button).
+      const group = fields.filter((f) => f.info.type === info.type && f.info.label === info.label && classifyField(f.info) === kind);
+      group.forEach((f) => done.add(f.el));
+      if (group.some((f) => (f.el as HTMLInputElement).checked)) continue;
+      const i = pickOption(sk, answer, group.map((f) => f.info.option ?? ""));
+      if (i < 0) { leave(); continue; }
+      const input = group[i].el as HTMLInputElement;
+      input.click();
+      if (!input.checked) { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); }
+      mark(input.parentElement ?? input);
+      report.filled.push({ field: sk, label: info.label });
+      continue;
+    }
     if (kind === "coverLetter") continue;
     if (kind === "resume") {
       if (resumeDone || info.filled) continue;

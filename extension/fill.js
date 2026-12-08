@@ -17,6 +17,38 @@
     { key: "currentCompany", match: /current (company|employer)|(current or )?most recent (company|employer)|^(\* ?)?company\b|\borg\b|organi[sz]ation/, not: /(previous|past|reference|why|desired|school)/ }
   ];
   var SENSITIVE = /(authori[sz]|sponsor|visa|citizen|clearance|salary|compensation|\bpay\b|gender|race|ethnic|veteran|disab|hispanic|sexual|orientation|\bage\b|birth|ssn|social security|criminal|conviction|consent|agree|acknowledg|certif|signature|how did you hear|\breferr)/;
+  function selfIdKind(d) {
+    if (/sexual|orientation|transgender|pronoun/.test(d)) return null;
+    if (/veteran/.test(d)) return "veteran";
+    if (/disab/.test(d)) return "disability";
+    if (/\brace\b|ethnic/.test(d)) return "race";
+    if (/hispanic|latin[oax]/.test(d)) return "hispanic";
+    if (/\bgender\b|\bsex\b/.test(d)) return "gender";
+    return null;
+  }
+  var DECLINE = /decline|prefer not|don.?t (wish|want)|do not (wish|want)|not (wish|want) to|choose not|rather not|not to (answer|disclose|say|self)/;
+  var ANSWERS = {
+    gender: { male: /^(male|man)\b/, female: /^(female|woman)\b/, nonbinary: /non-?binary/, decline: DECLINE },
+    race: {
+      white: /^white\b/,
+      black: /^black\b/,
+      asian: /^asian\b/,
+      hispanic: /^hispanic|^latin/,
+      native: /american indian|alaska/,
+      pacific: /hawaiian|pacific/,
+      two: /two or more/,
+      decline: DECLINE
+    },
+    hispanic: { no: /^no\b|not hispanic/, yes: /^yes\b/, decline: DECLINE },
+    veteran: { not: /\bnot a (protected )?veteran|i am not\b|^no\b/, protected: /^i identify as|^yes\b|protected veteran$/, decline: DECLINE },
+    disability: { no: /^no\b|do(n.?t| not) have a disability/, yes: /^yes\b/, decline: DECLINE }
+  };
+  function pickOption(kind, answer, options) {
+    const re = ANSWERS[kind][answer];
+    if (!re) return -1;
+    const norm = options.map((o) => o.replace(/\s+/g, " ").trim().toLowerCase());
+    return norm.findIndex((o) => answer === "decline" ? re.test(o) : re.test(o) && !DECLINE.test(o));
+  }
   function valueFor(a, key) {
     if (key === "fullName") return `${a.firstName} ${a.lastName}`.trim();
     const v = a[key];
@@ -29,7 +61,11 @@
       if (/resume|résumé|\bcv\b|curriculum/.test(d) || !d) return "resume";
       return null;
     }
-    if (f.tag === "select" || ["checkbox", "radio"].includes(f.type)) return SENSITIVE.test(d) ? "sensitive" : null;
+    if (f.tag === "select" || ["checkbox", "radio"].includes(f.type)) {
+      const k = selfIdKind(d);
+      if (k) return `self:${k}`;
+      return SENSITIVE.test(d) ? "sensitive" : null;
+    }
     if (SENSITIVE.test(d)) return "sensitive";
     if (f.type === "email") return /confirm|re-?enter/.test(d) ? null : "email";
     if (f.type === "tel") return "phone";
@@ -90,7 +126,8 @@
       const required = el.required || el.getAttribute("aria-required") === "true" || /\*\s*$|✱\s*$/.test(label);
       const name = el.getAttribute("name");
       const filled = type === "radio" && name ? Boolean(doc.querySelector(`input[type="radio"][name="${CSS.escape(name)}"]:checked`)) : isChoice ? el.checked : type === "file" ? Boolean(el.files?.length) : Boolean(el.value?.trim());
-      out.push({ el, info: { tag: el.tagName.toLowerCase(), type, descriptor, label: label || clean(name) || el.id || type, required, filled, visible } });
+      const option = isChoice ? own || clean(el.getAttribute("value")) : void 0;
+      out.push({ el, info: { tag: el.tagName.toLowerCase(), type, descriptor, label: label || clean(name) || el.id || type, required, filled, visible, option } });
     }
     return out;
   }
@@ -99,7 +136,7 @@
     for (const { info } of scanFields(doc)) {
       const k = classifyField(info);
       if (k === "resume") score += 3;
-      else if (k && k !== "sensitive" && k !== "coverLetter" && info.visible) score += 1;
+      else if (k && k !== "sensitive" && k !== "coverLetter" && !isSelfId(k) && info.visible) score += 1;
     }
     return score;
   }
@@ -127,6 +164,12 @@
     el.style.outline = "2px solid #16a34a";
     el.style.outlineOffset = "1px";
   };
+  var isSelfId = (k) => typeof k === "string" && k.startsWith("self:");
+  function chooseSelect(el, index) {
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(el, el.options[index].value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   function fillApplication(doc, data) {
     const report = { url: doc.location?.href ?? "", filled: [], resumeAttached: null, needsYou: [], skipped: [], warnings: [] };
     const fields = scanFields(doc);
@@ -138,6 +181,49 @@
       const kind = classifyField(info);
       if (kind === "sensitive") {
         if (!report.skipped.includes(info.label)) report.skipped.push(info.label);
+        continue;
+      }
+      if (isSelfId(kind)) {
+        const sk = kind.slice(5);
+        const answer = data.applicant.selfId?.[sk];
+        const leave = () => {
+          if (!report.skipped.includes(info.label)) report.skipped.push(info.label);
+        };
+        if (done.has(el)) continue;
+        if (!answer) {
+          leave();
+          continue;
+        }
+        if (info.tag === "select") {
+          const sel = el;
+          if (sel.selectedIndex > 0 && sel.value) continue;
+          const i2 = pickOption(sk, answer, Array.from(sel.options).map((o) => o.textContent ?? ""));
+          if (i2 < 0) {
+            leave();
+            continue;
+          }
+          chooseSelect(sel, i2);
+          mark(el);
+          done.add(el);
+          report.filled.push({ field: sk, label: info.label });
+          continue;
+        }
+        const group = fields.filter((f) => f.info.type === info.type && f.info.label === info.label && classifyField(f.info) === kind);
+        group.forEach((f) => done.add(f.el));
+        if (group.some((f) => f.el.checked)) continue;
+        const i = pickOption(sk, answer, group.map((f) => f.info.option ?? ""));
+        if (i < 0) {
+          leave();
+          continue;
+        }
+        const input = group[i].el;
+        input.click();
+        if (!input.checked) {
+          input.checked = true;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        mark(input.parentElement ?? input);
+        report.filled.push({ field: sk, label: info.label });
         continue;
       }
       if (kind === "coverLetter") continue;

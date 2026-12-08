@@ -70,6 +70,22 @@ const ASHBY = `${GUARD}<div id="root"></div><script>setTimeout(()=>{document.get
   <div class="ashby-application-form-field-entry"><fieldset><legend>Do you require sponsorship?*</legend><label><input type="radio" name="sp" value="y" required>Yes</label><label><input type="radio" name="sp" value="n">No</label></fieldset></div>
   <button type="submit">Submit Application</button></form>\`},300)</script>`;
 
+// Voluntary self-identification as Greenhouse (selects) and Lever (radio groups) render it.
+const EEO = `${GUARD}<form>
+  <div><label for="first_name">First Name*</label><input id="first_name" aria-required="true"></div>
+  <div><label for="gender">Gender</label><select id="gender"><option value="">Please select</option><option value="1">Female</option><option value="2">Male</option><option value="3">Decline To Self Identify</option></select></div>
+  <div><label for="hispanic">Are you Hispanic/Latino?</label><select id="hispanic"><option value="">Please select</option><option value="y">Yes</option><option value="n">No</option><option value="d">Decline To Self Identify</option></select></div>
+  <div><label for="race">Please identify your race</label><select id="race"><option value="">Please select</option><option value="a">Asian</option><option value="w">White</option><option value="d">Decline To Self Identify</option></select></div>
+  <div class="application-question"><div class="application-label">Veteran status</div><div class="application-field"><ul>
+    <li><label><input type="radio" name="eeo[veteran]" value="pv">I identify as one or more of the classifications of protected veteran</label></li>
+    <li><label><input type="radio" name="eeo[veteran]" value="nv">I am not a protected veteran</label></li>
+    <li><label><input type="radio" name="eeo[veteran]" value="d">I don't wish to answer</label></li></ul></div></div>
+  <div><label for="disability">Disability Status</label><select id="disability"><option value="">Please select</option><option value="y">Yes, I have a disability</option><option value="n">No, I do not have a disability</option><option value="d">I do not want to answer</option></select></div>
+  <div><label for="orientation">Sexual orientation</label><select id="orientation"><option value="">Please select</option><option value="s">Straight</option></select></div>
+  <div><label for="auth">Are you legally authorized to work in the United States?</label><select id="auth"><option value=""></option><option value="y">Yes</option></select></div>
+  <button type="submit">Submit application</button>
+</form>`;
+
 const val = (page: Page, sel: string) => page.locator(sel).inputValue();
 const fileName = (page: Page, sel: string) => page.locator(sel).evaluate((el) => (el as HTMLInputElement).files?.[0]?.name ?? null);
 
@@ -162,4 +178,20 @@ test("pressing Fill twice doesn't duplicate the panel or overwrite your edits", 
   await fill(page, { applicant: A });
   expect(await val(page, "#email")).toBe("edited@example.com");
   await expect(page.locator("#jobhunter-banner")).toHaveCount(1);
+});
+
+test("self-identification: answers only what you saved, leaves the rest, never submits", async ({ page }) => {
+  await page.setContent(EEO);
+  const r = await fill(page, { applicant: { ...A, selfId: { gender: "male", race: "white", veteran: "not" } } });
+  expect(await val(page, "#gender")).toBe("2"); // Male, not Female
+  expect(await val(page, "#race")).toBe("w");
+  expect(await page.locator('input[name="eeo[veteran]"]:checked').getAttribute("value")).toBe("nv");
+  expect(await val(page, "#hispanic")).toBe(""); // no saved answer: left for you
+  expect(await val(page, "#disability")).toBe("");
+  expect(await val(page, "#orientation")).toBe(""); // never answered
+  expect(await val(page, "#auth")).toBe(""); // work authorization: never answered
+  expect(r.filled.map((f) => f.field).sort()).toEqual(["firstName", "gender", "race", "veteran"]);
+  expect(r.skipped.join(" | ")).toMatch(/Hispanic/);
+  expect(r.skipped.join(" | ")).toMatch(/Disability/);
+  expect(await page.evaluate(() => (window as unknown as { __submitted: boolean }).__submitted)).toBe(false);
 });

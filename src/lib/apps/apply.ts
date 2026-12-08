@@ -34,6 +34,7 @@ export async function applicantDetails(): Promise<Applicant> {
     ...splitName(c.name), email: c.email, phone: c.phone, website: site,
     linkedin: settings.applicant.linkedin, github: settings.applicant.github,
     location: settings.applicant.location, currentCompany: settings.applicant.currentCompany,
+    selfId: settings.applicant.selfId,
   };
 }
 
@@ -58,12 +59,14 @@ const norm = (u: string) => {
 
 /**
  * The saved job an application page belongs to: by the ATS job id in the URL (Greenhouse gh_jid,
- * Lever/Ashby UUIDs, Greenhouse numeric ids), else by comparing the posting and form URLs.
+ * Lever/Ashby UUIDs, Greenhouse and Apple numeric ids), else by comparing the posting and form URLs.
  */
 export async function matchJobForUrl(url: string) {
   let u: URL;
   try { u = new URL(url); } catch { return null; }
-  const ids = new Set([...u.pathname.split("/"), u.searchParams.get("gh_jid") ?? "", u.searchParams.get("jobId") ?? ""].filter((t) => t.length >= 6));
+  // Path pieces, plus their dash-separated parts: Apple's form is /apply/200685976-2459 for job 200685976.
+  const segs = u.pathname.split("/");
+  const ids = new Set([...segs, ...segs.flatMap((t) => t.split("-")), u.searchParams.get("gh_jid") ?? "", u.searchParams.get("jobId") ?? ""].filter((t) => t.length >= 6));
   const include = { company: { select: { atsBoardId: true } } } as const;
   if (ids.size) {
     const byId = await prisma.job.findMany({ where: { providerJobId: { in: [...ids] } }, include, orderBy: { discoveredAt: "desc" } });

@@ -6,7 +6,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ErrorNote } from "@/components/client";
-import type { AppSettings } from "@/lib/settings";
+import type { AppSettings, SelfIdAnswers } from "@/lib/settings";
+
+const SELF_ID: [keyof SelfIdAnswers, string, [string, string][]][] = [
+  ["gender", "Gender", [["male", "Male"], ["female", "Female"], ["nonbinary", "Non-binary"], ["decline", "Decline to answer"]]],
+  ["race", "Race / ethnicity", [["white", "White"], ["black", "Black or African American"], ["asian", "Asian"], ["hispanic", "Hispanic or Latino"], ["native", "American Indian or Alaska Native"], ["pacific", "Native Hawaiian or Pacific Islander"], ["two", "Two or more races"], ["decline", "Decline to answer"]]],
+  ["hispanic", "Hispanic or Latino?", [["no", "No"], ["yes", "Yes"], ["decline", "Decline to answer"]]],
+  ["veteran", "Veteran status", [["not", "Not a protected veteran"], ["protected", "Protected veteran"], ["decline", "Decline to answer"]]],
+  ["disability", "Disability", [["no", "No disability"], ["yes", "Yes, I have a disability"], ["decline", "Decline to answer"]]],
+];
 
 const lines = (a: string[]) => a.join("\n");
 const unlines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -68,7 +76,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Application pre-fill</h2>
-        <p className="text-xs text-stone-500">Name, email, phone and website come from your resume. These optional extras are filled in too when a form asks for them. Leave blank to skip. Work authorization, sponsorship, salary and demographic questions are never filled; you answer those.</p>
+        <p className="text-xs text-stone-500">Name, email, phone and website come from your resume. These optional extras are filled in too when a form asks for them. Leave blank to skip. Work authorization, sponsorship, salary and consent questions are never filled; you answer those.</p>
         <div className="grid grid-cols-2 gap-3">
           {([
             ["linkedin", "LinkedIn URL", "https://www.linkedin.com/in/…"],
@@ -78,6 +86,22 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           ] as const).map(([k, label, ph]) => (
             <div key={k}><Label htmlFor={`ap-${k}`} className="mb-1 text-xs text-muted-foreground">{label}</Label><Input id={`ap-${k}`} placeholder={ph} value={s.applicant[k]} onChange={(e) => setS({ ...s, applicant: { ...s.applicant, [k]: e.target.value } })} /></div>
           ))}
+        </div>
+        <div className="border-t pt-3">
+          <h3 className="text-sm font-medium">Voluntary self-identification</h3>
+          <p className="mb-2 text-xs text-stone-500">Optional. Fill answers these questions with what you choose here; anything left on &ldquo;Leave for me&rdquo; stays for you. Stored only on this computer. You still review every form before you submit.</p>
+          <div className="grid grid-cols-2 gap-3">
+            {SELF_ID.map(([k, label, opts]) => (
+              <div key={k}>
+                <Label htmlFor={`sid-${k}`} className="mb-1 text-xs text-muted-foreground">{label}</Label>
+                <select id={`sid-${k}`} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={s.applicant.selfId[k]}
+                  onChange={(e) => setS({ ...s, applicant: { ...s.applicant, selfId: { ...s.applicant.selfId, [k]: e.target.value } } })}>
+                  <option value="">Leave for me</option>
+                  {opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
       <ErrorNote text={err} />

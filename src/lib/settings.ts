@@ -14,6 +14,16 @@ export interface ApplicantPrefs {
   github: string;
   location: string; // e.g. "Montclair, NJ"
   currentCompany: string;
+  /** Voluntary self-identification answers (EEO). Blank = Fill leaves that question for you. */
+  selfId: SelfIdAnswers;
+}
+
+export interface SelfIdAnswers {
+  gender: "" | "male" | "female" | "nonbinary" | "decline";
+  race: "" | "white" | "black" | "asian" | "hispanic" | "native" | "pacific" | "two" | "decline";
+  hispanic: "" | "no" | "yes" | "decline";
+  veteran: "" | "not" | "protected" | "decline";
+  disability: "" | "no" | "yes" | "decline";
 }
 
 export interface CompensationPrefs {
@@ -56,7 +66,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     preferredPlaces: ["New York", "NYC", "Brooklyn", "Manhattan", "New Jersey", "NJ", "Jersey City", "Hoboken", "Newark", "Princeton"],
   },
   targetRolesOnly: true,
-  applicant: { linkedin: "", github: "", location: "", currentCompany: "" },
+  applicant: { linkedin: "", github: "", location: "", currentCompany: "", selfId: { gender: "", race: "", hispanic: "", veteran: "", disability: "" } },
   autoRefresh: true,
   budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false } },
 };
