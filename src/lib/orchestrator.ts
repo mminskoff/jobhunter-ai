@@ -3,10 +3,11 @@
  * Job Scout (scout/*), Match Analyst (match/*), Resume Tailor (tailor/tailor), Resume Validator (tailor/validate, export/verify),
  * Application Assistant (apps/tracker checklist + apply URL), Application Tracker (apps/tracker).
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "./db";
-import { findResumePdf, getProfile, profileToDoc } from "./profile/store";
+import { findResumePdf, getProfile, getProfileMeta, profileToDoc } from "./profile/store";
 import { applyChanges, buildProposal, canAccept, jobBrief, judgeChanges, revalidateChange, validateFinalDoc } from "./tailor/tailor";
 import { llmConfigured } from "./settings";
 import type { JobAnalysis } from "./types";
@@ -157,9 +158,20 @@ export async function originalResumePdf(): Promise<Buffer | null> {
   return doc ? renderPdf(doc) : null;
 }
 
-export function exportFilename(doc: ResumeDoc, company: string, role: string, ext: "pdf" | "docx") {
-  const short = role.replace(/\s*[(\[].*?[)\]]\s*/g, " ").replace(/,.*$/, "").trim();
-  return `${slugify(doc.contact.name)}_${slugify(company)}_${slugify(short)}_Resume.${ext}`;
+/** Plain `First_Last_Resume.pdf`: employers see this name, so no version, company or role in it. */
+export function exportFilename(doc: ResumeDoc, ext: "pdf" | "docx") {
+  return `${slugify(doc.contact.name)}_Resume.${ext}`;
+}
+
+/** The imported resume file, when it is a PDF, still matches what was imported, and `doc` is exactly that resume. */
+async function unchangedOriginalPdf(doc: ResumeDoc): Promise<Buffer | null> {
+  const file = findResumePdf();
+  if (!file || !/\.pdf$/i.test(file)) return null;
+  const [profile, meta] = await Promise.all([getProfile(), getProfileMeta()]);
+  if (!profile || !meta) return null;
+  const buf = fs.readFileSync(file);
+  if (crypto.createHash("sha256").update(buf).digest("hex") !== meta.sourceHash) return null;
+  return JSON.stringify(profileToDoc(profile)) === JSON.stringify(doc) ? buf : null;
 }
 
 export async function exportVersion(versionId: string) {
@@ -169,16 +181,18 @@ export async function exportVersion(versionId: string) {
   const doc = JSON.parse(v.finalDoc) as ResumeDoc;
   const dir = path.join(EXPORT_DIR, v.id);
   fs.mkdirSync(dir, { recursive: true });
+  // Nothing changed from the resume as imported: export your own PDF byte for byte instead of re-drawing it.
+  const unchangedPdf = await unchangedOriginalPdf(doc);
   const results = [];
   for (const format of ["pdf", "docx"] as const) {
     let buf: Buffer;
     try {
-      buf = format === "pdf" ? await renderPdf(doc) : await renderDocx(doc);
+      buf = format === "pdf" ? (unchangedPdf ?? (await renderPdf(doc))) : await renderDocx(doc);
     } catch (e) {
       throw new Error(`${format.toUpperCase()} export failed: ${(e as Error).message}`);
     }
     const check = format === "pdf" ? await verifyPdf(buf, doc) : await verifyDocx(buf, doc);
-    const filename = exportFilename(doc, v.job.companyName, v.job.title, format);
+    const filename = exportFilename(doc, format);
     const file = path.join(dir, filename);
     fs.writeFileSync(file, buf);
     const row = await prisma.export.create({

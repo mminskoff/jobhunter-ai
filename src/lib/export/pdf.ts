@@ -32,49 +32,106 @@ export async function renderPdf(doc: ResumeDoc): Promise<Buffer> {
   const bottom = T.page.height - T.margin.bottom;
   let page = 1;
   let continuedLabel: string | null = null;
+  let freshPage = false; // a continued-section heading was just drawn; skip the gap before the next role
 
   const rule = (y: number, color: string, width: number, x0 = L) => {
     pdf.save().moveTo(x0, y).lineTo(R, y).lineWidth(width).strokeColor(color).stroke().restore();
   };
 
+  /*
+   * Mixed regular/bold text, wrapped by us rather than by pdfkit: pdfkit's `continued` line wrapper
+   * breaks lines early when fonts change mid-line. Words are only broken at spaces, so ranges like
+   * "2006–2009" and "cross-functional" stay whole. Runs keep their spaces so extracted text reads normally.
+   */
+  type Run = { text: string; bold: boolean; width: number };
+  const layout = (text: string, width: number, size: number, boldAll = false): Run[][] => {
+    const lines: Run[][] = [[]];
+    let used = 0;
+    let pendingSpace: Run | null = null;
+    for (const seg of segments(text)) {
+      const bold = seg.bold || boldAll;
+      pdf.font(bold ? T.fonts.bold : T.fonts.regular).fontSize(size);
+      for (const tok of seg.text.split(/(\s+)/)) {
+        if (!tok) continue;
+        if (/^\s+$/.test(tok)) {
+          if (lines[lines.length - 1].length) pendingSpace = { text: " ", bold, width: pdf.widthOfString(" ") };
+          continue;
+        }
+        const w = pdf.widthOfString(tok);
+        const line = lines[lines.length - 1];
+        const spaceW = pendingSpace ? pendingSpace.width : 0;
+        if (line.length && used + spaceW + w > width) {
+          lines.push([{ text: tok, bold, width: w }]);
+          used = w;
+        } else {
+          if (pendingSpace) line.push(pendingSpace);
+          line.push({ text: tok, bold, width: w });
+          used += spaceW + w;
+        }
+        pendingSpace = null;
+      }
+    }
+    // Merge neighbouring runs of the same weight into one text run per font change.
+    return lines.map((l) =>
+      l.reduce<Run[]>((acc, r) => {
+        const last = acc[acc.length - 1];
+        if (last && last.bold === r.bold) {
+          last.text += r.text;
+          last.width += r.width;
+        } else acc.push({ ...r });
+        return acc;
+      }, []),
+    );
+  };
+  const lineAdvance = (size: number, lineGap: number) => {
+    pdf.font(T.fonts.regular).fontSize(size);
+    return pdf.currentLineHeight(true) + lineGap;
+  };
   const rich = (text: string, x: number, width: number, size: number, opts: { lineGap?: number; color?: string; boldAll?: boolean } = {}) => {
-    const segs = segments(text);
+    const lineGap = opts.lineGap ?? T.lineGap.body;
+    const adv = lineAdvance(size, lineGap);
     pdf.fillColor(opts.color ?? T.colors.text);
-    segs.forEach((s, i) => {
-      pdf.font(s.bold || opts.boldAll ? T.fonts.bold : T.fonts.regular).fontSize(size);
-      const continued = i < segs.length - 1;
-      // pdfkit: layout options only on the first segment; later segments inherit the line wrapper.
-      if (i === 0) pdf.text(s.text, x, pdf.y, { width, lineGap: opts.lineGap ?? T.lineGap.body, continued });
-      else pdf.text(s.text, { continued });
-    });
+    let y = pdf.y;
+    for (const line of layout(text, width, size, opts.boldAll)) {
+      let xx = x;
+      for (const r of line) {
+        pdf.font(r.bold ? T.fonts.bold : T.fonts.regular).fontSize(size);
+        pdf.text(r.text, xx, y, { lineBreak: false });
+        xx += r.width;
+      }
+      y += adv;
+    }
+    pdf.x = x;
+    pdf.y = y;
   };
-  const measure = (text: string, width: number, size: number, lineGap = T.lineGap.body, bold = false) => {
-    pdf.font(bold ? T.fonts.bold : T.fonts.semibold).fontSize(size); // semibold ≈ mixed regular/bold width (conservative)
-    return pdf.heightOfString(text.replace(/\*\*/g, ""), { width, lineGap });
-  };
+  const measure = (text: string, width: number, size: number, lineGap = T.lineGap.body, bold = false) =>
+    layout(text, width, size, bold).length * lineAdvance(size, lineGap);
 
   const sectionHeading = (label: string) => {
     pdf.y += T.space.sectionBefore;
     const y = pdf.y;
     pdf.font(T.fonts.bold).fontSize(T.size.section).fillColor(T.colors.blue);
     const up = label.toUpperCase();
-    pdf.text(up, L, y, { characterSpacing: 1.6, lineBreak: false });
-    const tw = pdf.widthOfString(up, { characterSpacing: 1.6 });
-    rule(y + T.size.section * 0.55, T.colors.hairline, 0.75, L + tw + 12);
+    pdf.text(up, L, y, { characterSpacing: T.sectionSpacing, lineBreak: false });
+    const tw = pdf.widthOfString(up, { characterSpacing: T.sectionSpacing });
+    rule(y + T.size.section * 0.55, T.colors.hairline, 0.75, L + tw + 9.5);
     pdf.y = y + T.size.section + T.space.sectionAfter;
   };
 
   const pageTwoHeader = () => {
     page++;
     pdf.addPage();
-    const y = T.margin.top + 6;
+    const y = T.margin.top + 4;
     pdf.font(T.fonts.bold).fontSize(T.size.p2name).fillColor(T.colors.blue).text(doc.contact.name, L, y, { lineBreak: false, characterSpacing: -0.4 });
     const meta = `${doc.contact.headline.split("·")[0].trim()} · Page ${page}`;
     pdf.font(T.fonts.regular).fontSize(T.size.p2meta).fillColor(T.colors.muted);
-    pdf.text(meta, R - pdf.widthOfString(meta), y + 5, { lineBreak: false });
-    rule(y + 27, T.colors.rule, 1.1);
-    pdf.y = y + 27 + 4;
-    if (continuedLabel) sectionHeading(`${continuedLabel}, continued`);
+    pdf.text(meta, R - pdf.widthOfString(meta), y + 3, { lineBreak: false });
+    rule(y + 24, T.colors.rule, 1.1);
+    pdf.y = y + 24 + 4;
+    if (continuedLabel) {
+      sectionHeading(`${continuedLabel}, continued`);
+      freshPage = true;
+    }
   };
   const ensure = (h: number) => {
     if (pdf.y + h > bottom) pageTwoHeader();
@@ -83,7 +140,7 @@ export async function renderPdf(doc: ResumeDoc): Promise<Buffer> {
   /* ---------- Page 1 header ---------- */
   const top = T.margin.top;
   pdf.font(T.fonts.bold).fontSize(T.size.name).fillColor(T.colors.blue).text(doc.contact.name, L, top, { lineBreak: false, characterSpacing: -0.6 });
-  pdf.font(T.fonts.regular).fontSize(T.size.headline).fillColor(T.colors.muted).text(doc.contact.headline, L, top + 35, { lineBreak: false });
+  pdf.font(T.fonts.medium).fontSize(T.size.headline).fillColor(T.colors.headline).text(doc.contact.headline, L, top + 32, { lineBreak: false });
   const contactLines: [string, boolean][] = [
     [doc.contact.website, true],
     [doc.contact.email, false],
@@ -92,7 +149,7 @@ export async function renderPdf(doc: ResumeDoc): Promise<Buffer> {
   contactLines.forEach(([t, strong], i) => {
     pdf.font(strong ? T.fonts.semibold : T.fonts.regular).fontSize(T.size.contact).fillColor(strong ? T.colors.text : T.colors.muted);
     const w = pdf.widthOfString(t);
-    const y = top + 4 + i * 14.5;
+    const y = top + 5.5 + i * 14.6;
     pdf.text(t, R - w, y, { lineBreak: false, ...(strong ? { link: `https://${t.replace(/^https?:\/\//, "")}`, underline: true } : {}) });
   });
   rule(top + 59, T.colors.rule, 1.25);
@@ -100,7 +157,7 @@ export async function renderPdf(doc: ResumeDoc): Promise<Buffer> {
 
   /* ---------- Summary ---------- */
   pdf.x = L;
-  rich(doc.summary.text, L, W, 10.8, { lineGap: T.lineGap.summary });
+  rich(doc.summary.text, L, W - 12, T.size.summary, { lineGap: T.lineGap.summary });
 
   /* ---------- Experience ---------- */
   sectionHeading("Experience");
@@ -111,11 +168,12 @@ export async function renderPdf(doc: ResumeDoc): Promise<Buffer> {
     pdf.font(T.fonts.bold).fontSize(T.size.employer).fillColor(T.colors.text).text(e.name, L, y, { lineBreak: false });
     pdf.font(T.fonts.regular).fontSize(10).fillColor(T.colors.muted);
     pdf.text(e.dates, R - pdf.widthOfString(e.dates), y + 4, { lineBreak: false });
-    pdf.y = y + T.size.employer + 8;
+    pdf.y = y + T.size.employer + T.space.employerAfter;
     e.roles.forEach((r, ri) => {
       const firstBullet = r.bullets[0] ? measure(autoBold(r.bullets[0].text), W - T.bulletIndent, T.size.body) : 0;
       ensure(18 + firstBullet + (ri ? T.space.roleBefore : 0));
-      if (ri) pdf.y += T.space.roleBefore;
+      if (ri && !freshPage) pdf.y += T.space.roleBefore;
+      freshPage = false;
       const ry = pdf.y;
       pdf.font(T.fonts.bold).fontSize(T.size.role).fillColor(T.colors.text).text(r.unit, L, ry, { continued: true });
       pdf.font(T.fonts.regular).text(` · ${r.title}${r.dates ? `, ${r.dates}` : ""}`);
@@ -153,12 +211,13 @@ export async function renderPdf(doc: ResumeDoc): Promise<Buffer> {
     ensure(80);
     sectionHeading("Skills");
     for (const s of doc.skills) {
-      const h = measure(s.fact.text, W - T.skillLabelWidth, T.size.body);
+      const h = measure(s.fact.text, W - T.skillLabelWidth, T.size.body, T.lineGap.skills);
       ensure(h);
       const y = pdf.y;
       pdf.font(T.fonts.bold).fontSize(T.size.body).fillColor(T.colors.text).text(s.label, L, y, { width: T.skillLabelWidth - 8 });
-      pdf.font(T.fonts.regular).fontSize(T.size.body).text(s.fact.text.replace(/\*\*/g, ""), L + T.skillLabelWidth, y, { width: W - T.skillLabelWidth, lineGap: T.lineGap.body });
-      pdf.y = Math.max(pdf.y, y + h) + 4;
+      pdf.y = y;
+      rich(s.fact.text.replace(/\*\*/g, ""), L + T.skillLabelWidth, W - T.skillLabelWidth, T.size.body, { lineGap: T.lineGap.skills });
+      pdf.y = Math.max(pdf.y, y + h) + T.space.skillRow;
     }
   }
 

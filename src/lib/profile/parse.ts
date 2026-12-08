@@ -8,6 +8,7 @@ import type { EarlierRole, Employer, Fact, MasterProfile, Role, SkillGroup } fro
 
 interface Line {
   text: string;
+  bullet?: boolean;
   page: number;
 }
 
@@ -40,7 +41,12 @@ export function parseResumeText(pages: string[], sourceFile: string): MasterProf
       .split("\n")
       .map((t) => t.replace(/\s+/g, " ").trim())
       .filter(Boolean)
-      .forEach((text) => lines.push({ text, page: i + 1 })),
+      .forEach((raw) => {
+        // Bullet glyphs extracted as text ("• Led Ink…") mark a new bullet; keep the words only.
+        const bullet = /^[•●▪◦‣]\s*/.test(raw);
+        const text = raw.replace(/^[•●▪◦‣]\s*/, "");
+        if (text) lines.push({ text, page: i + 1, bullet });
+      }),
   );
   const warnings: string[] = [];
   const ref = (page: number, where: string) => `${sourceFile} · p${page} · ${where}`;
@@ -170,7 +176,7 @@ export function parseResumeText(pages: string[], sourceFile: string): MasterProf
         warnings.push(`Unassigned experience line skipped: "${text.slice(0, 60)}"`);
         continue;
       }
-      if (buf && !endsSentence(buf.text)) buf.text += " " + text;
+      if (buf && !endsSentence(buf.text) && !lines[i].bullet) buf.text += " " + text;
       else {
         flushBullet();
         buf = { text, page };
