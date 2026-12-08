@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { handle, ok } from "@/lib/api";
 import { manualToNormalized } from "@/lib/scout/manual";
 import { upsertJob } from "@/lib/jobs/store";
+import { updateCompanyFunding } from "@/lib/companies/funding";
 import { ensureApplication } from "@/lib/apps/tracker";
 import type { NormalizedJob } from "@/lib/types";
 
@@ -19,5 +20,6 @@ export const POST = handle(async (req: Request) => {
   const company = await prisma.company.findFirst({ where: { name: job.companyName } });
   const r = await upsertJob(job, company?.id, { manual: true });
   await ensureApplication(r.id);
+  await updateCompanyFunding(job.companyName);
   return ok({ ...r, message: r.created ? "Job saved." : "This job already existed — it was updated instead of duplicated." }, r.created ? 201 : 200);
 });

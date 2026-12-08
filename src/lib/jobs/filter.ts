@@ -17,6 +17,8 @@ export interface JobFilters {
   includeClosed?: boolean;
   targetOnly?: boolean;
   anyLocation?: boolean; // include jobs scored as outside your locations (hidden by default)
+  funding?: "recent" | "any"; // company postings mention a recent round / any venture funding
+  known?: boolean; // you have a LinkedIn connection at the company
   sort?: SortKey;
   dir?: "asc" | "desc"; // omitted = the column's natural direction (see SORT_DEFAULT_DIR)
 }
@@ -59,13 +61,24 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     includeClosed: one("includeClosed") === "1",
     targetOnly: one("targetOnly") !== "0",
     anyLocation: one("anyLocation") === "1",
+    funding: one("funding") === "recent" || one("funding") === "any" ? (one("funding") as "recent" | "any") : undefined,
+    known: one("known") === "1",
     sort: SORT_KEYS.includes(one("sort") as SortKey) ? (one("sort") as SortKey) : "score",
     dir: one("dir") === "asc" || one("dir") === "desc" ? (one("dir") as "asc" | "desc") : undefined,
   };
 }
 
-export function buildJobWhere(f: JobFilters): Prisma.JobWhereInput {
+/** Company lists the funding and connection filters need (looked up by the page, so this stays pure). */
+export interface CompanyLists {
+  recentlyFunded?: string[];
+  funded?: string[];
+  known?: string[];
+}
+
+export function buildJobWhere(f: JobFilters, lists: CompanyLists = {}): Prisma.JobWhereInput {
   const and: Prisma.JobWhereInput[] = [];
+  if (f.funding) and.push({ companyName: { in: (f.funding === "recent" ? lists.recentlyFunded : lists.funded) ?? [] } });
+  if (f.known) and.push({ companyName: { in: lists.known ?? [] } });
   if (!f.includeClosed) and.push({ listingStatus: { not: "closed" } });
   if (f.targetOnly) and.push({ OR: [{ roleFamily: { not: null } }, { isManual: true }] });
   // The flag is written by scoring (MatchResult.outsideLocations); unscored jobs stay visible.

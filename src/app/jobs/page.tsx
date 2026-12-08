@@ -12,6 +12,9 @@ import { SENIORITY_LEVELS, familyLabel } from "@/lib/roles";
 import { APPLICATION_STATUSES } from "@/lib/types";
 import { AppStatusBadge, CompanyAvatar, Empty, PageHeader, ScoreBadge, fmtDate, money } from "@/components/common";
 import { ChevronDown, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
+import { fundingByCompany } from "@/lib/companies/funding";
+import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
+import { ContactsBadge, FundingBadge } from "@/components/signals";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +27,24 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
   const f = parseFilters(sp);
   const settings = await getSettings();
   const dir = f.dir ?? SORT_DEFAULT_DIR[f.sort ?? "score"];
-  const count = await prisma.job.count({ where: buildJobWhere(f) });
+  const [funding, knownCompanies] = await Promise.all([fundingByCompany(), companiesWithContacts()]);
+  const lists = {
+    recentlyFunded: [...funding.values()].filter((x) => x.status === "recent").map((x) => x.companyName),
+    funded: [...funding.keys()],
+    known: knownCompanies,
+  };
+  const where = buildJobWhere(f, lists);
+  const count = await prisma.job.count({ where });
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const pageNo = Math.min(Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1), pages);
   const skip = (pageNo - 1) * PAGE_SIZE;
   // Status order is applied in memory, so that sort fetches every match and then takes the page.
   const found = await prisma.job.findMany({
-    where: buildJobWhere(f), orderBy: buildJobOrder(f), include: { application: { select: { status: true } } },
+    where, orderBy: buildJobOrder(f), include: { application: { select: { status: true } } },
     ...(f.sort === "status" ? {} : { skip, take: PAGE_SIZE }),
   });
   const jobs = f.sort === "status" ? sortByStatus(found, APPLICATION_STATUSES, dir).slice(skip, skip + PAGE_SIZE) : found;
+  const contacts = await contactsByCompany(jobs.map((j) => j.companyName));
   const pageHref = (n: number) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "page") p.set(k, Array.isArray(v) ? v.join(",") : v);
@@ -88,6 +99,9 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     ["Senior IC+", { seniority: "senior,staff,principal,lead" }],
     ["Salary listed", { hideUnknownSalary: "1" }],
     ["Applied", { status: "Applied" }],
+    ["Recently funded", { funding: "recent" }],
+    ["Funded startups", { funding: "any" }],
+    ["Know someone", { known: "1" }],
   ];
   const advancedSet = Boolean(f.company || f.seniority || f.location || f.minSalary || f.since || f.status || f.ats || f.hideUnknownSalary || !f.targetOnly || f.anyLocation || f.includeClosed);
   const field = "mb-1.5 text-xs font-medium text-muted-foreground";
@@ -187,7 +201,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
                     <div className="mt-0.5 text-xs text-muted-foreground">{familyLabel(j.roleFamily, settings.roles)} · {j.seniority}{j.listingStatus === "closed" && " · closed"}</div>
                   </TableCell>
                   <TableCell className="py-3 align-top whitespace-normal">
-                    <div className="flex items-center gap-2.5"><CompanyAvatar name={j.companyName} /><div><div className="text-sm">{j.companyName}</div><div className="text-xs text-muted-foreground">{j.atsProvider}</div></div></div>
+                    <div className="flex items-center gap-2.5"><CompanyAvatar name={j.companyName} /><div><div className="text-sm">{j.companyName}</div><div className="text-xs text-muted-foreground">{j.atsProvider}</div>{(funding.has(j.companyName) || contacts.has(j.companyName)) && <div className="mt-1 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} names={contacts.get(j.companyName)!.map((c) => `${c.firstName} ${c.lastName}`.trim())} />}</div>}</div></div>
                   </TableCell>
                   <TableCell className="max-w-56 py-3 align-top text-xs whitespace-normal">{j.location ?? "Unknown"}<div className="text-muted-foreground capitalize">{j.remoteType}</div></TableCell>
                   <TableCell className="py-3 align-top text-xs whitespace-nowrap tabular-nums">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>

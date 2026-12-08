@@ -12,7 +12,10 @@ import { bulkState } from "@/lib/scout/bulk";
 import { localDate } from "@/lib/text";
 import { ActionButton } from "@/components/client";
 import { AppStatusBadge } from "@/components/common";
-import { BellRing, CalendarClock } from "lucide-react";
+import { BellRing, CalendarClock, Users } from "lucide-react";
+import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
+import { fundingByCompany } from "@/lib/companies/funding";
+import { ContactsBadge, FundingBadge } from "@/components/signals";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +58,16 @@ export default async function Overview() {
     prisma.job.count({ where: { AND: [buildJobWhere(parseFilters({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
     bulkState(),
   ]);
+  // Referral leads: strong matches you haven't applied to, at companies where you know someone.
+  const [knownCompanies, funding, connCount] = await Promise.all([companiesWithContacts(), fundingByCompany(), prisma.connection.count()]);
+  const leads = knownCompanies.length
+    ? await prisma.job.findMany({
+        where: { AND: [NEXT_BEST, buildJobWhere(parseFilters({ minScore: "75" })), { companyName: { in: knownCompanies } }] },
+        orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }],
+        take: 6,
+      })
+    : [];
+  const contacts = await contactsByCompany([...top, ...leads].map((j) => j.companyName));
   const jobOf = new Map(active.map((a) => [a.jobId, a]));
   const interviewing = active.filter((a) => a.status !== "Applied");
   const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
@@ -112,6 +125,7 @@ export default async function Overview() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{j.title}</div>
                       <div className="truncate text-xs text-muted-foreground">{j.companyName} · {j.location ?? "Location unknown"} · {j.remoteType}</div>
+                      {(funding.has(j.companyName) || contacts.has(j.companyName)) && <div className="mt-1 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} />}</div>}
                     </div>
                     <div className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:block">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</div>
                     <ScoreBadge score={j.matchScore} />
@@ -123,6 +137,25 @@ export default async function Overview() {
         </Card>
 
         <div className="space-y-4">
+          <Card className="gap-0 py-0" aria-label="Referral leads" data-testid="referral-leads">
+            <div className="flex items-center gap-2 border-b px-5 py-3"><Users className="size-4 text-primary" /><h2>Referral leads</h2></div>
+            {connCount === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">Import your LinkedIn connections to see strong matches where you know someone. <Link className="text-primary underline" href="/settings#connections">Set it up</Link>.</p>
+            ) : leads.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">None of your connections work at companies with an open job scoring 75+ that you haven&apos;t applied to.</p>
+            ) : (
+              <ul className="divide-y">
+                {leads.map((j) => (
+                  <li key={j.id}>
+                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
+                      <span className="min-w-0"><span className="block truncate text-sm font-medium">{j.title}</span><span className="text-xs text-muted-foreground">{j.companyName} · you know {contacts.get(j.companyName)?.length ?? 0}</span></span>
+                      <ScoreBadge score={j.matchScore} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
           <Card className="gap-0 py-0" aria-label="Follow-ups" data-testid="followups">
             <div className="flex items-center gap-2 border-b px-5 py-3"><BellRing className="size-4 text-primary" /><h2>Follow-ups due</h2></div>
             {due.length === 0 ? (
