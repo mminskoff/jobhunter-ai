@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* JobHunter theme: Claude-like warm ivory and serif headings, Cursor-like flat surfaces, purple for primary actions. */
+  /* JobHunter theme: Claude-like warm ivory, Inter throughout, Cursor-like flat surfaces, purple for primary actions. */
   --radius: 0.625rem;
   --background: #faf9f5;
   --foreground: #1f1e1d;
@@ -48,8 +48,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Serif display headings (the Mac's New York face, Georgia elsewhere). */
-h1 { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif; @apply text-[30px] leading-tight font-medium tracking-[-0.01em]; }
+/* Display headings in Inter, slightly tightened. */
+h1 { @apply text-[28px] leading-tight font-semibold tracking-[-0.022em]; }
 h2 { @apply text-base font-semibold tracking-tight; }
 h3 { @apply tracking-tight; }
 
