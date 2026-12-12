@@ -2,6 +2,7 @@
 import { prisma } from "../db";
 import { fetchBoard } from "./connectors";
 import { dedupeBatch, upsertJob } from "../jobs/store";
+import { updateCompanyFunding } from "../companies/funding";
 
 export interface RefreshSummary {
   company: string;
@@ -51,6 +52,8 @@ export async function refreshCompany(companyId: string): Promise<RefreshSummary>
     where: { companyId: c.id, atsProvider: c.atsProvider, isManual: false, id: { notIn: [...seen] }, listingStatus: "open" },
     data: { listingStatus: "closed" },
   });
+  // Funding flags come from these postings, so they follow every refresh.
+  for (const name of new Set([c.name, ...jobs.map((j) => j.companyName)])) await updateCompanyFunding(name);
   const status = jobs.length ? "verified" : "verified_no_matches";
   const message = jobs.length
     ? `Feed verified: ${out.total} postings, ${jobs.length} design-related stored (${created} new).`

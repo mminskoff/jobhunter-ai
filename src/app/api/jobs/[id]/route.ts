@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { handle, ok } from "@/lib/api";
 import { extractSections, parseSalary } from "@/lib/text";
 import { rescoreJob } from "@/lib/jobs/store";
+import { updateCompanyFunding } from "@/lib/companies/funding";
 
 /** Edit a job's description / basics (e.g. paste a missing description). */
 export const PATCH = handle(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -25,7 +26,8 @@ export const PATCH = handle(async (req: Request, { params }: { params: Promise<{
   if (b.remoteType) data.remoteType = b.remoteType;
   if (b.salaryMin !== undefined) data.salaryMin = b.salaryMin;
   if (b.salaryMax !== undefined) data.salaryMax = b.salaryMax;
-  await prisma.job.update({ where: { id }, data });
+  const updated = await prisma.job.update({ where: { id }, data });
   await rescoreJob(id);
+  if (b.description !== undefined) await updateCompanyFunding(updated.companyName);
   return ok({ ok: true });
 });

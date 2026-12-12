@@ -90,13 +90,13 @@ test("full workflow on a pasted job", async ({ page }) => {
   await expect(page.getByTestId("steps").locator('[aria-current="step"]')).toHaveText(/Export/);
   await page.getByTestId("export").click();
   const exports = page.getByTestId("exports");
-  await expect(exports).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
-  await expect(exports).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.docx");
+  await expect(exports).toContainText("Michael_Minskoff_Resume.pdf");
+  await expect(exports).toContainText("Michael_Minskoff_Resume.docx");
   await expect(exports.getByText("validated", { exact: true })).toHaveCount(2);
 
   // 6. The PDF downloads with the expected name.
   const [download] = await Promise.all([page.waitForEvent("download"), exports.getByRole("link", { name: /\.pdf$/ }).click()]);
-  expect(download.suggestedFilename()).toBe("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
+  expect(download.suggestedFilename()).toBe("Michael_Minskoff_Resume.pdf");
 
   // 7. Mark Applied; it persists across a reload and shows on Applications.
   await page.goto(jobUrl);
@@ -105,7 +105,7 @@ test("full workflow on a pasted job", async ({ page }) => {
   // The guided flow is on its last step: open the application, fill it, submit yourself, then record it.
   const flow = page.getByTestId("apply-flow");
   await expect(flow.locator('[aria-current="step"]')).toHaveText(/Apply/);
-  await expect(flow).toContainText("Michael_Minskoff_E2E_Test_Co_Senior_Product_Designer_Resume.pdf");
+  await expect(flow).toContainText("Michael_Minskoff_Resume.pdf");
   await page.getByTestId("mark-applied").click();
   await expect(flow).toContainText(/Applied on/);
   await expect(page.getByTestId("status-select")).toHaveValue("Applied");

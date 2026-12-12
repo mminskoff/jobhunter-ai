@@ -17,6 +17,9 @@ import { getInterviewPrep } from "@/lib/prep/interview";
 import { CoverLetterCard } from "./cover-letter";
 import { getCoverLetter } from "@/lib/coverletter";
 import { localDate } from "@/lib/text";
+import { ReferralCard } from "./referrals";
+import { contactsByCompany, referralMessage, referralPitch } from "@/lib/companies/connections";
+import { FundingBadge } from "@/components/signals";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +38,10 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const approved = job.resumes.find((r) => r.status === "approved");
   const pdf = await approvedResumePdf(job.id);
   const formUrl = applicationUrl(job);
-  const [prep, letter] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id)]);
+  const [prep, letter, contactMap, connCount, funding] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), prisma.connection.count(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } })]);
+  const contacts = contactMap.get(job.companyName) ?? [];
+  const pitch = referralPitch(job.roleFamily);
+  const drafts = Object.fromEntries(contacts.map((c) => [c.id, referralMessage(c, { title: job.title, companyName: job.companyName, url: job.sourceUrl ?? job.applyUrl }, pitch)]));
   return (
     <div className="max-w-7xl space-y-5">
       <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← Jobs</Link>
@@ -49,6 +55,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
               <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5" />{job.location ?? "Location unknown"} · <span className="capitalize">{job.remoteType}</span></span>
               <span className="inline-flex items-center gap-1.5"><DollarSign className="size-3.5" />{money(job.salaryMin, job.salaryMax, job.payPeriod, job.currency)}</span>
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" />Found {fmtDate(job.discoveredAt)}</span>
+              {funding && <FundingBadge f={funding} />}
             </div>
             <div className="text-xs text-muted-foreground/80">
               {familyLabel(job.roleFamily, settings.roles)} · level {job.seniority} · source {job.atsProvider}{job.providerJobId ? ` #${job.providerJobId}` : ""}
@@ -114,6 +121,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           </section>
         </div>
         <div className="space-y-4">
+          <ReferralCard company={job.companyName} contacts={contacts} drafts={drafts} imported={connCount > 0} />
           <ApplicationPanel
             jobId={job.id}
             status={job.application?.status ?? "Discovered"}

@@ -10,6 +10,11 @@ import { conceptHits, conceptLabel, DOMAINS, PROFILE_DOMAIN_EVIDENCE, SKILL_CONC
 /** Themes where the resume is unusually strong — postings that emphasize them rank higher. */
 export const SIGNATURE_THEMES = ["design-systems", "agentic", "ai", "accessibility", "enterprise", "workflows", "ai-prototyping", "ai-eval", "design-ops", "ecommerce"];
 
+/** Your two core strengths; postings that dwell on them score highest. */
+const CORE_THEMES = ["design-systems", "agentic", "ai"];
+/** A title that itself names your focus. */
+const TITLE_FOCUS = /design system|\bAI\b|agent|\bML\b|machine learning|platform|component|developer (tools|experience)/i;
+
 export interface ScoreInput {
   title: string;
   description: string;
@@ -113,8 +118,10 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
     roleScore = 45;
     roleDetail = `Engineering-heavy title (${familyLabel(fam, settings.roles)}) — likely needs production front-end engineering beyond your verified experience.`;
   } else if (fam) {
-    roleScore = fam === "design-leadership" ? 75 : fam === "design-engineering" ? 80 : 100;
-    roleDetail = `Title matches target family: ${familyLabel(fam, settings.roles)}.`;
+    // Full marks only when the title itself names your focus; a generic design title is a good fit, not a perfect one.
+    const focusTitle = TITLE_FOCUS.test(j.title);
+    roleScore = fam === "design-leadership" ? 75 : fam === "design-engineering" ? 80 : focusTitle ? 100 : 85;
+    roleDetail = `Title matches target family: ${familyLabel(fam, settings.roles)}${focusTitle ? ", and names your focus (design systems / AI / platform)" : ""}.`;
   } else if (isDesignRelated(j.title)) {
     roleScore = 45;
     roleDetail = "Design-related title outside your target families.";
@@ -143,10 +150,14 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
   // Coverage alone saturates (most design JDs ask for things you have), so 40% rewards
   // postings that emphasize your signature strengths.
   const signature = SIGNATURE_THEMES.filter((t) => jdHits.has(t) && ev.skills.has(t));
-  // Full marks need 5 of your signature themes, so the strongest fits stand out instead of tying at 100.
-  const sigScore = Math.min(100, Math.round((100 * signature.length) / 5));
+  // Breadth: how many of your signature themes appear (full marks at 7).
+  const breadth = Math.min(100, (100 * signature.length) / 7);
+  // Emphasis: how much the posting dwells on your two core strengths, design systems and AI agents/AI.
+  const coreMentions = CORE_THEMES.reduce((a, t) => a + (ev.skills.has(t) ? Math.min(5, jdHits.get(t) ?? 0) : 0), 0);
+  const emphasis = Math.min(100, (100 * coreMentions) / 10);
+  const sigScore = Math.round(0.5 * breadth + 0.5 * emphasis);
   const coverage = total >= 4 ? (100 * covered) / total : 60;
-  let skillsScore = Math.round(0.6 * coverage + 0.4 * sigScore);
+  let skillsScore = Math.round(0.4 * coverage + 0.6 * sigScore);
   if (signature.length) matching.unshift(`Signature strengths: ${signature.map(conceptLabel).join(", ")}`);
   if (maxYrs && maxYrs > 15) {
     skillsScore = Math.max(0, skillsScore - 10);
@@ -178,7 +189,8 @@ export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings:
     const have = jdDomains.filter((d) => ev.domains.has(d));
     const pri = settings.priorityDomains.map((p) => p.toLowerCase());
     const priHits = jdDomains.filter((d) => pri.some((p) => conceptLabel(d).toLowerCase().includes(p.split(" ")[0]) || p.includes(d)));
-    domScore = Math.min(100, Math.round(55 + (45 * have.length) / jdDomains.length + priHits.length * 5));
+    // Having worked in the domain is a baseline; full marks need priority domains (enterprise, AI agents, design systems…).
+    domScore = Math.min(100, Math.round(50 + (30 * have.length) / jdDomains.length + Math.min(2, priHits.length) * 10));
     domDetail = `Domains: ${jdDomains.map(conceptLabel).join(", ")}. Experience in: ${have.map(conceptLabel).join(", ") || "none of these"}.${priHits.length ? ` Priority domains: ${priHits.map(conceptLabel).join(", ")}.` : ""}`;
   }
 

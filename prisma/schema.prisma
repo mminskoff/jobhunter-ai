@@ -174,3 +174,31 @@ model CoverLetter {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
+
+/// Funding found in a company's own job postings: the exact sentence is kept as proof, never inferred.
+model CompanyFunding {
+  companyName String   @id // as written on its jobs
+  status      String // recent | backed
+  stage       String? // e.g. "Series D"
+  amount      String? // e.g. "$115M", as written
+  year        Int?
+  quote       String // the sentence from the posting
+  jobId       String // the posting it came from
+  updatedAt   DateTime @updatedAt
+}
+
+/// Your LinkedIn connections, imported from LinkedIn's own data export (never scraped).
+model Connection {
+  id          String   @id @default(cuid())
+  firstName   String
+  lastName    String
+  url         String?
+  email       String?
+  company     String
+  companyKey  String // normalized company name, for matching jobs
+  position    String?
+  connectedOn String?
+  importedAt  DateTime @default(now())
+
+  @@index([companyKey])
+}

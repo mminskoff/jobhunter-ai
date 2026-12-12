@@ -55,7 +55,7 @@ export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null 
           <Briefcase className="size-4" />
         </span>
         <span className="leading-tight">
-          <span className="block font-serif text-[17px] font-medium tracking-tight text-foreground" style={{ fontFamily: "ui-serif, \"New York\", Georgia, serif" }}>JobHunter</span>
+          <span className="block text-[16px] font-semibold tracking-[-0.02em] text-foreground">JobHunter</span>
           <span className="block text-[11px] text-muted-foreground">Local · private</span>
         </span>
       </Link>

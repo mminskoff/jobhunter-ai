@@ -31,8 +31,8 @@ describe("export validation", () => {
     expect((await verifyPdf(Buffer.from("not a pdf"), doc)).ok).toBe(false);
     expect((await verifyDocx(Buffer.from("nope"), doc)).ok).toBe(false);
   });
-  it("uses the required filename format", () => {
-    expect(exportFilename(doc, "Figma", "Senior Product Designer, Design Systems", "pdf")).toBe("Michael_Minskoff_Figma_Senior_Product_Designer_Resume.pdf");
-    expect(exportFilename(doc, "The New York Times", "Staff UX Designer (Remote)", "docx")).toBe("Michael_Minskoff_The_New_York_Times_Staff_UX_Designer_Resume.docx");
+  it("names files plainly, with no version, company or role", () => {
+    expect(exportFilename(doc, "pdf")).toBe("Michael_Minskoff_Resume.pdf");
+    expect(exportFilename(doc, "docx")).toBe("Michael_Minskoff_Resume.docx");
   });
 });

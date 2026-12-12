@@ -68,6 +68,14 @@ describe("match scoring", () => {
     expect(high.rank).toBeGreaterThan(ok.rank);
   });
 
+  it("ranks a job centered on your focus above a generic one", () => {
+    const generic = scoreJob({ ...base, title: "Senior Product Designer" }, profile, DEFAULT_SETTINGS);
+    const focused = scoreJob({ ...base, title: "Senior Product Designer, Design Systems" }, profile, DEFAULT_SETTINGS);
+    const role = (m: typeof generic) => m.components.find((c) => c.key === "role")!.score!;
+    expect(role(focused)).toBe(100);
+    expect(role(generic)).toBeLessThan(100);
+    expect(focused.rank).toBeGreaterThan(generic.rank);
+  });
   it("rank stays inside the displayed score's band", () => {
     const m = scoreJob(base, profile, DEFAULT_SETTINGS);
     expect(Math.abs(m.rank - m.score)).toBeLessThanOrEqual(0.5);
