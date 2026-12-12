@@ -83,8 +83,10 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
             ["github", "GitHub URL", "https://github.com/…"],
             ["location", "Your location", "City, ST"],
             ["currentCompany", "Current or most recent company", ""],
+            ["address", "Street address (Workday asks)", ""],
+            ["postalCode", "ZIP code", ""],
           ] as const).map(([k, label, ph]) => (
-            <div key={k}><Label htmlFor={`ap-${k}`} className="mb-1 text-xs text-muted-foreground">{label}</Label><Input id={`ap-${k}`} placeholder={ph} value={s.applicant[k]} onChange={(e) => setS({ ...s, applicant: { ...s.applicant, [k]: e.target.value } })} /></div>
+            <div key={k}><Label htmlFor={`ap-${k}`} className="mb-1 text-xs text-muted-foreground">{label}</Label><Input id={`ap-${k}`} placeholder={ph} value={s.applicant[k] ?? ""} onChange={(e) => setS({ ...s, applicant: { ...s.applicant, [k]: e.target.value } })} /></div>
           ))}
         </div>
         <div className="border-t pt-3">

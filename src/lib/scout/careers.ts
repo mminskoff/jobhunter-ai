@@ -91,6 +91,8 @@ export async function fetchWorkday(board: string, companyName: string): Promise<
     const jobs: NormalizedJob[] = [];
     for (const h of hits.filter((x) => isDesignRelated(x.title ?? ""))) {
       const r = await politeFetch(`${b.api}${h.externalPath}`, 600);
+      // A rate limit part-way through must not look like a complete feed: missing jobs would be marked closed.
+      if (r.status === 429) return { kind: "rate_limited", message: "Workday rate-limited the request (HTTP 429). Try again later." };
       if (!r.ok) continue;
       const d = await r.json();
       if (d?.jobPostingInfo) jobs.push(normalizeWorkdayJob(d.jobPostingInfo, companyName, board));

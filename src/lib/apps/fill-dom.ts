@@ -1,9 +1,11 @@
 /*
  * Application form filler that runs inside the application page itself (the JobHunter Chrome
  * extension injects it when you click its toolbar button). Fills ONLY the applicant's own contact
- * fields, the voluntary self-identification answers they saved in Settings, and the approved resume,
- * then stops. It never clicks a button, never submits, and leaves every other question (work
- * authorization, sponsorship, salary, consent, custom questions) for the person.
+ * fields, the voluntary self-identification answers they saved in Settings, the resume, and (on Workday)
+ * dropdowns with a saved answer and Work Experience entries copied from the resume, then stops. The only
+ * buttons it presses are Workday dropdowns and Work Experience's own "Add". It never submits or presses
+ * Save and Continue, and leaves every other question (work authorization, sponsorship, salary, consent,
+ * custom questions, dates of past jobs) for the person.
  *
  * Plain DOM code with no imports: it is bundled into extension/fill.js by scripts/build-extension.ts.
  */
@@ -18,8 +20,14 @@ export interface Applicant {
   github?: string;
   location?: string;
   currentCompany?: string;
+  address?: string;
+  postalCode?: string;
+  /** Your jobs from your resume, newest first, for Workday's Work Experience entries. */
+  experience?: WorkEntry[];
   selfId?: Partial<Record<SelfIdKind, string>>;
 }
+
+export interface WorkEntry { title: string; company: string; description: string }
 
 /** Voluntary self-identification (EEO) questions Fill can answer from your saved Settings. */
 export type SelfIdKind = "gender" | "race" | "hispanic" | "veteran" | "disability";
@@ -28,7 +36,8 @@ export type SelfIdKind = "gender" | "race" | "hispanic" | "veteran" | "disabilit
 export interface FillData {
   applicant: Applicant;
   job: { id: string; title: string; company: string; status: string } | null;
-  resume: { filename: string; base64: string } | null;
+  /** kind "master" = your own resume file unchanged (no approved tailored version for this job). */
+  resume: { filename: string; base64: string; kind?: "tailored" | "master" } | null;
   appUrl: string;
 }
 
@@ -36,9 +45,11 @@ export interface FillReport {
   url: string;
   filled: { field: string; label: string }[];
   resumeAttached: string | null;
+  resumeKind?: "tailored" | "master";
   needsYou: string[]; // required fields still empty after filling
   skipped: string[]; // fields deliberately left alone
   warnings: string[];
+  tips?: string[]; // site-specific how-to lines shown in the panel (e.g. Workday)
 }
 
 export interface FieldInfo {
@@ -52,7 +63,7 @@ export interface FieldInfo {
   option?: string; // a radio/checkbox's own label, e.g. "Male" in a "Gender" group
 }
 
-type Key = keyof Applicant | "fullName";
+type Key = Exclude<keyof Applicant, "selfId" | "experience"> | "fullName" | "city" | "state";
 
 // Order matters: the first matching rule wins. `not` guards against near-misses
 // ("company name" is not your name; "first name of reference" is not yours).
@@ -67,6 +78,10 @@ const RULES: { key: Key; match: RegExp; not?: RegExp }[] = [
   { key: "linkedin", match: /linked ?in/ },
   { key: "github", match: /git ?hub/ },
   { key: "website", match: /portfolio|personal (web)?site|website|\bblog\b|other (url|link|website)|urls\[(portfolio|other)\]/, not: /(company|linked ?in|git ?hub|twitter|\bx\.com|password)/ },
+  { key: "address", match: /address ?line ?1|addressline1|street address|^(\* ?)?(mailing |home )?address\b/, not: /(e-?mail|web|\bip\b|line ?2|company|employer|school)/ },
+  { key: "postalCode", match: /postal|\bzip\b|zip ?code/ },
+  { key: "city", match: /^(\* ?)?city\b(?!,? ?\/? ?state)|address--city|addresssection_city/, not: /(relocat|willing|office|preferred|which of our)/ },
+  { key: "state", match: /^(\* ?)?(state|province)\b(?! of)/, not: /(statement|united states)/ },
   { key: "location", match: /^(\* ?)?(current )?(location|city)\b|where are you (located|based)|current location|city,? state/, not: /(relocat|willing|office|preferred|which of our)/ },
   { key: "currentCompany", match: /current (company|employer)|(current or )?most recent (company|employer)|^(\* ?)?company\b|\borg\b|organi[sz]ation/, not: /(previous|past|reference|why|desired|school)/ },
 ];
@@ -102,11 +117,17 @@ export function pickOption(kind: SelfIdKind, answer: string, options: string[]):
   const re = ANSWERS[kind][answer];
   if (!re) return -1;
   const norm = options.map((o) => o.replace(/\s+/g, " ").trim().toLowerCase());
+  if (kind === "veteran" && answer === "not") {
+    const exact = norm.findIndex((o) => /not a protected veteran/.test(o) && !DECLINE.test(o));
+    if (exact >= 0) return exact;
+  }
   return norm.findIndex((o) => (answer === "decline" ? re.test(o) : re.test(o) && !DECLINE.test(o)));
 }
 
 export function valueFor(a: Applicant, key: Key): string | undefined {
   if (key === "fullName") return `${a.firstName} ${a.lastName}`.trim();
+  if (key === "city") return a.location?.split(",")[0]?.trim() || undefined;
+  if (key === "state") return a.location?.split(",")[1]?.trim() || undefined;
   const v = a[key];
   return v && String(v).trim() ? String(v).trim() : undefined;
 }
@@ -116,7 +137,7 @@ export function classifyField(f: Pick<FieldInfo, "type" | "descriptor" | "tag">)
   const d = f.descriptor;
   if (f.type === "file") {
     if (/cover/.test(d)) return "coverLetter";
-    if (/resume|résumé|\bcv\b|curriculum/.test(d) || !d) return "resume";
+    if (/resume|résumé|\bcv\b|curriculum|file-upload-input-ref/.test(d) || !d) return "resume";
     return null;
   }
   if (f.tag === "select" || ["checkbox", "radio"].includes(f.type)) {
@@ -185,7 +206,7 @@ export function scanFields(doc: Document): { el: HTMLElement; info: FieldInfo }[
     }
     const own = labelFor(el, doc);
     const label = groupLabel || own;
-    const descriptor = [groupLabel, own, el.getAttribute("name"), el.id, el.getAttribute("placeholder"), el.getAttribute("autocomplete")]
+    const descriptor = [groupLabel, own, el.getAttribute("name"), el.id, el.getAttribute("placeholder"), el.getAttribute("autocomplete"), el.getAttribute("data-automation-id")]
       .map((x) => clean(x).toLowerCase()).filter(Boolean).join(" | ");
     const r = el.getBoundingClientRect();
     const style = doc.defaultView?.getComputedStyle(el);
@@ -217,6 +238,30 @@ export function formScore(doc: Document): number {
 }
 
 /** Set a value the way typing would, so React/Vue-controlled inputs notice the change. */
+const JOB_TITLE = /\bjob ?title\b|jobtitle/;
+const COMPANY = /compan/;
+
+/** Work-experience entries on the page (Workday's My Experience): each block's job title, company and description boxes. */
+export function experienceBlocks(doc: Document) {
+  const fields = scanFields(doc);
+  const out: { block: HTMLElement; title: HTMLInputElement; company?: HTMLInputElement; description?: HTMLTextAreaElement }[] = [];
+  for (const t of fields.filter((f) => f.info.tag === "input" && JOB_TITLE.test(f.info.descriptor))) {
+    let block: HTMLElement | null = null;
+    for (let p = t.el.parentElement, i = 0; p && i < 8; p = p.parentElement, i++) {
+      if (fields.some((f) => f.el !== t.el && p!.contains(f.el) && COMPANY.test(f.info.descriptor))) { block = p; break; }
+    }
+    if (!block) continue;
+    const inBlock = fields.filter((f) => block!.contains(f.el));
+    out.push({
+      block,
+      title: t.el as HTMLInputElement,
+      company: inBlock.find((f) => f.info.tag === "input" && COMPANY.test(f.info.descriptor))?.el as HTMLInputElement | undefined,
+      description: inBlock.find((f) => f.info.tag === "textarea")?.el as HTMLTextAreaElement | undefined,
+    });
+  }
+  return out;
+}
+
 function setValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
@@ -259,8 +304,11 @@ export function fillApplication(doc: Document, data: Pick<FillData, "applicant" 
   const used = new Set<Key>();
   const done = new Set<HTMLElement>();
   let resumeDone = false;
+  // A past job's "Company" or "Location" box is not yours to fill with your current details.
+  const blocks = experienceBlocks(doc).map((b) => b.block);
 
   for (const { el, info } of fields) {
+    if (blocks.some((b) => b.contains(el))) continue;
     const kind = classifyField(info);
     if (kind === "sensitive") { if (!report.skipped.includes(info.label)) report.skipped.push(info.label); continue; }
     if (isSelfId(kind)) {
@@ -298,9 +346,11 @@ export function fillApplication(doc: Document, data: Pick<FillData, "applicant" 
       if (resumeDone || info.filled) continue;
       resumeDone = true;
       if (!data.resume) { report.warnings.push("No approved resume for this job yet, so nothing was attached. Approve and export it in JobHunter, then press Fill again."); continue; }
+      if ((doc.body?.textContent ?? "").includes(data.resume.filename)) continue; // already uploaded on this page
       try {
         attachFile(el as HTMLInputElement, base64ToFile(data.resume.base64, data.resume.filename));
         report.resumeAttached = data.resume.filename;
+        report.resumeKind = data.resume.kind;
         done.add(el);
       } catch {
         report.warnings.push(`This site didn't accept an attached file. Upload ${data.resume.filename} yourself (it's in your Downloads after “Download PDF”).`);
@@ -328,6 +378,201 @@ export function fillApplication(doc: Document, data: Pick<FillData, "applicant" 
     .filter((l) => l && !seen.has(l) && (seen.add(l), true));
   return report;
 }
+
+/* ---------------- Workday ----------------
+ * Workday spreads an application over several steps and draws its dropdowns as buttons that open a
+ * listbox. On each step Fill types the same contact fields as anywhere else, then picks the dropdowns it
+ * has a saved answer for (state, phone type, self-identification). It never presses Save and Continue. */
+
+const US_STATES: Record<string, string> = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware",
+  DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa",
+  KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota",
+  MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
+  NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon",
+  PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah",
+  VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+};
+
+/** "Montclair, NJ" → { abbr: "NJ", name: "New Jersey" }. Pure; unit-tested. */
+export function usState(location: string | undefined): { abbr: string; name: string } | null {
+  const part = location?.split(",")[1]?.trim();
+  if (!part) return null;
+  const up = part.toUpperCase();
+  if (US_STATES[up]) return { abbr: up, name: US_STATES[up] };
+  const hit = Object.entries(US_STATES).find(([, n]) => n.toLowerCase() === part.toLowerCase());
+  return hit ? { abbr: hit[0], name: hit[1] } : null;
+}
+
+export function isWorkday(doc: Document): boolean {
+  return /(^|\.)myworkday(jobs|site)?\.com$/i.test(doc.location?.hostname ?? "") ||
+    Boolean(doc.querySelector('[data-automation-id="applyFlowPage"], [data-automation-id^="legalNameSection"], [data-automation-id="file-upload-input-ref"]'));
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function waitFor<T>(fn: () => T | null | undefined | false, ms = 2500): Promise<T | null> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = fn();
+    if (v) return v;
+    if (Date.now() > end) return null;
+    await sleep(50);
+  }
+}
+const shown = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+const openOptions = (doc: Document) => Array.from(doc.querySelectorAll<HTMLElement>('[role="listbox"] [role="option"]')).filter(shown);
+
+/** Click the way a mouse does: Workday's widgets listen for mousedown, not just click. */
+function press(el: HTMLElement) {
+  const view = el.ownerDocument.defaultView;
+  for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup"]) el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view }));
+  el.click();
+}
+
+async function closeListbox(doc: Document, btn: HTMLElement) {
+  ((doc.activeElement as HTMLElement | null) ?? btn).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+  if (!(await waitFor(() => !openOptions(doc).length, 800))) press(btn); // some versions close on a second click
+  await waitFor(() => !openOptions(doc).length, 800);
+}
+
+/** Open a Workday dropdown, pick the option `pick` chooses, or close it untouched. Returns the chosen text. */
+async function chooseListbox(doc: Document, btn: HTMLElement, pick: (options: string[]) => number): Promise<string | null> {
+  if (openOptions(doc).length) await closeListbox(doc, btn);
+  press(btn);
+  const opts = await waitFor(() => { const o = openOptions(doc); return o.length ? o : null; });
+  if (!opts) return null;
+  const texts = opts.map((o) => clean(o.textContent));
+  const i = pick(texts);
+  if (i < 0) { await closeListbox(doc, btn); return null; }
+  press(opts[i]);
+  await waitFor(() => !openOptions(doc).length, 1500);
+  return texts[i];
+}
+
+/** Workday's Work Experience "Add" button (never Save and Continue or anything else). */
+function addExperienceButton(doc: Document): HTMLElement | null {
+  const isAdd = (b: HTMLElement) => /^add( another)?$/i.test(clean(b.textContent)) || /add.*work experience/i.test(b.getAttribute("aria-label") ?? "");
+  const heads = Array.from(doc.querySelectorAll<HTMLElement>("h2, h3, h4, legend, [role='heading']")).filter((h) => /^work experience\b/i.test(clean(h.textContent)));
+  for (const h of heads) {
+    for (let p = h.parentElement, i = 0; p && i < 6; p = p.parentElement, i++) {
+      const b = Array.from(p.querySelectorAll<HTMLElement>("button")).find((x) => isAdd(x) && !x.closest("#jobhunter-banner"));
+      if (b) return b;
+    }
+  }
+  return null;
+}
+
+/**
+ * Fill Workday's Work Experience from your resume: job title, company and description for each job not
+ * already there, adding entries with the section's own Add button. Dates, location and "I currently work
+ * here" are left for you.
+ */
+async function fillExperience(doc: Document, entries: WorkEntry[], report: FillReport) {
+  if (!entries.length) return;
+  const low = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  const sameJob = (b: ReturnType<typeof experienceBlocks>[number], e: WorkEntry) => {
+    const t = low(b.title.value), c = low(b.company?.value ?? ""), ec = low(e.company);
+    return t === low(e.title) && (!c || c.includes(ec.split(" – ")[0]) || ec.includes(c));
+  };
+  let blocks = experienceBlocks(doc);
+  if (!blocks.length && !addExperienceButton(doc)) return; // not the My Experience step
+  const todo = entries.filter((e) => !blocks.some((b) => sameJob(b, e))).slice(0, 12);
+  let added = 0;
+  for (const e of todo) {
+    let target = blocks.find((b) => !b.title.value.trim() && !(b.company?.value.trim()));
+    if (!target) {
+      const add = addExperienceButton(doc);
+      if (!add) break;
+      const before = blocks.length;
+      press(add);
+      const grown = await waitFor(() => { const now = experienceBlocks(doc); return now.length > before ? now : null; });
+      if (!grown) break;
+      blocks = grown;
+      target = blocks.find((b) => !b.title.value.trim() && !(b.company?.value.trim()));
+      if (!target) break;
+    }
+    setValue(target.title, e.title); mark(target.title);
+    if (target.company && !target.company.value.trim()) { setValue(target.company, e.company); mark(target.company); }
+    if (target.description && !target.description.value.trim()) { setValue(target.description, e.description); mark(target.description); }
+    report.filled.push({ field: "experience", label: `${e.title} · ${e.company}` });
+    added++;
+  }
+  // Re-list what's still required and empty: the first pass ran before these entries existed.
+  const lab = (l: string) => l.replace(/\s*[*✱]\s*/g, " ").replace(/\s+/g, " ").trim();
+  const empty = scanFields(doc).filter((f) => f.info.required && !f.info.filled);
+  const stillEmpty = new Set(empty.map((f) => lab(f.info.label)));
+  report.needsYou = report.needsYou.filter((l) => stillEmpty.has(l) || !/job title|company|description/i.test(l));
+  const inBlocks = experienceBlocks(doc).map((b) => b.block);
+  for (const f of empty) {
+    const l = lab(f.info.label);
+    if (l && inBlocks.some((b) => b.contains(f.el)) && !report.needsYou.includes(l)) report.needsYou.push(l);
+  }
+  if (added < todo.length) report.warnings.push(`Added ${added} of ${todo.length} jobs from your resume. Add the rest with Workday's Add button, then press Fill again.`);
+  if (added) (report.tips ??= []).push("Work Experience: enter the From and To dates for each job yourself.");
+}
+
+/** Workday-only extras, run after fillApplication on the same step. Never presses Save and Continue. */
+export async function fillWorkday(doc: Document, data: Pick<FillData, "applicant">, report: FillReport): Promise<FillReport> {
+  const a = data.applicant;
+  const st = usState(a.location);
+  const norm = (l: string) => l.replace(/\b(select one|required)\b/gi, " ").replace(/\s*[*✱]\s*/g, " ").replace(/\s+/g, " ").trim();
+  const addNeed = (l: string) => { if (l && !report.needsYou.includes(l)) report.needsYou.push(l); };
+  const addSkip = (l: string) => { if (l && !report.skipped.includes(l)) report.skipped.push(l); };
+
+  await fillExperience(doc, a.experience ?? [], report);
+
+  for (const btn of Array.from(doc.querySelectorAll<HTMLElement>('button[aria-haspopup="listbox"]'))) {
+    if (btn.closest("#jobhunter-banner") || !shown(btn)) continue;
+    const current = clean(btn.textContent);
+    if (current && !/^select one$/i.test(current)) continue; // already answered
+    const label = norm(labelFor(btn, doc)) || norm(clean(btn.getAttribute("aria-label")));
+    const d = [label, btn.getAttribute("aria-label"), btn.id, btn.getAttribute("name"), btn.getAttribute("data-automation-id")]
+      .map((x) => clean(x).toLowerCase()).filter(Boolean).join(" | ");
+    const required = /required/i.test(btn.getAttribute("aria-label") ?? "") || btn.getAttribute("aria-required") === "true" || /[*✱]/.test(labelFor(btn, doc));
+    let field = "";
+    let picked: string | null = null;
+    const sk = selfIdKind(d);
+    if (sk) {
+      const answer = a.selfId?.[sk];
+      if (!answer) { addSkip(label); continue; }
+      field = sk;
+      picked = await chooseListbox(doc, btn, (o) => pickOption(sk, answer, o));
+      if (!picked) { addSkip(label); continue; }
+    } else if (SENSITIVE.test(d)) {
+      if (required) addNeed(label); else addSkip(label);
+      continue;
+    } else if (/\b(state|province)\b/.test(d) && !/country/.test(d) && st) {
+      field = "state";
+      picked = await chooseListbox(doc, btn, (o) => o.findIndex((x) => x.toLowerCase() === st.name.toLowerCase() || x.toUpperCase() === st.abbr));
+    } else if (/device type/.test(d)) {
+      field = "phoneType";
+      picked = await chooseListbox(doc, btn, (o) => o.findIndex((x) => /^(mobile|cell)/i.test(x)));
+    }
+    if (picked) { mark(btn); report.filled.push({ field, label }); } else if (required) addNeed(label);
+  }
+
+  // Self-identification of disability: once your answer is ticked, the form's Date sits next to it. Date = today.
+  const disabilityTicked = Array.from(doc.querySelectorAll<HTMLInputElement>('input[type="checkbox"], input[type="radio"]'))
+    .some((i) => i.checked && /disability/i.test(labelFor(i, doc)));
+  if (disabilityTicked) {
+    const now = new Date();
+    const parts: [string, string][] = [["Month", String(now.getMonth() + 1).padStart(2, "0")], ["Day", String(now.getDate()).padStart(2, "0")], ["Year", String(now.getFullYear())]];
+    let n = 0;
+    for (const [p, v] of parts) {
+      const el = doc.querySelector<HTMLInputElement>(`input[data-automation-id="dateSection${p}-input"]`);
+      if (el && !el.value.trim()) { el.focus(); setValue(el, v); n++; }
+    }
+    if (n) report.filled.push({ field: "date", label: "Date (today)" });
+  }
+
+  report.tips = [
+    ...(report.tips ?? []),
+    "Workday: press Fill again on each step (My Information, My Experience, Voluntary Disclosures, Self Identify). It never presses Save and Continue.",
+    ...(report.resumeAttached ? ["Workday reads the attached resume to fill My Experience. Check each job and date it creates."] : []),
+  ];
+  return report;
+}
+
 
 /**
  * A fixed panel on the page: what was filled, what's left, and a button to record that you
@@ -359,8 +604,9 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
 
   const line = (ok: boolean, text: string) => b.appendChild(el("div", `${ok ? "✓" : "!"}  ${text}`, { color: ok ? "#15803d" : "#b45309", margin: "2px 0" }));
   line(r.filled.length > 0, r.filled.length ? `Filled ${r.filled.length} field${r.filled.length === 1 ? "" : "s"} (green outline)` : "No contact fields found to fill");
-  if (r.resumeAttached) line(true, `Attached ${r.resumeAttached}`);
+  if (r.resumeAttached) line(true, `Attached ${r.resumeAttached}${r.resumeKind === "master" ? " (your master resume)" : ""}`);
   for (const w of r.warnings) line(false, w);
+  for (const t of r.tips ?? []) b.appendChild(el("div", `•  ${t}`, { color: "#3f3f46", margin: "4px 0" }));
   if (r.needsYou.length) {
     b.appendChild(el("div", `Still for you (${r.needsYou.length}):`, { fontWeight: "600", marginTop: "8px" }));
     const ul = el("ul", "", { margin: "4px 0 0", paddingLeft: "18px" });
