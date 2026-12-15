@@ -15,6 +15,7 @@ import { describeLlmError } from "../tailor/llm";
 import { advanceTo, setStatus } from "../apps/tracker";
 import type { ApplicationStatus } from "../types";
 import { addToCalendar, removeFromCalendar } from "./calendar";
+import { getInterviewCalendar } from "./calendar-pref";
 import { classifyRules, isCanceled, isJobMail, isRecruiterScreen, matchJob, meetingLink, parseIcs, statusFor, zonedTime, type MailKind, type Meeting, type TrackedJob } from "./filter";
 
 export const mailConfigured = () => Boolean(process.env.ICLOUD_EMAIL?.trim() && process.env.ICLOUD_APP_PASSWORD?.trim());
@@ -195,7 +196,7 @@ export async function scanInbox(opts: { sinceDays?: number } = {}): Promise<Scan
               end: meeting.end,
               location: meeting.location,
               notes: `From ${fromName || fromAddr}: ${subject}\n\nOpen in JobHunter: http://127.0.0.1:3000/jobs/${job.id}`,
-            });
+            }, await getInterviewCalendar());
             calendarStatus = "added";
             result.calendarAdded++;
           } catch (e) {

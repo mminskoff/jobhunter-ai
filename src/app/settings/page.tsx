@@ -11,6 +11,7 @@ import { spendSummary } from "@/lib/spend";
 import { ConnectionsPanel } from "./connections";
 import { prisma } from "@/lib/db";
 import { mailConfigured } from "@/lib/mail/scan";
+import { CalendarPicker } from "./calendar-picker";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +45,9 @@ export default async function Settings() {
         <ol className="list-decimal space-y-2 pl-5">
           <li>Create an app-specific password at <CopyText text="https://account.apple.com" /> → Sign-In and Security → App-Specific Passwords. Name it JobHunter.</li>
           <li>Open <code>.env</code> in the project folder and add two lines yourself: <code>ICLOUD_EMAIL=</code> your iCloud address and <code>ICLOUD_APP_PASSWORD=</code> the password Apple showed you.</li>
-          <li>Optional: <code>JOBHUNTER_CALENDAR=</code> the Calendar name for interviews (otherwise your first writable calendar).</li>
           <li>Restart the app, then click <b>Check email</b> on Applications. macOS asks once to let JobHunter use Calendar.</li>
         </ol>
+        <CalendarPicker />
         <p className="text-xs text-muted-foreground">With the AI on, each job email costs a fraction of a cent to sort (Haiku). Without it, simple rules sort them for free. You can revoke the password anytime at account.apple.com.</p>
       </section>
       <ConnectionsPanel count={connCount} importedAt={lastConn?.importedAt.toISOString() ?? null} />

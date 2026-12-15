@@ -16,6 +16,8 @@ import { BellRing, CalendarClock, Users } from "lucide-react";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
 import { fundingByCompany } from "@/lib/companies/funding";
 import { ContactsBadge, FundingBadge } from "@/components/signals";
+import { SearchBox } from "@/components/search-box";
+import { Mail } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,7 @@ export default async function Overview() {
     include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
   });
   const due = dueFollowUps(active);
+  const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 5, include: { job: { select: { id: true, title: true, companyName: true } } } });
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [newToday, bulk] = await Promise.all([
     prisma.job.count({ where: { AND: [buildJobWhere(parseFilters({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
@@ -78,6 +81,7 @@ export default async function Overview() {
         description={<>Find a strong match, tailor your resume from real facts, then apply. {meta ? <>Resume: <span className="text-foreground">{meta.sourceFile}</span></> : <Link className="text-primary underline" href="/studio">Import your resume to start</Link>}</>}
         actions={<Link href="/jobs?minScore=75" className={buttonVariants()}><Sparkles /> Browse high matches</Link>}
       />
+      <SearchBox size="lg" className="mb-5" />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Open design jobs" value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
@@ -137,6 +141,26 @@ export default async function Overview() {
         </Card>
 
         <div className="space-y-4">
+          <Card className="gap-0 py-0" aria-label="Latest job email" data-testid="latest-emails">
+            <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
+              <span className="flex items-center gap-2"><Mail className="size-4 text-primary" /><h2>Latest job email</h2></span>
+              <Link href="/inbox" className="text-sm text-primary hover:underline">Inbox →</Link>
+            </div>
+            {latestEmails.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted-foreground">No job email yet. <Link className="text-primary underline" href="/inbox">Check your inbox</Link>.</p>
+            ) : (
+              <ul className="divide-y">
+                {latestEmails.map((e) => (
+                  <li key={e.id}>
+                    <Link href={e.job ? `/jobs/${e.job.id}#emails` : "/inbox"} className="block px-5 py-3 hover:bg-muted/40">
+                      <span className="block truncate text-sm font-medium">{e.subject || "(no subject)"}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{e.job?.companyName ?? e.fromName} · {e.sentAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}{e.kind !== "other" ? ` · ${{ interview: "Interview", canceled: "Canceled", rejection: "Rejection", next_steps: "Next steps", applied: "Application received" }[e.kind] ?? ""}` : ""}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
           <Card className="gap-0 py-0" aria-label="Referral leads" data-testid="referral-leads">
             <div className="flex items-center gap-2 border-b px-5 py-3"><Users className="size-4 text-primary" /><h2>Referral leads</h2></div>
             {connCount === 0 ? (
