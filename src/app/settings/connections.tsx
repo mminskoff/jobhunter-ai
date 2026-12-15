@@ -25,7 +25,7 @@ export function ConnectionsPanel({ count, importedAt }: { count: number; importe
     try { await api("/api/connections", "DELETE"); setMsg("Connections removed."); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <section id="connections" className="rounded-xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="LinkedIn connections">
+    <section id="connections" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="LinkedIn connections">
       <h2>LinkedIn connections (for referrals)</h2>
       <p className="text-muted-foreground">
         Shows who you know at each company, so you can ask for a referral. This uses LinkedIn&apos;s own export of your connections. The app never

@@ -7,7 +7,7 @@ export function AutoRefreshToggle({ initial, last }: { initial: boolean; last: s
   const [on, setOn] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
   return (
-    <section className="space-y-2 rounded-xl border bg-card p-5 text-sm" aria-label="Daily refresh">
+    <section className="space-y-2 rounded-2xl border bg-card p-5 text-sm" aria-label="Daily refresh">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2>Daily refresh</h2>

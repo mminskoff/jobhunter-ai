@@ -39,7 +39,7 @@ function Person({ c, draft }: { c: Contact; draft: string }) {
 
 export function ReferralCard({ company, contacts, drafts, imported }: { company: string; contacts: Contact[]; drafts: Record<string, string>; imported: boolean }) {
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-3 text-sm" aria-label="People you know">
+    <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-3 text-sm" aria-label="People you know">
       <h2 className="flex items-center gap-2"><Users className="size-4" /> People you know at {company}</h2>
       {!imported ? (
         <p className="text-muted-foreground">Import your LinkedIn connections to see who could refer you. <Link className="text-primary underline" href="/settings#connections">Set it up in Settings</Link>.</p>

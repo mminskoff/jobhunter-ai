@@ -63,7 +63,7 @@ export function ApplicationPanel(props: {
     try { await api(`/api/applications/${props.jobId}`, "POST", body); setSaved(true); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-3" aria-label="Tracking">
+    <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-3" aria-label="Tracking">
       <h2>Tracking</h2>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <div>
@@ -120,5 +120,38 @@ export function ChecklistItems({ jobId, keys, checklist, labels }: { jobId: stri
         </label>
       ))}
     </div>
+  );
+}
+
+/** Your own interview notes for this job: questions to ask and what you heard on each call. Saved when you click away. */
+export function InterviewNotesCard(props: { jobId: string; questions: string; notes: string }) {
+  const router = useRouter();
+  const [questions, setQuestions] = useState(props.questions);
+  const [notes, setNotes] = useState(props.notes);
+  const [err, setErr] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const save = async (field: "interviewQuestions" | "interviewNotes", value: string, before: string) => {
+    if (value === before) return;
+    setErr(null); setSaved(null);
+    try { await api(`/api/applications/${props.jobId}`, "POST", { [field]: value }); setSaved(field); router.refresh(); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <section id="interview-notes" className="scroll-mt-6 space-y-3 rounded-2xl border bg-card p-5 text-card-foreground shadow-card" aria-label="Interview notes" data-testid="interview-notes">
+      <div>
+        <h2>Interview notes</h2>
+        <p className="text-xs text-muted-foreground">Yours only. Saved when you click away.</p>
+      </div>
+      <div>
+        <Label htmlFor="interview-questions" className="mb-1 text-xs text-muted-foreground">Questions to ask</Label>
+        <Textarea id="interview-questions" data-testid="interview-questions" className="min-h-28 text-sm leading-relaxed" value={questions} onChange={(e) => setQuestions(e.target.value)} onBlur={() => save("interviewQuestions", questions, props.questions)} placeholder="One per line" />
+        {saved === "interviewQuestions" && <span className="text-xs text-emerald-700">Saved</span>}
+      </div>
+      <div>
+        <Label htmlFor="interview-call-notes" className="mb-1 text-xs text-muted-foreground">Call notes (recruiter screen, interviews)</Label>
+        <Textarea id="interview-call-notes" data-testid="interview-call-notes" className="min-h-40 text-sm leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save("interviewNotes", notes, props.notes)} placeholder="Who you spoke with, what they said, next steps" />
+        {saved === "interviewNotes" && <span className="text-xs text-emerald-700">Saved</span>}
+      </div>
+      <ErrorNote text={err} />
+    </section>
   );
 }

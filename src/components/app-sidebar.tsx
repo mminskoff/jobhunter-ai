@@ -39,8 +39,8 @@ export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null 
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] transition-colors",
-          active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+          "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] transition-colors",
+          active ? "bg-card font-medium text-foreground shadow-card ring-1 ring-black/[0.04]" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
         )}
       >
         <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
@@ -49,9 +49,9 @@ export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null 
     );
   };
   return (
-    <nav className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5" aria-label="Main">
-      <Link href="/" className="mb-5 flex items-center gap-2.5 px-1.5">
-        <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+    <nav className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-sidebar px-3 py-5" aria-label="Main">
+      <Link href="/" className="mb-5 flex items-center gap-2.5 px-2">
+        <span className="bg-brand grid size-8 place-items-center rounded-xl text-white shadow-[0_2px_8px_-2px_rgb(107_78_255/0.5)]">
           <Briefcase className="size-4" />
         </span>
         <span className="leading-tight">
@@ -61,21 +61,21 @@ export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null 
       </Link>
       <Link
         href="/jobs/new"
-        className="mb-6 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        className="mb-6 flex items-center gap-2 rounded-xl border border-sidebar-border bg-card px-3 py-2 text-[14px] font-medium text-foreground shadow-card transition-colors hover:bg-accent hover:text-accent-foreground"
       >
-        <Plus className="size-3.5" /> Add job
+        <span className="grid size-5 place-items-center rounded-full bg-primary/10 text-primary"><Plus className="size-3.5" /></span> Add job
       </Link>
       <div className="flex-1 space-y-5 overflow-y-auto">
         {GROUPS.map((g) => (
           <div key={g.label}>
-            <div className="mb-1 px-2.5 text-xs font-medium text-muted-foreground">{g.label}</div>
+            <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{g.label}</div>
             <div className="space-y-0.5">{g.items.map((i) => item(i.href, i.label, i.icon))}</div>
           </div>
         ))}
       </div>
-      <div className="space-y-2 border-t pt-3">
+      <div className="space-y-2 pt-3">
         {item("/settings", "Settings", Settings)}
-        <div className="px-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground ring-1 ring-black/[0.04]">
           <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-emerald-500" : "bg-stone-300")} />
           {llm ? "AI on" : "AI off · deterministic"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}

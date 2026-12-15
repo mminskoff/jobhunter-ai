@@ -10,6 +10,7 @@ import { bulkState } from "@/lib/scout/bulk";
 import { spendSummary } from "@/lib/spend";
 import { ConnectionsPanel } from "./connections";
 import { prisma } from "@/lib/db";
+import { mailConfigured } from "@/lib/mail/scan";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function Settings() {
   return (
     <div className="max-w-4xl space-y-4">
       <PageHeader title="Settings" description="Your details for application forms, target roles and locations, and the Chrome Fill button." />
-      <section id="fill-button" className="rounded-xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
+      <section id="fill-button" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
         <h2>Fill button for Chrome (one-time setup)</h2>
         <p className="text-muted-foreground">
           Adds a <b>JobHunter ✓</b> button to Chrome. On a job application page, click it to fill your contact details and attach the tailored resume
@@ -33,10 +34,25 @@ export default async function Settings() {
         </ol>
         <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update JobHunter, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
       </section>
+      <section id="job-email" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Job email">
+        <h2>Job email (iCloud)</h2>
+        <p>Status: {mailConfigured() ? <b className="text-emerald-700">Connected · use Check email on Applications</b> : <b>Not connected</b>}</p>
+        <p className="text-muted-foreground">
+          Finds recruiter emails about jobs you&apos;re tracking, marks interviews and rejections, adds scheduled interviews to your Mac&apos;s Calendar, and keeps each thread on the job page.
+          It opens your inbox read-only and reads only the sender and subject of other mail. Messages that aren&apos;t about a tracked job are never downloaded, stored, or shown to the AI.
+        </p>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>Create an app-specific password at <CopyText text="https://account.apple.com" /> → Sign-In and Security → App-Specific Passwords. Name it JobHunter.</li>
+          <li>Open <code>.env</code> in the project folder and add two lines yourself: <code>ICLOUD_EMAIL=</code> your iCloud address and <code>ICLOUD_APP_PASSWORD=</code> the password Apple showed you.</li>
+          <li>Optional: <code>JOBHUNTER_CALENDAR=</code> the Calendar name for interviews (otherwise your first writable calendar).</li>
+          <li>Restart the app, then click <b>Check email</b> on Applications. macOS asks once to let JobHunter use Calendar.</li>
+        </ol>
+        <p className="text-xs text-muted-foreground">With the AI on, each job email costs a fraction of a cent to sort (Haiku). Without it, simple rules sort them for free. You can revoke the password anytime at account.apple.com.</p>
+      </section>
       <ConnectionsPanel count={connCount} importedAt={lastConn?.importedAt.toISOString() ?? null} />
       <SpendPanel initial={spend} llm={llmConfigured()} />
       <AutoRefreshToggle initial={s.autoRefresh} last={last} />
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>
         <p>Status: {llmConfigured() ? <b className="text-emerald-700">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>
         <p className="text-stone-600">To enable LLM rewriting and semantic claim checks, add <code>ANTHROPIC_API_KEY=…</code> to <code>.env</code> in the project folder and restart the app. Optional: <code>LLM_MODEL</code> (default <code>claude-opus-5-5</code>). Without a key the app still scores jobs and drafts resumes by selecting and reordering verified bullets.</p>
