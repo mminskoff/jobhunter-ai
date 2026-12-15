@@ -5,39 +5,40 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* JobHunter theme: Claude-like warm ivory, Inter throughout, Cursor-like flat surfaces, purple for primary actions. */
-  --radius: 0.625rem;
-  --background: #faf9f5;
-  --foreground: #1f1e1d;
+  /* JobHunter theme: calm neutral surfaces like Claude and ChatGPT, soft depth, rounded controls, and a violet accent with a warm gradient for brand moments. */
+  --radius: 0.75rem;
+  --background: #fafaf8;
+  --foreground: #1b1b1a;
   --card: #ffffff;
-  --card-foreground: #1f1e1d;
+  --card-foreground: #1b1b1a;
   --popover: #ffffff;
-  --popover-foreground: #1f1e1d;
-  --primary: #6e56cf;
+  --popover-foreground: #1b1b1a;
+  --primary: #6b4eff;
   --primary-foreground: #ffffff;
-  --secondary: #f0eee6;
-  --secondary-foreground: #1f1e1d;
-  --muted: #f0eee6;
-  --muted-foreground: #6b6a63;
-  --accent: #f0eee6;
-  --accent-foreground: #1f1e1d;
-  --destructive: #c2410c;
-  --border: #e8e5da;
-  --input: #dedbd0;
-  --ring: #8e7ae0;
-  --chart-1: #6e56cf;
+  --secondary: #f3f2ef;
+  --secondary-foreground: #1b1b1a;
+  --muted: #f3f2ef;
+  --muted-foreground: #6e6d68;
+  --accent: #f1efff;
+  --accent-foreground: #3b2a99;
+  --destructive: #d14343;
+  --border: #ebeae6;
+  --input: #e2e1dc;
+  --ring: #9d8bff;
+  --chart-1: #6b4eff;
   --chart-2: #0d9488;
-  --chart-3: #d97706;
-  --chart-4: #c2410c;
+  --chart-3: #f59e0b;
+  --chart-4: #ef6b4a;
   --chart-5: #78716c;
-  --sidebar: #f5f3ec;
-  --sidebar-foreground: #3d3c38;
-  --sidebar-primary: #6e56cf;
+  --sidebar: #f4f3f0;
+  --sidebar-foreground: #3a3936;
+  --sidebar-primary: #6b4eff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ebe8de;
-  --sidebar-accent-foreground: #1f1e1d;
-  --sidebar-border: #e8e5da;
-  --sidebar-ring: #8e7ae0;
+  --sidebar-accent: #e9e7e2;
+  --sidebar-accent-foreground: #1b1b1a;
+  --sidebar-border: #e8e6e1;
+  --sidebar-ring: #9d8bff;
+  --brand-gradient: linear-gradient(135deg, #6b4eff 0%, #b24dff 55%, #ff7a59 100%);
 }
 
 html { font-size: 16px; }
@@ -49,7 +50,7 @@ body {
 }
 
 /* Display headings in Inter, slightly tightened. */
-h1 { @apply text-[28px] leading-tight font-semibold tracking-[-0.022em]; }
+h1 { @apply text-[30px] leading-tight font-semibold tracking-[-0.028em]; }
 h2 { @apply text-base font-semibold tracking-tight; }
 h3 { @apply tracking-tight; }
 
@@ -137,4 +138,7 @@ h3 { @apply tracking-tight; }
   }
 }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
-.shadow-card { box-shadow: none; }
+.shadow-card { box-shadow: 0 1px 2px rgb(16 16 15 / 0.04), 0 2px 8px -2px rgb(16 16 15 / 0.04); }
+.bg-brand { background-image: var(--brand-gradient); }
+.text-brand { background-image: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+::selection { background: #e4ddff; }

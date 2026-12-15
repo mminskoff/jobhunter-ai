@@ -32,7 +32,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
   const total = Object.values(s.weights).reduce((a, b) => a + b, 0);
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Match weights</h2>
         <p className="text-xs text-stone-500">Relative weights (total {total}; they’re normalized). Unknown compensation/location is excluded rather than penalized.</p>
         <div className="grid grid-cols-3 gap-3">
@@ -41,7 +41,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           ))}
         </div>
       </section>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Seniority preference</h2>
         <p className="text-xs text-stone-500">Fit score (0–100) per level. Defaults prioritize Senior/Staff/Principal/Lead IC roles and deprioritize people management.</p>
         <div className="grid grid-cols-5 gap-3">
@@ -50,7 +50,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           ))}
         </div>
       </section>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Search terms (role families)</h2>
         <p className="text-xs text-stone-500">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
         {s.roles.families.map((f, i) => (
@@ -61,7 +61,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
         ))}
         <div><Label htmlFor="exclude" className="mb-1 text-xs text-muted-foreground">Exclude titles containing</Label><Textarea id="exclude" className="h-24 font-mono text-xs" value={lines(s.roles.excludeTerms)} onChange={(e) => setS({ ...s, roles: { ...s.roles, excludeTerms: unlines(e.target.value) } })} /></div>
       </section>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Priority domains, compensation & location</h2>
         <div><Label htmlFor="domains" className="mb-1 text-xs text-muted-foreground">Priority domains (one per line)</Label><Textarea id="domains" className="h-24" value={lines(s.priorityDomains)} onChange={(e) => setS({ ...s, priorityDomains: unlines(e.target.value) })} /></div>
         <div className="grid grid-cols-2 gap-3">
@@ -74,7 +74,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
         </div>
         <div><Label htmlFor="places" className="mb-1 text-xs text-muted-foreground">Preferred on-site/hybrid places (one per line)</Label><Textarea id="places" className="h-24" value={lines(s.location.preferredPlaces)} onChange={(e) => setS({ ...s, location: { ...s.location, preferredPlaces: unlines(e.target.value) } })} /></div>
       </section>
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Application pre-fill</h2>
         <p className="text-xs text-stone-500">Name, email, phone and website come from your resume. These optional extras are filled in too when a form asks for them. Leave blank to skip. Work authorization, sponsorship, salary and consent questions are never filled; you answer those.</p>
         <div className="grid grid-cols-2 gap-3">

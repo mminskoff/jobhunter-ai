@@ -10,9 +10,10 @@ import { getSettings, llmConfigured } from "@/lib/settings";
 import { CHECKLIST_LABELS, DEFAULT_CHECKLIST } from "@/lib/apps/tracker";
 import { applicationUrl, approvedResumePdf } from "@/lib/apps/apply";
 import type { MatchResult } from "@/lib/types";
-import { ApplicationPanel, DescriptionEditor, TailorButton } from "./client";
+import { ApplicationPanel, DescriptionEditor, InterviewNotesCard, TailorButton } from "./client";
 import { ApplyFlow } from "./apply-flow";
 import { InterviewPrepCard } from "./interview-prep";
+import { EmailThread } from "@/components/email-thread";
 import { getInterviewPrep } from "@/lib/prep/interview";
 import { CoverLetterCard } from "./cover-letter";
 import { getCoverLetter } from "@/lib/coverletter";
@@ -27,7 +28,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const job = await prisma.job.findUnique({
     where: { id },
-    include: { application: { include: { history: { orderBy: { at: "desc" } } } }, resumes: { orderBy: { createdAt: "desc" }, include: { exports: { orderBy: { createdAt: "desc" } } } }, company: true },
+    include: { emails: { orderBy: { sentAt: "desc" } }, application: { include: { history: { orderBy: { at: "desc" } } } }, resumes: { orderBy: { createdAt: "desc" }, include: { exports: { orderBy: { createdAt: "desc" } } } }, company: true },
   });
   if (!job) notFound();
   const settings = await getSettings();
@@ -85,10 +86,12 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
+          <EmailThread emails={job.emails} />
+          <InterviewNotesCard key={job.application?.updatedAt.toISOString() ?? "none"} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
           <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
           <CoverLetterCard key={letter?.updatedAt.toISOString() ?? "none"} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} />
           {m && (
-            <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
+            <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
               <div className="flex items-center gap-3"><ScoreBadge score={m.score} size="lg" /><div><h2>{m.priority} priority match</h2><div className="text-xs text-muted-foreground">A prioritization aid, not a prediction</div></div></div>
               <p className="text-sm text-stone-700">{m.explanation}</p>
               <Table className="w-full text-sm">
@@ -109,13 +112,13 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             </section>
           )}
           {(resp.length > 0 || reqs.length > 0 || pref.length > 0) && (
-            <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 grid md:grid-cols-3 gap-5 text-sm">
+            <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 grid md:grid-cols-3 gap-5 text-sm">
               {[["Responsibilities", resp], ["Requirements", reqs], ["Preferred", pref]].map(([t, l]) => (
                 <div key={t as string}><h2 className="mb-2">{t as string}</h2><ul className="list-disc pl-5 space-y-1 text-stone-700">{(l as string[]).slice(0, 12).map((x, i) => <li key={i}>{x}</li>)}{!(l as string[]).length && <li className="text-stone-400">not detected</li>}</ul></div>
               ))}
             </section>
           )}
-          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5">
+          <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5">
             <div className="flex justify-between items-center mb-3"><h2>Full description</h2><DescriptionEditor jobId={job.id} initial={job.description} /></div>
             {job.description ? <div className="text-sm whitespace-pre-wrap leading-6 text-stone-800" data-testid="job-description">{job.description}</div> : <p className="text-sm text-red-700">No description was provided by the source. Paste it with “Edit description” to enable scoring and tailoring.</p>}
           </section>
@@ -129,7 +132,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             appliedAt={(job.application?.appliedAt ? localDate(job.application.appliedAt) : "")}
             history={(job.application?.history ?? []).map((h) => ({ id: h.id, from: h.fromStatus, to: h.toStatus, at: h.at.toISOString(), note: h.note }))}
           />
-          <section className="rounded-xl border bg-card text-card-foreground shadow-card p-5 space-y-2">
+          <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-2">
             <h2>Tailored resumes</h2>
             {job.resumes.length === 0 && <p className="text-sm text-stone-500">None yet. Start with step 1 above.</p>}
             {job.resumes.map((r) => (

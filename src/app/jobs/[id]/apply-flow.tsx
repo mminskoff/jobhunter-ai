@@ -29,7 +29,7 @@ export function ApplyFlow(p: {
   const beforeSubmit = ["portfolioLinkReady", "coverLetterIfRequired", "workAuthorizationAnswered", "salaryExpectationDecided"];
 
   return (
-    <section className="rounded-xl border bg-card text-card-foreground shadow-card" aria-label="Apply" data-testid="apply-flow">
+    <section className="rounded-2xl border bg-card text-card-foreground shadow-card" aria-label="Apply" data-testid="apply-flow">
       <ol className="flex flex-wrap border-b bg-stone-50/60 text-[13px]" aria-label="Steps">
         {STEPS.map((label, i) => {
           const n = i + 1;

@@ -20,7 +20,7 @@ export function CoverLetterCard({ jobId, letter, llm, paused }: { jobId: string;
   const warns = letter ? letter.paragraphs.flatMap((p) => p.issues.filter((i) => i.severity === "warn").map((i) => i.message)) : [];
   const cost = llm && !paused ? " (about $0.05–0.10)" : " (free template)";
   return (
-    <section id="cover-letter" className="scroll-mt-6 space-y-3 rounded-xl border bg-card p-5" aria-label="Cover letter" data-testid="cover-letter">
+    <section id="cover-letter" className="scroll-mt-6 space-y-3 rounded-2xl border bg-card p-5" aria-label="Cover letter" data-testid="cover-letter">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="grid size-8 place-items-center rounded-lg bg-violet-50 text-violet-600"><FileText className="size-4" /></span>

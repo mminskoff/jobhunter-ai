@@ -39,7 +39,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
         </>}
       />
       <CompanyImport />
-      <form className="flex gap-2 items-end flex-wrap rounded-xl border bg-card p-3 shadow-card" method="get">
+      <form className="flex gap-2 items-end flex-wrap rounded-2xl border bg-card p-3 shadow-card" method="get">
         <div className="relative"><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Search</Label><Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" /><Input id="cq" name="q" defaultValue={q} className="w-64 pl-8" placeholder="Company name" /></div>
         <div>
           <Label htmlFor="cs" className="mb-1 text-xs text-muted-foreground">Feed status</Label>
@@ -56,7 +56,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
       </form>
       <Card className="block gap-0 py-0 overflow-x-auto">
         <Table className="w-full">
-          <TableHeader className="bg-stone-50/80"><TableRow><TableHead >Company</TableHead><TableHead >Tier</TableHead><TableHead >ATS</TableHead><TableHead >Feed</TableHead><TableHead >Design jobs</TableHead><TableHead >Last success</TableHead><TableHead >Details</TableHead><TableHead ></TableHead></TableRow></TableHeader>
+          <TableHeader className="bg-muted/50"><TableRow><TableHead >Company</TableHead><TableHead >Tier</TableHead><TableHead >ATS</TableHead><TableHead >Feed</TableHead><TableHead >Design jobs</TableHead><TableHead >Last success</TableHead><TableHead >Details</TableHead><TableHead ></TableHead></TableRow></TableHeader>
           <TableBody>
             {companies.map((c) => (
               <TableRow key={c.id} data-testid="company-row">

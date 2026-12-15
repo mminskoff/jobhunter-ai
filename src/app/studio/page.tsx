@@ -22,7 +22,7 @@ export default async function Studio() {
         description={<>Your master profile is the factual source for every tailored resume. {meta && <>Imported from <b className="font-medium text-foreground">{meta.sourceFile}</b> on {fmtDate(meta.importedAt)}. The original file is never modified.</>}</>}
         actions={<ResumeImport hasProfile={Boolean(profile)} />}
       />
-      <section className="rounded-xl border bg-card text-card-foreground shadow-card">
+      <section className="rounded-2xl border bg-card text-card-foreground shadow-card">
         <div className="px-5 py-3 border-b"><h2>Tailored versions</h2></div>
         {versions.length === 0 ? <p className="p-4 text-sm text-stone-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
           <Table className="w-full"><TableBody>

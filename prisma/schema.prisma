@@ -62,6 +62,7 @@ model Job {
   updatedAt       DateTime  @updatedAt
   resumes         ResumeVersion[]
   application     Application?
+  emails          JobEmail[]
 
   @@unique([atsProvider, providerJobId])
   @@index([matchScore])
@@ -114,6 +115,8 @@ model Application {
   resumeVersionId String?
   appliedAt       DateTime?
   notes           String          @default("")
+  interviewQuestions String       @default("") // questions to ask, one per line
+  interviewNotes  String          @default("") // notes from recruiter and interview calls
   checklist       String          @default("{}")
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -201,4 +204,28 @@ model Connection {
   importedAt  DateTime @default(now())
 
   @@index([companyKey])
+}
+
+/// Job-related emails found by the read-only inbox scan. Only messages that pass the job filter are stored.
+model JobEmail {
+  id              String    @id @default(cuid())
+  messageId       String    @unique
+  jobId           String?
+  job             Job?      @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  fromName        String    @default("")
+  fromAddress     String
+  subject         String
+  sentAt          DateTime
+  body            String    @default("") // plain text, trimmed
+  kind            String    @default("other") // interview | rejection | next_steps | applied | other
+  summary         String    @default("")
+  method          String    @default("rules") // rules | llm
+  meetingStart    DateTime?
+  meetingEnd      DateTime?
+  meetingLocation String?
+  calendarStatus  String    @default("none") // none | added | failed
+  statusChange    String?   // status set on the application because of this email
+  createdAt       DateTime  @default(now())
+
+  @@index([jobId, sentAt])
 }

@@ -14,7 +14,7 @@ const check = (text: string, ids: string[]) => checkClaim({ text, sourceFactIds:
 
 describe("resume extraction & fact references", () => {
   it("extracts contact, employers, roles and every bullet", () => {
-    expect(profile.contact).toMatchObject({ name: "Michael Minskoff", website: "mikeyminskoff.com", email: "mminskoff@mac.com" });
+    expect(profile.contact).toMatchObject({ name: "Michael Minskoff", website: "mikeyminskoff.com", email: "michael@example.com" });
     expect(profile.employers.map((e) => e.name)).toEqual(["Amazon"]);
     expect(profile.employers[0].roles.map((r) => r.unit)).toEqual(["Amazon Business", "Buy with Prime", "People Experience & Technology", "Amazon Connections", "Woot"]);
     expect(profile.employers[0].roles.flatMap((r) => r.bullets)).toHaveLength(11);

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { api, ErrorNote } from "@/components/client";
 
-type Feature = "tailor" | "judge" | "interviewPrep" | "coverLetter";
+type Feature = "tailor" | "judge" | "interviewPrep" | "coverLetter" | "emailTriage";
 type Summary = { month: number; allTime: number; byFeature: { feature: Feature; usd: number; calls: number }[]; cap: number; paused: Record<Feature, boolean> };
 
 const LABELS: Record<Feature, string> = {
@@ -15,6 +15,7 @@ const LABELS: Record<Feature, string> = {
   judge: "Trust check on rewrites",
   interviewPrep: "Interview prep research",
   coverLetter: "Cover letter drafts",
+  emailTriage: "Job email sorting",
 };
 const usd = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : `$${n.toFixed(2)}`);
 
@@ -31,7 +32,7 @@ export function SpendPanel({ initial, llm }: { initial: Summary; llm: boolean })
   };
   const pct = s.cap > 0 ? Math.min(100, (s.month / s.cap) * 100) : 0;
   return (
-    <section id="spend" className="scroll-mt-4 space-y-4 rounded-xl border bg-card p-5 text-sm shadow-card" aria-label="API spend">
+    <section id="spend" className="scroll-mt-4 space-y-4 rounded-2xl border bg-card p-5 text-sm shadow-card" aria-label="API spend">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2>API spend</h2>

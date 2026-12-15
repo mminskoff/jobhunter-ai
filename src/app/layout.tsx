@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TooltipProvider delayDuration={200}>
           <div className="flex min-h-screen">
             <AppSidebar llm={llmConfigured()} spend={spend} />
-            <main className="min-w-0 flex-1 px-12 py-10">{children}</main>
+            <main className="min-w-0 flex-1 px-6 py-8 lg:px-12 lg:py-10"><div className="mx-auto w-full max-w-7xl">{children}</div></main>
           </div>
         </TooltipProvider>
       </body>
