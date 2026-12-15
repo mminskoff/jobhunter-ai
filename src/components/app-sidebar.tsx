@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, Building2, FileText, KanbanSquare, LayoutDashboard, Plus, Settings } from "lucide-react";
+import { Briefcase, Building2, FileText, KanbanSquare, LayoutDashboard, Mail, Plus, Settings } from "lucide-react";
+import { SearchBox } from "./search-box";
 import { cn } from "cn";
 
 const GROUPS: { label: string; items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] }[] = [
@@ -19,6 +20,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: React
     items: [
       { href: "/studio", label: "Resume Studio", icon: FileText },
       { href: "/applications", label: "Applications", icon: KanbanSquare },
+      { href: "/inbox", label: "Inbox", icon: Mail },
     ],
   },
 ];
@@ -61,10 +63,11 @@ export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null 
       </Link>
       <Link
         href="/jobs/new"
-        className="mb-6 flex items-center gap-2 rounded-xl border border-sidebar-border bg-card px-3 py-2 text-[14px] font-medium text-foreground shadow-card transition-colors hover:bg-accent hover:text-accent-foreground"
+        className="mb-2 flex items-center gap-2 rounded-xl border border-sidebar-border bg-card px-3 py-2 text-[14px] font-medium text-foreground shadow-card transition-colors hover:bg-accent hover:text-accent-foreground"
       >
         <span className="grid size-5 place-items-center rounded-full bg-primary/10 text-primary"><Plus className="size-3.5" /></span> Add job
       </Link>
+      <SearchBox className="mb-6" key={path} />
       <div className="flex-1 space-y-5 overflow-y-auto">
         {GROUPS.map((g) => (
           <div key={g.label}>

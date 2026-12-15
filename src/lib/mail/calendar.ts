@@ -68,3 +68,21 @@ export function removeFromCalendar(title: string, start: Date): Promise<void> {
   ].join("\n");
   return new Promise((resolve, reject) => execFile("osascript", ["-e", script], { timeout: 30_000 }, (err, _o, stderr) => (err ? reject(new Error(stderr?.trim() || err.message)) : resolve())));
 }
+
+const run = (script: string) =>
+  new Promise<string>((resolve, reject) => execFile("osascript", ["-e", script], { timeout: 30_000 }, (err, out, stderr) => (err ? reject(new Error(stderr?.trim() || err.message)) : resolve(out))));
+
+/** Calendars you can add events to, including shared iCloud calendars you can edit. */
+export async function listCalendars(): Promise<string[]> {
+  if (process.platform !== "darwin") return [];
+  const out = await run([
+    `set out to ""`,
+    `tell application "Calendar"`,
+    `  repeat with c in calendars`,
+    `    if writable of c then set out to out & (name of c) & linefeed`,
+    `  end repeat`,
+    `end tell`,
+    `return out`,
+  ].join("\n"));
+  return out.split("\n").map((l) => l.replace(/\r$/, "")).filter((l) => l.trim() && l.trim() !== "Scheduled Reminders");
+}
