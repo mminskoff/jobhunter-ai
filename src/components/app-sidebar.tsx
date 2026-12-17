@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, Building2, FileText, KanbanSquare, LayoutDashboard, Mail, Plus, Settings } from "lucide-react";
+import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Plus, Settings, Users } from "lucide-react";
 import { SearchBox } from "./search-box";
 import { cn } from "cn";
 
@@ -21,6 +21,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: React
       { href: "/studio", label: "Resume Studio", icon: FileText },
       { href: "/applications", label: "Applications", icon: KanbanSquare },
       { href: "/inbox", label: "Inbox", icon: Mail },
+      { href: "/contacts", label: "Contacts", icon: Users },
     ],
   },
 ];
@@ -31,7 +32,7 @@ function isActive(path: string, href: string) {
   return path === href || path.startsWith(href + "/");
 }
 
-export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null }) {
+export function AppSidebar({ llm, spend, followUps = 0 }: { llm: boolean; spend: string | null; followUps?: number }) {
   const path = usePathname();
   const item = (href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
     const active = isActive(path, href);
@@ -47,6 +48,11 @@ export function AppSidebar({ llm, spend }: { llm: boolean; spend: string | null 
       >
         <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
         {label}
+        {href === "/applications" && followUps > 0 && (
+          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-orange-100 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700">
+            <Flag className="size-2.5 fill-current" />{followUps}
+          </span>
+        )}
       </Link>
     );
   };

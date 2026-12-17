@@ -8,6 +8,7 @@ import { prisma } from "../db";
 import { llmConfigured } from "../settings";
 import { LlmUnavailable } from "../tailor/llm";
 import { assertBudget, recordUsage } from "../spend";
+import { ensureApplication } from "../apps/tracker";
 import { RUBRIC, rankCases, type CaseResult, type PicksResult } from "./rubric";
 
 export * from "./rubric";
@@ -103,10 +104,7 @@ export async function pickCaseStudies(jobId: string): Promise<StoredPicks> {
 export async function setCasesSent(jobId: string, slugs: string[]): Promise<string[]> {
   const known = new Set((await prisma.caseStudy.findMany({ select: { slug: true } })).map((c) => c.slug));
   const clean = [...new Set(slugs.filter((s) => known.has(s)))];
-  await prisma.application.upsert({
-    where: { jobId },
-    create: { jobId, caseStudiesSent: JSON.stringify(clean) },
-    update: { caseStudiesSent: JSON.stringify(clean) },
-  });
+  const app = await ensureApplication(jobId);
+  await prisma.application.update({ where: { id: app.id }, data: { caseStudiesSent: JSON.stringify(clean) } });
   return clean;
 }

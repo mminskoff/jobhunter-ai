@@ -59,7 +59,22 @@ export async function importConnections(text: string) {
   return { imported: rows.length, skipped, companies };
 }
 
-export type Contact = { id: string; firstName: string; lastName: string; url: string | null; position: string | null; company: string; connectedOn: string | null };
+export type RoleGroup = "hiring" | "design" | "recruiting" | "other";
+export const ROLE_GROUP_LABEL: Record<RoleGroup, string> = { hiring: "Design leadership", design: "Design team", recruiting: "Recruiting", other: "Other" };
+const ROLE_ORDER: RoleGroup[] = ["hiring", "design", "recruiting", "other"];
+
+/** How close someone likely is to a design hire, from their LinkedIn position text only. */
+export function roleGroup(position: string | null | undefined): RoleGroup {
+  const p = (position ?? "").toLowerCase();
+  if (!p) return "other";
+  if (/recruit|talent|sourcer|sourcing|people partner/.test(p)) return "recruiting";
+  const design = /\b(design|designer|ux|ui|user experience|user research|creative|product design)\b/.test(p);
+  if (design && /\b(head|director|vp|vice president|manager|chief|cdo)\b/.test(p)) return "hiring";
+  if (design) return "design";
+  return "other";
+}
+
+export type Contact = { id: string; firstName: string; lastName: string; url: string | null; position: string | null; company: string; connectedOn: string | null; group: RoleGroup };
 
 /** Your connections at each of these companies (keyed by the job's company name). */
 export async function contactsByCompany(companyNames: string[]): Promise<Map<string, Contact[]>> {
@@ -70,7 +85,8 @@ export async function contactsByCompany(companyNames: string[]): Promise<Map<str
   }
   const rows = keys.size ? await prisma.connection.findMany({ where: { companyKey: { in: [...keys.keys()] } }, orderBy: [{ lastName: "asc" }] }) : [];
   const out = new Map<string, Contact[]>();
-  for (const r of rows) for (const n of keys.get(r.companyKey) ?? []) out.set(n, [...(out.get(n) ?? []), r]);
+  for (const r of rows) for (const n of keys.get(r.companyKey) ?? []) out.set(n, [...(out.get(n) ?? []), { ...r, group: roleGroup(r.position) }]);
+  for (const list of out.values()) list.sort((a, b) => ROLE_ORDER.indexOf(a.group) - ROLE_ORDER.indexOf(b.group));
   return out;
 }
 

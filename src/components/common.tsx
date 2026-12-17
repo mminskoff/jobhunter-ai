@@ -1,6 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
+import { LogoImg } from "./logo-img";
+import { Flag as FlagIcon } from "lucide-react";
+import { daysSince } from "@/lib/apps/followups";
 
 export function ScoreBadge({ score, size = "sm" }: { score: number | null | undefined; size?: "sm" | "lg" }) {
   const big = size === "lg" ? "h-8 min-w-10 px-2 text-sm" : "h-6 min-w-9 px-1.5 text-xs";
@@ -34,7 +37,12 @@ export function CompanyAvatar({ name, size = "sm" }: { name: string; size?: "sm"
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const letters = name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
   const dim = size === "lg" ? "size-11 text-base rounded-xl" : "size-8 text-[11px] rounded-lg";
-  return <span aria-hidden className={`grid shrink-0 place-items-center font-semibold ring-1 ring-inset ring-black/5 ${dim} ${AVATAR_TONES[h % AVATAR_TONES.length]}`}>{letters}</span>;
+  return (
+    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden font-semibold ring-1 ring-inset ring-black/5 ${dim} ${AVATAR_TONES[h % AVATAR_TONES.length]}`}>
+      {letters}
+      {name && name !== "?" && <LogoImg name={name} />}
+    </span>
+  );
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -71,6 +79,23 @@ const APP_STATUS_TONE: Record<string, string> = {
 /** Application stage as a colored pill: Applied and later stages in green so they stand out in lists. */
 export function AppStatusBadge({ status }: { status: string }) {
   return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${APP_STATUS_TONE[status] ?? "bg-muted text-muted-foreground ring-transparent"}`}>{status}</span>;
+}
+
+/** Follow-up flag: set by hand, or shown automatically once an application has been quiet long enough. */
+export function FollowUpChip({ kind, quietDays, compact = false }: { kind: "due" | "manual"; quietDays: number | null; compact?: boolean }) {
+  const text = kind === "manual" ? "Flagged to follow up" : `Follow up · quiet ${quietDays} days`;
+  return (
+    <span title={text} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700 ring-1 ring-inset ring-orange-600/20">
+      <FlagIcon className="size-3 fill-current" />{compact ? (kind === "manual" ? "Flagged" : `${quietDays}d quiet`) : text}
+    </span>
+  );
+}
+
+export { daysSince };
+/** e.g. "Applied Dec 2 · 14 days ago". */
+export function appliedLabel(d: Date): string {
+  const n = daysSince(d);
+  return `Applied ${fmtDate(d)} · ${n === 0 ? "today" : n === 1 ? "1 day ago" : `${n} days ago`}`;
 }
 
 export function FeedStatus({ status }: { status: string }) {

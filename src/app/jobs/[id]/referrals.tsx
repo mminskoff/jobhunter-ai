@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Copy, Check, Users } from "lucide-react";
 
-type Contact = { id: string; firstName: string; lastName: string; url: string | null; position: string | null; connectedOn: string | null };
+type Contact = { id: string; firstName: string; lastName: string; url: string | null; position: string | null; connectedOn: string | null; group?: string };
+const GROUP: Record<string, { label: string; tone: string }> = {
+  hiring: { label: "Design leadership", tone: "bg-violet-50 text-violet-700 ring-violet-600/20" },
+  design: { label: "Design team", tone: "bg-sky-50 text-sky-700 ring-sky-600/20" },
+  recruiting: { label: "Recruiting", tone: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },
+};
 
 function Person({ c, draft }: { c: Contact; draft: string }) {
   const [open, setOpen] = useState(false);
@@ -16,7 +21,7 @@ function Person({ c, draft }: { c: Contact; draft: string }) {
     <li className="border-t border-stone-100 pt-2.5 first:border-0 first:pt-0" data-testid="contact">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-medium">{c.firstName} {c.lastName}</div>
+          <div className="flex flex-wrap items-center gap-1.5 font-medium">{c.firstName} {c.lastName}{c.group && GROUP[c.group] && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${GROUP[c.group].tone}`}>{GROUP[c.group].label}</span>}</div>
           <div className="text-xs text-muted-foreground">{c.position ?? "Position not listed"}{c.connectedOn && ` · connected ${c.connectedOn}`}</div>
         </div>
         <div className="flex shrink-0 gap-1">
@@ -39,7 +44,7 @@ function Person({ c, draft }: { c: Contact; draft: string }) {
 
 export function ReferralCard({ company, contacts, drafts, imported }: { company: string; contacts: Contact[]; drafts: Record<string, string>; imported: boolean }) {
   return (
-    <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-3 text-sm" aria-label="People you know">
+    <section id="referrals" className="scroll-mt-6 rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-3 text-sm" aria-label="People you know">
       <h2 className="flex items-center gap-2"><Users className="size-4" /> People you know at {company}</h2>
       {!imported ? (
         <p className="text-muted-foreground">Import your LinkedIn connections to see who could refer you. <Link className="text-primary underline" href="/settings#connections">Set it up in Settings</Link>.</p>

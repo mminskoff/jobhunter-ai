@@ -4,10 +4,11 @@ import { ArrowRight, Briefcase, Building2, Send, Sparkles, MessagesSquare } from
 import { prisma } from "@/lib/db";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { CompanyAvatar, PageHeader, Stat, ScoreBadge, money } from "@/components/common";
+import { CompanyAvatar, FollowUpChip, PageHeader, Stat, ScoreBadge, money } from "@/components/common";
 import { getProfileMeta } from "@/lib/profile/store";
 import { buildJobWhere, parseFilters } from "@/lib/jobs/filter";
-import { dueFollowUps, FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
+import { FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
+import { loadFollowUpFlags } from "@/lib/apps/flags";
 import { bulkState } from "@/lib/scout/bulk";
 import { localDate } from "@/lib/text";
 import { ActionButton } from "@/components/client";
@@ -54,7 +55,8 @@ export default async function Overview() {
     where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing"] } },
     include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
   });
-  const due = dueFollowUps(active);
+  const due = await loadFollowUpFlags();
+  const flaggedJobs = new Map((await prisma.job.findMany({ where: { id: { in: due.map((d) => d.jobId) } }, select: { id: true, title: true, companyName: true } })).map((j) => [j.id, j]));
   const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 5, include: { job: { select: { id: true, title: true, companyName: true } } } });
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [newToday, bulk] = await Promise.all([
@@ -71,7 +73,6 @@ export default async function Overview() {
       })
     : [];
   const contacts = await contactsByCompany([...top, ...leads].map((j) => j.companyName));
-  const jobOf = new Map(active.map((a) => [a.jobId, a]));
   const interviewing = active.filter((a) => a.status !== "Applied");
   const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
   return (
@@ -181,17 +182,18 @@ export default async function Overview() {
             )}
           </Card>
           <Card className="gap-0 py-0" aria-label="Follow-ups" data-testid="followups">
-            <div className="flex items-center gap-2 border-b px-5 py-3"><BellRing className="size-4 text-primary" /><h2>Follow-ups due</h2></div>
+            <div className="flex items-center gap-2 border-b px-5 py-3"><BellRing className="size-4 text-primary" /><h2>Follow-ups</h2>{due.length > 6 && <Link href="/applications?flag=1" className="ml-auto text-xs text-muted-foreground hover:text-foreground">All {due.length} →</Link>}</div>
             {due.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">Nothing due. A reminder appears here a week after you apply (5 days during interviews) if nothing has changed.</p>
+              <p className="px-5 py-4 text-sm text-muted-foreground">Nothing to follow up. A flag appears a week after you apply (5 days during interviews) if nothing has changed, or flag any job yourself.</p>
             ) : (
               <ul className="divide-y">
                 {due.slice(0, 6).map((f) => {
-                  const a = jobOf.get(f.jobId)!;
+                  const j = flaggedJobs.get(f.jobId);
+                  if (!j) return null;
                   return (
                     <li key={f.jobId} className="space-y-1.5 px-5 py-3">
-                      <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{a.job.title}</Link>
-                      <div className="text-xs text-muted-foreground">{a.job.companyName} · {f.status} · quiet for {f.quietDays} days</div>
+                      <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{j.title}</Link>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><FollowUpChip compact kind={f.kind} quietDays={f.quietDays} />{j.companyName} · {f.status}</div>
                       <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
                     </li>
                   );

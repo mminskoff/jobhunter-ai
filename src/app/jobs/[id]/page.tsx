@@ -3,7 +3,8 @@ import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { CompanyAvatar, ScoreBadge, fmtDate, money } from "@/components/common";
+import { CompanyAvatar, FollowUpChip, ScoreBadge, appliedLabel, fmtDate, money } from "@/components/common";
+import { followUpFlagMap } from "@/lib/apps/flags";
 import { ArrowUpRight, Building2, CalendarDays, DollarSign, MapPin } from "lucide-react";
 import { familyLabel } from "@/lib/roles";
 import { getSettings, llmConfigured } from "@/lib/settings";
@@ -40,7 +41,8 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const checklist = { ...DEFAULT_CHECKLIST, ...JSON.parse(job.application?.checklist || "{}") };
   const approved = job.resumes.find((r) => r.status === "approved");
   const pdf = await approvedResumePdf(job.id);
-  const [casePicks, caseCount] = await Promise.all([getCasePicks(job.id), prisma.caseStudy.count({ where: { active: true } })]);
+  const [casePicks, caseCount, flags] = await Promise.all([getCasePicks(job.id), prisma.caseStudy.count({ where: { active: true } }), followUpFlagMap()]);
+  const flag = flags.get(job.id);
   const formUrl = applicationUrl(job);
   const [prep, letter, contactMap, connCount, funding] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), prisma.connection.count(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } })]);
   const contacts = contactMap.get(job.companyName) ?? [];
@@ -61,6 +63,12 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" />Found {fmtDate(job.discoveredAt)}</span>
               {funding && <FundingBadge f={funding} />}
             </div>
+            {(job.application?.appliedAt || flag) && (
+              <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                {job.application?.appliedAt && <span className="font-medium text-emerald-700">{appliedLabel(job.application.appliedAt)}</span>}
+                {flag && <FollowUpChip kind={flag.kind} quietDays={flag.quietDays} />}
+              </div>
+            )}
             <div className="text-xs text-muted-foreground/80">
               {familyLabel(job.roleFamily, settings.roles)} · level {job.seniority} · source {job.atsProvider}{job.providerJobId ? ` #${job.providerJobId}` : ""}
               {job.lastVerifiedAt && <> · verified {fmtDate(job.lastVerifiedAt)}</>} · listing {job.listingStatus}
@@ -141,6 +149,8 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           <ApplicationPanel
             jobId={job.id}
             status={job.application?.status ?? "Discovered"}
+            flagged={job.application?.flagged ?? false}
+            followUpDue={flag?.kind === "due"}
             notes={job.application?.notes ?? ""}
             appliedAt={(job.application?.appliedAt ? localDate(job.application.appliedAt) : "")}
             history={(job.application?.history ?? []).map((h) => ({ id: h.id, from: h.fromStatus, to: h.toStatus, at: h.at.toISOString(), note: h.note }))}
