@@ -12,11 +12,15 @@ import { ConnectionsPanel } from "./connections";
 import { prisma } from "@/lib/db";
 import { mailConfigured } from "@/lib/mail/scan";
 import { CalendarPicker } from "./calendar-picker";
+import { PortfolioPanel } from "./portfolio";
+import { caseResults, MIN_SENDS_FOR_RESULTS } from "@/lib/portfolio/picks";
+import { portfolioWebsite } from "@/lib/portfolio/import";
 
 export const dynamic = "force-dynamic";
 
 export default async function Settings() {
   const [s, spend, bulk, connCount, lastConn] = await Promise.all([getSettings(), spendSummary(), bulkState(), prisma.connection.count(), prisma.connection.findFirst({ orderBy: { importedAt: "desc" }, select: { importedAt: true } })]);
+  const [cases, results, site] = await Promise.all([prisma.caseStudy.findMany({ where: { active: true }, orderBy: { slug: "asc" } }), caseResults(), portfolioWebsite()]);
   const last = bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total} feeds.` : `Last refresh (${bulk.trigger ?? "manual"}) finished ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString()}: ${bulk.done} feeds, ${bulk.newJobs} new jobs, ${bulk.errors} errors.`) : null;
   return (
     <div className="max-w-4xl space-y-4">
@@ -50,6 +54,11 @@ export default async function Settings() {
         <CalendarPicker />
         <p className="text-xs text-muted-foreground">With the AI on, each job email costs a fraction of a cent to sort (Haiku). Without it, simple rules sort them for free. You can revoke the password anytime at account.apple.com.</p>
       </section>
+      <PortfolioPanel
+        site={site}
+        minSends={MIN_SENDS_FOR_RESULTS}
+        cases={cases.map((c) => ({ slug: c.slug, title: c.title, url: c.url, tags: c.tags, years: c.years, fetchedAt: c.fetchedAt.toISOString(), sent: results.bySlug.get(c.slug)?.sent ?? 0, positive: results.bySlug.get(c.slug)?.positive ?? 0 }))}
+      />
       <ConnectionsPanel count={connCount} importedAt={lastConn?.importedAt.toISOString() ?? null} />
       <SpendPanel initial={spend} llm={llmConfigured()} />
       <AutoRefreshToggle initial={s.autoRefresh} last={last} />

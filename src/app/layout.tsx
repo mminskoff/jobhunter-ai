@@ -21,7 +21,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TooltipProvider delayDuration={200}>
           <div className="flex min-h-screen">
             <AppSidebar llm={llmConfigured()} spend={spend} />
-            <main className="min-w-0 flex-1 px-6 py-8 lg:px-12 lg:py-10"><div className="mx-auto w-full max-w-7xl">{children}</div></main>
+            <main className="min-w-0 flex-1 px-6 py-8 lg:px-12 lg:py-10">
+              {process.env.JOBHUNTER_PRACTICE === "1" && (
+                <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">
+                  Practice copy. Changes here stay in this copy and don&apos;t affect the real JobHunter. Email checks and Add to Calendar are real.
+                </div>
+              )}
+              <div className="mx-auto w-full max-w-7xl">{children}</div>
+            </main>
           </div>
         </TooltipProvider>
       </body>

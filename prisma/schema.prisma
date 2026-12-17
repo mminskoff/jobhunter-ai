@@ -63,6 +63,7 @@ model Job {
   resumes         ResumeVersion[]
   application     Application?
   emails          JobEmail[]
+  casePick        CasePick?
 
   @@unique([atsProvider, providerJobId])
   @@index([matchScore])
@@ -118,6 +119,7 @@ model Application {
   interviewQuestions String       @default("") // questions to ask, one per line
   interviewNotes  String          @default("") // notes from recruiter and interview calls
   checklist       String          @default("{}")
+  caseStudiesSent String          @default("[]") // portfolio case-study slugs sent with this application
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   history         StatusHistory[]
@@ -228,4 +230,31 @@ model JobEmail {
   createdAt       DateTime  @default(now())
 
   @@index([jobId, sentAt])
+}
+
+/// A portfolio case study, imported from the candidate's own site. Text is the source of truth for picks.
+model CaseStudy {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  url       String
+  tags      String   @default("") // e.g. "Design System · Agentic AI"
+  years     String   @default("")
+  summary   String   @default("")
+  body      String   @default("")
+  active    Boolean  @default(true)
+  fetchedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Which case studies to lead with for one job, scored with the rubric.
+model CasePick {
+  id        String   @id @default(cuid())
+  jobId     String   @unique
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  data      String
+  model     String
+  costUsd   Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

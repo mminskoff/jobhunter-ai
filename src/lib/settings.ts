@@ -54,7 +54,7 @@ export interface AppSettings {
 
 export interface BudgetPrefs {
   monthlyCapUsd: number;
-  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean; emailTriage: boolean };
+  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean; emailTriage: boolean; casePicks: boolean };
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   targetRolesOnly: true,
   applicant: { linkedin: "", github: "", location: "", currentCompany: "", address: "", postalCode: "", selfId: { gender: "", race: "", hispanic: "", veteran: "", disability: "" } },
   autoRefresh: true,
-  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false } },
+  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false } },
 };
 
 function merge<T>(base: T, over: unknown): T {
