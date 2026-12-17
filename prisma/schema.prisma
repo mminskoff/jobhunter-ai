@@ -119,6 +119,7 @@ model Application {
   interviewQuestions String       @default("") // questions to ask, one per line
   interviewNotes  String          @default("") // notes from recruiter and interview calls
   checklist       String          @default("{}")
+  flagged         Boolean         @default(false) // flagged by hand for a follow-up
   caseStudiesSent String          @default("[]") // portfolio case-study slugs sent with this application
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt

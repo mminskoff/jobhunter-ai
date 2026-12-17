@@ -10,7 +10,8 @@ import { SORT_DEFAULT_DIR, buildJobOrder, buildJobWhere, parseFilters, sortBySta
 import { getSettings } from "@/lib/settings";
 import { SENIORITY_LEVELS, familyLabel } from "@/lib/roles";
 import { APPLICATION_STATUSES } from "@/lib/types";
-import { AppStatusBadge, CompanyAvatar, Empty, PageHeader, ScoreBadge, fmtDate, money } from "@/components/common";
+import { AppStatusBadge, CompanyAvatar, Empty, FollowUpChip, PageHeader, ScoreBadge, daysSince, fmtDate, money } from "@/components/common";
+import { followUpFlagMap } from "@/lib/apps/flags";
 import { ChevronDown, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
 import { fundingByCompany } from "@/lib/companies/funding";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
@@ -40,11 +41,11 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
   const skip = (pageNo - 1) * PAGE_SIZE;
   // Status order is applied in memory, so that sort fetches every match and then takes the page.
   const found = await prisma.job.findMany({
-    where, orderBy: buildJobOrder(f), include: { application: { select: { status: true } } },
+    where, orderBy: buildJobOrder(f), include: { application: { select: { status: true, appliedAt: true } } },
     ...(f.sort === "status" ? {} : { skip, take: PAGE_SIZE }),
   });
   const jobs = f.sort === "status" ? sortByStatus(found, APPLICATION_STATUSES, dir).slice(skip, skip + PAGE_SIZE) : found;
-  const contacts = await contactsByCompany(jobs.map((j) => j.companyName));
+  const [contacts, flags] = await Promise.all([contactsByCompany(jobs.map((j) => j.companyName)), followUpFlagMap()]);
   const pageHref = (n: number) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (v !== undefined && k !== "page") p.set(k, Array.isArray(v) ? v.join(",") : v);
@@ -205,7 +206,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
                   </TableCell>
                   <TableCell className="max-w-56 py-3 align-top text-xs whitespace-normal">{j.location ?? "Unknown"}<div className="text-muted-foreground capitalize">{j.remoteType}</div></TableCell>
                   <TableCell className="py-3 align-top text-xs whitespace-nowrap tabular-nums">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>
-                  <TableCell className="py-3 align-top text-xs"><AppStatusBadge status={j.application?.status ?? "Discovered"} /></TableCell>
+                  <TableCell className="py-3 align-top text-xs"><div className="flex flex-col items-start gap-1"><AppStatusBadge status={j.application?.status ?? "Discovered"} />{j.application?.appliedAt && <span className="text-muted-foreground">{daysSince(j.application.appliedAt)}d since applied</span>}{flags.get(j.id) && <FollowUpChip compact kind={flags.get(j.id)!.kind} quietDays={flags.get(j.id)!.quietDays} />}</div></TableCell>
                   <TableCell className="py-3 align-top text-xs whitespace-nowrap text-muted-foreground">{fmtDate(j.discoveredAt)}</TableCell>
                 </TableRow>
               ))}

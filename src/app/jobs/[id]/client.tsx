@@ -7,8 +7,10 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Flag } from "lucide-react";
 import { api, ErrorNote } from "@/components/client";
 import { APPLICATION_STATUSES } from "@/lib/types";
+import { FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
 
 /** Creates a tailored draft. `again` is the small header version shown once a draft already exists. */
 export function TailorButton({ jobId, llm, disabled, again }: { jobId: string; llm: boolean; disabled: boolean; again?: boolean }) {
@@ -51,7 +53,7 @@ export function DescriptionEditor({ jobId, initial }: { jobId: string; initial: 
 
 /** Status, applied date, notes and history. The guided Apply flow above handles the steps. */
 export function ApplicationPanel(props: {
-  jobId: string; status: string; notes: string; appliedAt: string;
+  jobId: string; status: string; notes: string; appliedAt: string; flagged: boolean; followUpDue: boolean;
   history: { id: string; from: string | null; to: string; at: string; note: string | null }[];
 }) {
   const router = useRouter();
@@ -64,7 +66,19 @@ export function ApplicationPanel(props: {
   };
   return (
     <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-3" aria-label="Tracking">
-      <h2>Tracking</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2>Tracking</h2>
+        <div className="flex items-center gap-1.5">
+          {(props.flagged || props.followUpDue) && (
+            <Button size="sm" variant="outline" data-testid="followed-up" onClick={() => post({ status: props.status, note: FOLLOWED_UP_NOTE })}>I followed up</Button>
+          )}
+          <Button size="sm" variant={props.flagged ? "secondary" : "ghost"} aria-pressed={props.flagged} data-testid="flag-toggle"
+            className={props.flagged ? "bg-orange-50 text-orange-700 hover:bg-orange-100" : ""}
+            onClick={() => post({ flagged: !props.flagged })}>
+            <Flag className={`size-3.5 ${props.flagged ? "fill-current" : ""}`} />{props.flagged ? "Flagged" : "Flag"}
+          </Button>
+        </div>
+      </div>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <div>
           <Label htmlFor="status" className="mb-1 text-xs text-muted-foreground">Status</Label>

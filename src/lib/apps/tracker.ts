@@ -57,11 +57,12 @@ export async function advanceTo(jobId: string, status: ApplicationStatus, note?:
   return setStatus(jobId, status, note);
 }
 
-export async function updateApplication(jobId: string, data: { notes?: string; interviewQuestions?: string; interviewNotes?: string; appliedAt?: string | null; checklist?: Record<string, boolean>; resumeVersionId?: string | null }) {
+export async function updateApplication(jobId: string, data: { flagged?: boolean; notes?: string; interviewQuestions?: string; interviewNotes?: string; appliedAt?: string | null; checklist?: Record<string, boolean>; resumeVersionId?: string | null }) {
   const app = await ensureApplication(jobId);
   return prisma.application.update({
     where: { id: app.id },
     data: {
+      ...(data.flagged !== undefined ? { flagged: data.flagged } : {}),
       ...(data.notes !== undefined ? { notes: data.notes } : {}),
       ...(data.interviewQuestions !== undefined ? { interviewQuestions: data.interviewQuestions } : {}),
       ...(data.interviewNotes !== undefined ? { interviewNotes: data.interviewNotes } : {}),

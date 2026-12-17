@@ -3,8 +3,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { APPLICATION_STATUSES } from "@/lib/types";
-import { CompanyAvatar, Empty, PageHeader, ScoreBadge, fmtDate } from "@/components/common";
-import { Inbox } from "lucide-react";
+import { CompanyAvatar, Empty, FollowUpChip, PageHeader, ScoreBadge, daysSince, fmtDate } from "@/components/common";
+import { followUpFlagMap } from "@/lib/apps/flags";
+import { Flag, Inbox } from "lucide-react";
 import { AppRow } from "./row";
 import { localDate } from "@/lib/text";
 import { CheckEmailButton } from "@/components/mail";
@@ -15,8 +16,10 @@ export const dynamic = "force-dynamic";
 export default async function Applications({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const status = sp.status;
+  const flaggedOnly = sp.flag === "1";
+  const flags = await followUpFlagMap();
   const apps = await prisma.application.findMany({
-    where: status ? { status } : { status: { not: "Discovered" } },
+    where: flaggedOnly ? { jobId: { in: [...flags.keys()] } } : status ? { status } : { status: { not: "Discovered" } },
     orderBy: { updatedAt: "desc" },
     include: { job: true },
   });
@@ -27,7 +30,8 @@ export default async function Applications({ searchParams }: { searchParams: Pro
     <div className="max-w-7xl space-y-4">
       <PageHeader title="Applications" description="Every status change is saved with a history. Jobs still at “Discovered” are hidden unless you filter for them." actions={mailConfigured() ? <CheckEmailButton lastScan={lastScan?.toISOString() ?? null} /> : <Link href="/settings#job-email" className="text-xs text-muted-foreground hover:text-foreground">Connect email →</Link>} />
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/applications" className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${!status ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border hover:bg-accent"}`}>Active</Link>
+        <Link href="/applications" className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${!status && !flaggedOnly ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border hover:bg-accent"}`}>Active</Link>
+        <Link href="/applications?flag=1" className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${flaggedOnly ? "bg-orange-600 text-white ring-orange-600" : "bg-orange-50 text-orange-700 ring-orange-600/20 hover:bg-orange-100"}`}><Flag className="size-3 fill-current" />Follow up<span className={flaggedOnly ? "opacity-80" : ""}>{flags.size}</span></Link>
         {APPLICATION_STATUSES.map((s) => (
           <Link key={s} href={`/applications?status=${encodeURIComponent(s)}`} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${status === s ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border hover:bg-accent"}`}>{s}<span className={status === s ? "opacity-80" : "text-muted-foreground"}>{countOf(s)}</span></Link>
         ))}
@@ -40,7 +44,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
               {apps.map((a) => (
                 <TableRow key={a.id} data-testid="application-row">
                   <TableCell className="align-top whitespace-normal"><ScoreBadge score={a.job.matchScore} /></TableCell>
-                  <TableCell className="align-top whitespace-normal"><div className="flex items-start gap-2.5"><CompanyAvatar name={a.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/jobs/${a.jobId}`}>{a.job.title}</Link><div className="text-xs text-muted-foreground">{a.job.companyName}</div></div></div></TableCell>
+                  <TableCell className="align-top whitespace-normal"><div className="flex items-start gap-2.5"><CompanyAvatar name={a.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/jobs/${a.jobId}`}>{a.job.title}</Link><div className="text-xs text-muted-foreground">{a.job.companyName}{a.appliedAt && <> · applied {daysSince(a.appliedAt)}d ago</>}</div>{flags.get(a.jobId) && <div className="mt-1"><FollowUpChip kind={flags.get(a.jobId)!.kind} quietDays={flags.get(a.jobId)!.quietDays} /></div>}</div></div></TableCell>
                   <AppRow jobId={a.jobId} status={a.status} appliedAt={(a.appliedAt ? localDate(a.appliedAt) : "")} notes={a.notes} />
                   <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(a.updatedAt)}</TableCell>
                 </TableRow>
