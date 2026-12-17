@@ -21,6 +21,8 @@ import { localDate } from "@/lib/text";
 import { ReferralCard } from "./referrals";
 import { contactsByCompany, referralMessage, referralPitch } from "@/lib/companies/connections";
 import { FundingBadge } from "@/components/signals";
+import { CasePicksCard } from "./case-picks";
+import { getCasePicks } from "@/lib/portfolio/picks";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const checklist = { ...DEFAULT_CHECKLIST, ...JSON.parse(job.application?.checklist || "{}") };
   const approved = job.resumes.find((r) => r.status === "approved");
   const pdf = await approvedResumePdf(job.id);
+  const [casePicks, caseCount] = await Promise.all([getCasePicks(job.id), prisma.caseStudy.count({ where: { active: true } })]);
   const formUrl = applicationUrl(job);
   const [prep, letter, contactMap, connCount, funding] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), prisma.connection.count(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } })]);
   const contacts = contactMap.get(job.companyName) ?? [];
@@ -86,6 +89,16 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
+          <CasePicksCard
+            key={casePicks?.updatedAt.toISOString() ?? "none"}
+            jobId={job.id}
+            picks={casePicks ? { ...casePicks, updatedAt: casePicks.updatedAt.toISOString() } : null}
+            caseCount={caseCount}
+            sent={JSON.parse(job.application?.caseStudiesSent || "[]") as string[]}
+            llm={llmConfigured()}
+            paused={settings.budget.paused.casePicks}
+            hasDescription={job.description.length >= 80}
+          />
           <EmailThread emails={job.emails} />
           <InterviewNotesCard key={job.application?.updatedAt.toISOString() ?? "none"} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
           <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
