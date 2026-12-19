@@ -3,6 +3,8 @@ import { prisma } from "../db";
 import { fetchBoard } from "./connectors";
 import { dedupeBatch, upsertJob } from "../jobs/store";
 import { updateCompanyFunding } from "../companies/funding";
+import { getSettings } from "../settings";
+import { feedOptions, jobNoun } from "../profiles/track";
 
 export interface RefreshSummary {
   company: string;
@@ -29,7 +31,9 @@ export async function refreshCompany(companyId: string): Promise<RefreshSummary>
     return { company: c.name, status: "unsupported", message: msg };
   }
 
-  const out = await fetchBoard(c.atsProvider, c.atsBoardId, c.name);
+  const settings = await getSettings();
+  const out = await fetchBoard(c.atsProvider, c.atsBoardId, c.name, feedOptions(settings));
+  const noun = jobNoun(settings);
   if (out.kind !== "ok") {
     // Failures never imply "no jobs" — keep existing jobs untouched.
     await prisma.company.update({
@@ -56,8 +60,8 @@ export async function refreshCompany(companyId: string): Promise<RefreshSummary>
   for (const name of new Set([c.name, ...jobs.map((j) => j.companyName)])) await updateCompanyFunding(name);
   const status = jobs.length ? "verified" : "verified_no_matches";
   const message = jobs.length
-    ? `Feed verified: ${out.total} postings, ${jobs.length} design-related stored (${created} new).`
-    : `Feed verified: ${out.total} postings, none design-related right now.`;
+    ? `Feed verified: ${out.total} postings, ${jobs.length} ${noun} jobs stored (${created} new).`
+    : `Feed verified: ${out.total} postings, no ${noun} jobs right now.`;
   await prisma.company.update({
     where: { id: c.id },
     data: {

@@ -50,11 +50,30 @@ export interface AppSettings {
   budget: BudgetPrefs;
   /** Refresh all company feeds about once a day while the app is running. */
   autoRefresh: boolean;
+  track: TrackPrefs;
+}
+
+/** What this profile is looking for. "design" is the original, tuned design-systems matcher; "general" works for any role. */
+export interface TrackPrefs {
+  kind: "design" | "general";
+  industry: string;
+  /** Roles picked in onboarding (also stored as role families). */
+  roles: string[];
+  /** Certifications, tools or skills to look for in postings. */
+  specifics: string[];
+  /** City or ZIP to search near, and how far (for job-search services like Adzuna). */
+  near: string;
+  radiusMiles: number;
+  workTypes: ("onsite" | "hybrid" | "remote")[];
+  schedule: ("full_time" | "part_time" | "contract")[];
+  pay: { min: number; period: "hour" | "year" };
+  /** Also search the tech company job boards. */
+  companyBoards: boolean;
 }
 
 export interface BudgetPrefs {
   monthlyCapUsd: number;
-  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean; emailTriage: boolean; casePicks: boolean };
+  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean; emailTriage: boolean; casePicks: boolean; resumeRead: boolean };
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -71,7 +90,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   targetRolesOnly: true,
   applicant: { linkedin: "", github: "", location: "", currentCompany: "", address: "", postalCode: "", selfId: { gender: "", race: "", hispanic: "", veteran: "", disability: "" } },
   autoRefresh: true,
-  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false } },
+  track: { kind: "design", industry: "design", roles: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" }, companyBoards: true },
+  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false, resumeRead: false } },
 };
 
 function merge<T>(base: T, over: unknown): T {
@@ -84,13 +104,21 @@ function merge<T>(base: T, over: unknown): T {
   return out as T;
 }
 
+/** Hosted testers can't raise their own AI cap above JOBHUNTER_PROFILE_CAP_USD, whatever is saved. */
+function enforceHostedCap(s: AppSettings): AppSettings {
+  if (process.env.JOBHUNTER_HOSTED !== "1") return s;
+  const max = Number(process.env.JOBHUNTER_PROFILE_CAP_USD ?? 2);
+  const cap = s.budget.monthlyCapUsd > 0 ? Math.min(s.budget.monthlyCapUsd, max) : max;
+  return { ...s, budget: { ...s.budget, monthlyCapUsd: cap } };
+}
+
 export async function getSettings(): Promise<AppSettings> {
   const row = await prisma.setting.findUnique({ where: { key: "app" } });
-  if (!row) return DEFAULT_SETTINGS;
+  if (!row) return enforceHostedCap(DEFAULT_SETTINGS);
   try {
-    return merge(DEFAULT_SETTINGS, JSON.parse(row.value));
+    return enforceHostedCap(merge(DEFAULT_SETTINGS, JSON.parse(row.value)));
   } catch {
-    return DEFAULT_SETTINGS;
+    return enforceHostedCap(DEFAULT_SETTINGS);
   }
 }
 

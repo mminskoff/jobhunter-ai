@@ -97,7 +97,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
-          <CasePicksCard
+          {(settings.track.kind !== "general" || caseCount > 0) && <CasePicksCard
             key={casePicks?.updatedAt.toISOString() ?? "none"}
             jobId={job.id}
             picks={casePicks ? { ...casePicks, updatedAt: casePicks.updatedAt.toISOString() } : null}
@@ -106,7 +106,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             llm={llmConfigured()}
             paused={settings.budget.paused.casePicks}
             hasDescription={job.description.length >= 80}
-          />
+          />}
           <EmailThread emails={job.emails} />
           <InterviewNotesCard key={job.application?.updatedAt.toISOString() ?? "none"} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
           <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />

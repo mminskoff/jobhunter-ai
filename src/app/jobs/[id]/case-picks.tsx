@@ -9,9 +9,9 @@ type Picks = PicksResult & { costUsd: number; updatedAt: string; stale: boolean 
 
 function Breakdown({ c }: { c: ScoredCase }) {
   return (
-    <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs text-muted-foreground xl:grid-cols-2">
+    <ul className="mt-2 grid gap-x-6 gap-y-1 text-xs text-muted-foreground max-w-xl">
       {RUBRIC.map((r) => (
-        <li key={r.key} className="grid grid-cols-[9rem_1fr_2.75rem] sm:grid-cols-[10rem_6rem_2.75rem] items-center gap-2">
+        <li key={r.key} className="grid grid-cols-[9rem_minmax(0,1fr)_2.75rem] items-center gap-2">
           <span className="truncate">{r.label}</span>
           <span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary/70" style={{ width: `${c.scores[r.key] * 10}%` }} /></span>
           <span className="text-right tabular-nums">{Math.round((c.scores[r.key] / 10) * r.weight)}/{r.weight}</span>

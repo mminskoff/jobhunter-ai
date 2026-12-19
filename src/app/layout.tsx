@@ -9,6 +9,21 @@ import { loadFollowUpFlags } from "@/lib/apps/flags";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { llmConfigured } from "@/lib/settings";
 import { spendSummary, usd } from "@/lib/spend";
+import { clientFor } from "@/lib/db";
+import { DEFAULT_PROFILE_ID, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
+import type { MasterProfile } from "@/lib/types";
+
+/** The original profile is named by its resume; others by what they entered in onboarding. */
+async function profileList(active: string) {
+  // Hosted testers only ever see their own profile.
+  if (hostedMode()) return otherProfiles().filter((p) => p.id === active).map((p) => ({ id: p.id, name: p.name, headline: p.headline }));
+  const row = await clientFor(DEFAULT_PROFILE_ID).profile.findUnique({ where: { id: "master" }, select: { data: true } }).catch(() => null);
+  const contact = row ? (JSON.parse(row.data) as MasterProfile).contact : null;
+  return [
+    { id: DEFAULT_PROFILE_ID, name: contact?.name || "My profile", headline: contact?.headline || undefined },
+    ...otherProfiles().map((p) => ({ id: p.id, name: p.name, headline: p.headline })),
+  ];
+}
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +31,15 @@ export const metadata: Metadata = { title: "JobHunter AI", description: "Local j
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const followUps = await loadFollowUpFlags().then((f) => f.length).catch(() => 0);
+  const activeProfile = await currentProfileId();
+  const profiles = await profileList(activeProfile);
   const spend = llmConfigured() ? await spendSummary().then((x) => usd(x.month)).catch(() => null) : null;
   return (
     <html lang="en">
       <body className="min-h-screen">
         <TooltipProvider delayDuration={200}>
           <div className="flex min-h-screen">
-            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} />
+            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} />
             <main className="min-w-0 flex-1 px-6 py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
                 <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">

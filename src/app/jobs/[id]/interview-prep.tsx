@@ -32,7 +32,7 @@ export function InterviewPrepCard({ jobId, company, prep, llm, paused }: { jobId
           <div>
             <h2>Interview prep · {company}</h2>
             <p className="text-xs text-muted-foreground">
-              {prep ? <>Researched {fmtDate(prep.updatedAt)} from {prep.sources.length} web sources · about ${prep.costUsd.toFixed(2)}</> : "How they interview designers, what they look for, and links worth reading. Researched on the web when you ask."}
+              {prep ? <>Researched {fmtDate(prep.updatedAt)} from {prep.sources.length} web sources · about ${prep.costUsd.toFixed(2)}</> : "How they interview, what they look for, and links worth reading. Researched on the web when you ask."}
             </p>
           </div>
         </div>

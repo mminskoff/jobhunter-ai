@@ -15,17 +15,24 @@ import { CalendarPicker } from "./calendar-picker";
 import { PortfolioPanel } from "./portfolio";
 import { caseResults, MIN_SENDS_FOR_RESULTS } from "@/lib/portfolio/picks";
 import { portfolioWebsite } from "@/lib/portfolio/import";
+import { JobSources } from "./job-sources";
+import { currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
+import { RemoveProfile } from "./remove-profile";
 
 export const dynamic = "force-dynamic";
 
 export default async function Settings() {
+  const profileId = await currentProfileId();
+  const isOriginal = profileId === "default";
+  const hosted = hostedMode();
   const [s, spend, bulk, connCount, lastConn] = await Promise.all([getSettings(), spendSummary(), bulkState(), prisma.connection.count(), prisma.connection.findFirst({ orderBy: { importedAt: "desc" }, select: { importedAt: true } })]);
   const [cases, results, site] = await Promise.all([prisma.caseStudy.findMany({ where: { active: true }, orderBy: { slug: "asc" } }), caseResults(), portfolioWebsite()]);
   const last = bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total} feeds.` : `Last refresh (${bulk.trigger ?? "manual"}) finished ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString()}: ${bulk.done} feeds, ${bulk.newJobs} new jobs, ${bulk.errors} errors.`) : null;
   return (
     <div className="max-w-4xl space-y-4">
       <PageHeader title="Settings" description="Your details for application forms, target roles and locations, and the Chrome Fill button." />
-      <section id="fill-button" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
+      <JobSources s={s} />
+      {!hosted && <section id="fill-button" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
         <h2>Fill button for Chrome (one-time setup)</h2>
         <p className="text-muted-foreground">
           Adds a <b>JobHunter ✓</b> button to Chrome. On a job application page, click it to fill your contact details and attach the tailored resume
@@ -38,10 +45,11 @@ export default async function Settings() {
           <li>Click the puzzle-piece icon in Chrome&apos;s toolbar and pin <b>JobHunter Fill</b> so the ✓ button stays visible.</li>
         </ol>
         <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update JobHunter, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
-      </section>
-      <section id="job-email" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Job email">
+      </section>}
+      {!hosted && <section id="job-email" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Job email">
         <h2>Job email (iCloud)</h2>
         <p>Status: {mailConfigured() ? <b className="text-emerald-700">Connected · use Check email on Applications</b> : <b>Not connected</b>}</p>
+        {!isOriginal && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[13px]">The email account in <code>.env</code> belongs to the original profile, so this profile never reads it. Email tracking for other profiles isn&apos;t available yet.</p>}
         <p className="text-muted-foreground">
           Finds recruiter emails about jobs you&apos;re tracking, marks interviews and rejections, adds scheduled interviews to your Mac&apos;s Calendar, and keeps each thread on the job page.
           It opens your inbox read-only and reads only the sender and subject of other mail. Messages that aren&apos;t about a tracked job are never downloaded, stored, or shown to the AI.
@@ -53,7 +61,7 @@ export default async function Settings() {
         </ol>
         <CalendarPicker />
         <p className="text-xs text-muted-foreground">With the AI on, each job email costs a fraction of a cent to sort (Haiku). Without it, simple rules sort them for free. You can revoke the password anytime at account.apple.com.</p>
-      </section>
+      </section>}
       <PortfolioPanel
         site={site}
         minSends={MIN_SENDS_FOR_RESULTS}
@@ -62,12 +70,13 @@ export default async function Settings() {
       <ConnectionsPanel count={connCount} importedAt={lastConn?.importedAt.toISOString() ?? null} />
       <SpendPanel initial={spend} llm={llmConfigured()} />
       <AutoRefreshToggle initial={s.autoRefresh} last={last} />
-      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
+      {!hosted && <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>
         <p>Status: {llmConfigured() ? <b className="text-emerald-700">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>
         <p className="text-stone-600">To enable LLM rewriting and semantic claim checks, add <code>ANTHROPIC_API_KEY=…</code> to <code>.env</code> in the project folder and restart the app. Optional: <code>LLM_MODEL</code> (default <code>claude-opus-5-5</code>). Without a key the app still scores jobs and drafts resumes by selecting and reordering verified bullets.</p>
-      </section>
+      </section>}
       <SettingsForm initial={s} />
+      {!isOriginal && <RemoveProfile id={profileId} name={otherProfiles().find((p) => p.id === profileId)?.name ?? "this profile"} />}
     </div>
   );
 }

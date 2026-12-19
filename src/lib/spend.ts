@@ -2,7 +2,7 @@
 import { prisma } from "./db";
 import { getSettings } from "./settings";
 
-export type PaidFeature = "tailor" | "judge" | "interviewPrep" | "coverLetter" | "emailTriage" | "casePicks";
+export type PaidFeature = "tailor" | "judge" | "interviewPrep" | "coverLetter" | "emailTriage" | "casePicks" | "resumeRead";
 
 export const FEATURE_LABELS: Record<PaidFeature, string> = {
   tailor: "Resume tailoring",
@@ -11,6 +11,7 @@ export const FEATURE_LABELS: Record<PaidFeature, string> = {
   coverLetter: "Cover letter drafts",
   emailTriage: "Job email sorting",
   casePicks: "Case-study picks",
+  resumeRead: "Reading resumes (new profiles)",
 };
 
 // USD per million tokens (platform.claude.com pricing, Dec 2026). Web search is $10 per 1,000 searches.

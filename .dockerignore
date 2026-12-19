@@ -1,0 +1,18 @@
+# Never upload personal data or secrets.
+.env*
+!.env.example
+*.pdf
+*.docx
+storage/
+prisma/*.db*
+exports/
+JobHunter.app/
+# Build output and tooling
+node_modules/
+.next/
+.next-app/
+.next-e2e/
+test-results/
+playwright-report/
+.git/
+.claude/
