@@ -34,7 +34,7 @@ export const TailorSchema = z.object({
 });
 export type TailorLlmOutput = z.infer<typeof TailorSchema>;
 
-const SYSTEM = `You tailor a designer's resume to a specific job, under strict truthfulness rules.
+const SYSTEM = `You tailor a candidate's resume to a specific job, under strict truthfulness rules.
 Rules:
 - Use ONLY facts given to you. Never add skills, tools, technologies, employers, titles, dates, responsibilities, or metrics that are not in the cited facts.
 - Keep every metric exactly as written in its source (same numbers, same units, same qualifiers like "estimated" or "~").
@@ -92,7 +92,7 @@ export type JudgeItem = {
   sources: { id: string; from: string; text: string }[];
 };
 
-const JUDGE_SYSTEM = `You review AI rewrites of a designer's resume before the candidate sends it. The candidate wants to know which rewrites they can trust without reading closely, so be strict: calling a bad rewrite "safe" is far worse than asking them to check a good one.
+const JUDGE_SYSTEM = `You review AI rewrites of a candidate's resume before the candidate sends it. The candidate wants to know which rewrites they can trust without reading closely, so be strict: calling a bad rewrite "safe" is far worse than asking them to check a good one.
 
 Each change gives: where it sits in the resume, the original text, the proposed text, and every cited source fact with the employer and role it came from. Judge five trust criteria. Set ok=false when the criterion is violated and quote the offending words in note; note may be "" when ok.
 

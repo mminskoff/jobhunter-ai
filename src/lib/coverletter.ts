@@ -20,7 +20,7 @@ export const LetterSchema = z.object({
 export type LetterParagraph = z.infer<typeof LetterSchema>["paragraphs"][number];
 export type CheckedParagraph = LetterParagraph & { issues: ClaimIssue[] };
 
-const SYSTEM = `You draft a short cover letter for a product designer, under strict truthfulness rules.
+const SYSTEM = `You draft a short cover letter for a job candidate, under strict truthfulness rules.
 - Use ONLY the verified resume facts and the job posting you are given. Never add skills, tools, employers, titles, dates, numbers, or outcomes that are not in the cited facts.
 - Keep numbers exactly as written in their source. Don't upgrade ownership (partnered stays partnered; contributed is not led).
 - 3–4 paragraphs, under 300 words total. Plain, specific, confident; no clichés ("I am excited to apply", "passionate", "rockstar").

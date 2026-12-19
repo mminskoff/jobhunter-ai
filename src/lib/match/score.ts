@@ -6,6 +6,7 @@ import { classifyRole, detectSeniority, familyLabel, isDesignRelated } from "../
 import type { MasterProfile, MatchComponent, MatchResult } from "../types";
 import { allFacts } from "../profile/parse";
 import { conceptHits, conceptLabel, DOMAINS, PROFILE_DOMAIN_EVIDENCE, SKILL_CONCEPTS } from "./taxonomy";
+import { scoreGeneral } from "./general";
 
 /** Themes where the resume is unusually strong — postings that emphasize them rank higher. */
 export const SIGNATURE_THEMES = ["design-systems", "agentic", "ai", "accessibility", "enterprise", "workflows", "ai-prototyping", "ai-eval", "design-ops", "ecommerce"];
@@ -26,6 +27,8 @@ export interface ScoreInput {
   salaryMax?: number | null;
   currency?: string | null;
   payPeriod?: string | null;
+  /** Where the job came from (e.g. "adzuna"), for sources whose results are already filtered by distance. */
+  source?: string | null;
 }
 
 /** Which skill concepts are evidenced by verified/user-confirmed facts. */
@@ -102,6 +105,7 @@ function compComponent(j: ScoreInput, s: AppSettings): { score: number | null; d
 }
 
 export function scoreJob(j: ScoreInput, profile: MasterProfile | null, settings: AppSettings = DEFAULT_SETTINGS): MatchResult {
+  if (settings.track?.kind === "general") return scoreGeneral(j, profile, settings);
   const w = settings.weights;
   const fam = classifyRole(j.title, settings.roles);
   const seniority = detectSeniority(j.title);
@@ -258,6 +262,7 @@ export function scoreJobRecord(job: Job, profile: MasterProfile | null, settings
       salaryMax: job.salaryMax,
       currency: job.currency,
       payPeriod: job.payPeriod,
+      source: job.atsProvider,
     },
     profile,
     settings,

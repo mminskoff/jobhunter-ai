@@ -104,19 +104,19 @@ export async function matchJobForUrl(url: string) {
 /** Everything the extension needs to fill one page. Contact details are always returned; the resume only for a matched job. */
 export async function fillDataForUrl(url: string, appUrl: string): Promise<FillData> {
   const [applicant, job] = await Promise.all([applicantDetails(), matchJobForUrl(url)]);
-  if (!job) return { applicant, job: null, resume: masterResume(), appUrl };
+  if (!job) return { applicant, job: null, resume: await masterResume(), appUrl };
   const [pdf, app] = await Promise.all([approvedResumePdf(job.id), prisma.application.findUnique({ where: { jobId: job.id } })]);
   return {
     applicant,
     job: { id: job.id, title: job.title, company: job.companyName, status: app?.status ?? "Discovered" },
-    resume: pdf ? { filename: pdf.filename, base64: fs.readFileSync(pdf.path).toString("base64"), kind: "tailored" } : masterResume(),
+    resume: pdf ? { filename: pdf.filename, base64: fs.readFileSync(pdf.path).toString("base64"), kind: "tailored" } : await masterResume(),
     appUrl,
   };
 }
 
 /** Your own resume file, unchanged, for jobs with no approved tailored version (or pages that aren't a saved job). */
-function masterResume(): FillData["resume"] {
-  const p = findResumePdf();
+async function masterResume(): Promise<FillData["resume"]> {
+  const p = await findResumePdf();
   if (!p || !/\.pdf$/i.test(p) || !fs.existsSync(p)) return null;
   return { filename: path.basename(p), base64: fs.readFileSync(p).toString("base64"), kind: "master" };
 }

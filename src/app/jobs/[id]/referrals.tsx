@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Copy, Check, Users } from "lucide-react";
+import { mutualsSearchUrl } from "@/lib/companies/linkedin-search";
 
 type Contact = { id: string; firstName: string; lastName: string; url: string | null; position: string | null; connectedOn: string | null; group?: string };
 const GROUP: Record<string, { label: string; tone: string }> = {
@@ -56,6 +57,10 @@ export function ReferralCard({ company, contacts, drafts, imported }: { company:
           <p className="text-xs text-muted-foreground">Based on their profiles when you exported. Check they still work there before reaching out.</p>
         </>
       )}
+      <div className="space-y-2 border-t border-stone-100 pt-3">
+        <p className="text-xs text-muted-foreground">Know someone who knows someone? LinkedIn shows people at {company} you share a connection with.</p>
+        <a href={mutualsSearchUrl(company)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="mutuals-link">Find mutual connections <ArrowUpRight /></a>
+      </div>
     </section>
   );
 }

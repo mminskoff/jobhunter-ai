@@ -19,6 +19,10 @@ import { fundingByCompany } from "@/lib/companies/funding";
 import { ContactsBadge, FundingBadge } from "@/components/signals";
 import { SearchBox } from "@/components/search-box";
 import { Mail } from "lucide-react";
+import { getSettings } from "@/lib/settings";
+import { jobNoun } from "@/lib/profiles/track";
+import { SearchNow } from "@/components/search-now";
+import { adzunaConfigured } from "@/lib/scout/adzuna";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +37,12 @@ const NEXT_BEST: Prisma.JobWhereInput = {
 
 const PIPELINE = ["Interested", "Resume Drafted", "Ready to Apply", "Applied", "Recruiter Screen", "Interviewing", "Offer"] as const;
 
-export default async function Overview() {
+export default async function Overview({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const settings = await getSettings();
+  const noun = jobNoun(settings);
+  const general = settings.track.kind === "general";
+  const noSource = general && !adzunaConfigured() && !settings.track.companyBoards;
   const [companies, verified, errors, jobs, high, applied, interviews, top, meta, nextCount, byStatus] = await Promise.all([
     prisma.company.count(),
     prisma.company.count({ where: { verificationStatus: { in: ["verified", "verified_no_matches"] } } }),
@@ -79,13 +88,26 @@ export default async function Overview() {
     <div className="max-w-6xl">
       <PageHeader
         title="Overview"
-        description={<>Find a strong match, tailor your resume from real facts, then apply. {meta ? <>Resume: <span className="text-foreground">{meta.sourceFile}</span></> : <Link className="text-primary underline" href="/studio">Import your resume to start</Link>}</>}
+        description={<>Find a strong match, tailor your resume from real facts, then apply. {meta?.sourceFile ? <>Resume: <span className="text-foreground">{meta.sourceFile}</span></> : <Link className="text-primary underline" href="/studio">Import your resume to start</Link>}</>}
         actions={<Link href="/jobs?minScore=75" className={buttonVariants()}><Sparkles /> Browse high matches</Link>}
       />
       <SearchBox size="lg" className="mb-5" />
+      {(sp.welcome || (general && jobs === 0)) && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3.5" data-testid="welcome-banner">
+          <div>
+            <div className="text-[15px] font-semibold">{noSource ? "Your profile is ready." : sp.welcome ? "You're all set. Your first search is running." : `No ${noun} jobs yet.`}</div>
+            <p className="text-[13px] text-muted-foreground">
+              {noSource
+                ? <>Local job search needs Adzuna connected. <Link href="/settings#job-sources" className="text-primary underline">Connect it in Settings</Link>, or add a job by link.</>
+                : "New matches show up here as they're found and scored. This can take a few minutes."}
+            </p>
+          </div>
+          {!noSource && <SearchNow watch label="Search again" />}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open design jobs" value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
+        <Stat label={`Open ${noun} jobs`} value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
         <Stat label="High matches" value={high} href="/jobs?minScore=75" icon={<Sparkles />} hint="Scoring 75 or more" />
         <Stat label="Applied" value={applied} href="/applications?status=Applied" icon={<Send />} tone="good" hint="Including later stages" />
         <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" icon={<MessagesSquare />} tone="good" />
@@ -113,7 +135,7 @@ export default async function Overview() {
           <div className="flex items-center justify-between border-b px-5 py-3">
             <div>
               <h2>Next best jobs to work on</h2>
-              <p className="text-xs text-muted-foreground" data-testid="next-best-count">Top {top.length} of {nextCount} design jobs scoring 60+ that you haven&apos;t started</p>
+              <p className="text-xs text-muted-foreground" data-testid="next-best-count">Top {top.length} of {nextCount} {noun} jobs scoring 60+ that you haven&apos;t started</p>
             </div>
             <Link href="/jobs?minScore=60" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary">See all {nextCount} <ArrowRight className="size-3.5" /></Link>
           </div>

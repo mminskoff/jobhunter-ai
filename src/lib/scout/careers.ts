@@ -12,6 +12,12 @@ import { robotsAllows } from "./manual";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const SEARCH = "designer";
+
+/** What to search for and which titles to keep (defaults: design roles). */
+export interface SiteSearch {
+  search?: string;
+  keep?: (title: string) => boolean;
+}
 const MAX_SCAN = 300; // search results to scan per site (sorted by relevance)
 
 function job(fields: Omit<NormalizedJob, "responsibilities" | "requirements" | "preferred" | "salaryMin" | "salaryMax" | "currency" | "payPeriod" | "remoteType">, workplace?: string | null): NormalizedJob {
@@ -66,7 +72,8 @@ export function normalizeWorkdayJob(info: any, companyName: string, board: strin
   }, info.remoteType ?? null);
 }
 
-export async function fetchWorkday(board: string, companyName: string): Promise<FeedOutcome> {
+export async function fetchWorkday(board: string, companyName: string, opts: SiteSearch = {}): Promise<FeedOutcome> {
+  const keep = opts.keep ?? isDesignRelated;
   const b = parseWorkdayBoard(board);
   if (!b) return { kind: "invalid_board", message: `Workday board "${board}" should look like tenant/wd5/site_name.` };
   const blocked = await blockedByRobots(`${b.api}/jobs`, "Workday");
@@ -78,7 +85,7 @@ export async function fetchWorkday(board: string, companyName: string): Promise<
       const res = await politeFetch(`${b.api}/jobs`, 600, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: SEARCH }),
+        body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: opts.search ?? SEARCH }),
       });
       const bad = httpProblem(res, "Workday");
       if (bad) return bad;
@@ -89,7 +96,7 @@ export async function fetchWorkday(board: string, companyName: string): Promise<
       if (data.jobPostings.length < 20 || offset + 20 >= total) break;
     }
     const jobs: NormalizedJob[] = [];
-    for (const h of hits.filter((x) => isDesignRelated(x.title ?? ""))) {
+    for (const h of hits.filter((x) => keep(x.title ?? ""))) {
       const r = await politeFetch(`${b.api}${h.externalPath}`, 600);
       // A rate limit part-way through must not look like a complete feed: missing jobs would be marked closed.
       if (r.status === 429) return { kind: "rate_limited", message: "Workday rate-limited the request (HTTP 429). Try again later." };
@@ -123,10 +130,11 @@ export function normalizeEightfoldJob(p: any, companyName: string, host: string)
   }, workplace);
 }
 
-export async function fetchEightfold(board: string, companyName: string): Promise<FeedOutcome> {
+export async function fetchEightfold(board: string, companyName: string, opts: SiteSearch = {}): Promise<FeedOutcome> {
+  const keep = opts.keep ?? isDesignRelated;
   const [host, domain] = board.split("/");
   if (!host || !domain) return { kind: "invalid_board", message: `Eightfold board "${board}" should look like careers.example.com/example.com.` };
-  const search = (start: number) => `https://${host}/api/apply/v2/jobs?domain=${encodeURIComponent(domain)}&query=${SEARCH}&start=${start}&num=10&sort_by=relevance`;
+  const search = (start: number) => `https://${host}/api/apply/v2/jobs?domain=${encodeURIComponent(domain)}&query=${encodeURIComponent(opts.search ?? SEARCH)}&start=${start}&num=10&sort_by=relevance`;
   const blocked = await blockedByRobots(search(0), "Eightfold");
   if (blocked) return blocked;
   try {
@@ -142,7 +150,7 @@ export async function fetchEightfold(board: string, companyName: string): Promis
       all.push(...data.positions);
       if (data.positions.length < 10 || start + 10 >= total) break;
     }
-    const jobs = all.filter((p) => isDesignRelated(p.name ?? "")).map((p) => normalizeEightfoldJob(p, companyName, host));
+    const jobs = all.filter((p) => keep(p.name ?? "")).map((p) => normalizeEightfoldJob(p, companyName, host));
     return { kind: "ok", jobs, total };
   } catch (e) {
     return { kind: "feed_error", message: `${companyName} request failed: ${(e as Error).message}` };
@@ -189,8 +197,9 @@ export function normalizeAppleJob(d: any, companyName = "Apple"): NormalizedJob 
   }, d.homeOffice === true ? "Remote" : d.homeOffice === false ? "On-site" : null); // Apple's own remote-eligible flag
 }
 
-export async function fetchApple(_board: string, companyName = "Apple"): Promise<FeedOutcome> {
-  const search = (page: number) => `https://jobs.apple.com/en-us/search?search=${SEARCH}&sort=relevance&location=united-states-USA&page=${page}`;
+export async function fetchApple(_board: string, companyName = "Apple", opts: SiteSearch = {}): Promise<FeedOutcome> {
+  const keep = opts.keep ?? isDesignRelated;
+  const search = (page: number) => `https://jobs.apple.com/en-us/search?search=${encodeURIComponent(opts.search ?? SEARCH)}&sort=relevance&location=united-states-USA&page=${page}`;
   const blocked = await blockedByRobots(search(1), "Apple");
   if (blocked) return blocked;
   try {
@@ -208,7 +217,7 @@ export async function fetchApple(_board: string, companyName = "Apple"): Promise
       if (s.searchResults.length < 20) break;
     }
     const jobs: NormalizedJob[] = [];
-    for (const h of hits.filter((x) => isDesignRelated(x.postingTitle ?? ""))) {
+    for (const h of hits.filter((x) => keep(x.postingTitle ?? ""))) {
       const r = await politeFetch(`https://jobs.apple.com/en-us/details/${h.reqId ?? h.id}/${h.transformedPostingTitle ?? ""}`, 600, { headers: { Accept: "text/html" } });
       const d = r.ok ? appleHydration(await r.text())?.loaderData?.jobDetails?.jobsData : null;
       jobs.push(normalizeAppleJob(d ?? h, companyName));

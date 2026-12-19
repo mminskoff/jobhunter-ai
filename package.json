@@ -9,7 +9,7 @@
     "app:build": "NEXT_DIST_DIR=.next-app next build",
     "app:start": "NEXT_DIST_DIR=.next-app next start -H 127.0.0.1 -p 3000",
     "app:install": "bash scripts/app/install.sh && bash scripts/app/make-dock-app.sh",
-    "app:update": "npm run app:build && launchctl kickstart -k gui/$(id -u)/com.jobhunter.app",
+    "app:update": "npm run app:build && launchctl kickstart -k gui/$(id -u)/com.jobhunter.app && (launchctl kickstart -k gui/$(id -u)/com.jobhunter.testers 2>/dev/null || true)",
     "app:uninstall": "bash scripts/app/uninstall.sh",
     "practice:install": "bash scripts/app/practice-install.sh",
     "practice:link": "grep -a -o 'https://[a-z0-9-]*\\.trycloudflare\\.com' storage/logs/practice-link.log | tail -1",
@@ -17,7 +17,7 @@
     "practice:uninstall": "bash scripts/app/practice-uninstall.sh",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "db:push": "prisma db push",
+    "db:push": "prisma db push && npm run db:schema",
     "setup": "prisma db push && tsx scripts/setup.ts",
     "refresh:top": "tsx scripts/setup.ts --refresh-top",
     "test": "vitest run",
@@ -25,7 +25,13 @@
     "test:e2e": "playwright test",
     "probe:ats": "tsx scripts/probe-ats.ts",
     "eval:judge": "tsx --env-file=.env scripts/judge-eval.ts",
-    "build:extension": "tsx scripts/build-extension.ts"
+    "build:extension": "tsx scripts/build-extension.ts",
+    "db:schema": "prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/schema.sql",
+    "testers:install": "bash scripts/app/testers-install.sh",
+    "testers:restart": "launchctl kickstart -k gui/$(id -u)/com.jobhunter.testers",
+    "testers:share": "/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --bg 3200",
+    "testers:link": "/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel status",
+    "testers:uninstall": "bash scripts/app/testers-uninstall.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

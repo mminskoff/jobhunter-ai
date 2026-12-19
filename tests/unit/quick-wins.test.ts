@@ -53,3 +53,13 @@ describe("applied date", () => {
     expect(daysSince(new Date(now.getTime() + 3600_000), now)).toBe(0);
   });
 });
+
+import { mutualsSearchUrl } from "@/lib/companies/linkedin-search";
+describe("mutualsSearchUrl", () => {
+  it("searches LinkedIn people at the company, 2nd degree only", () => {
+    const u = new URL(mutualsSearchUrl(" Oscar Health "));
+    expect(u.origin + u.pathname).toBe("https://www.linkedin.com/search/results/people/");
+    expect(u.searchParams.get("keywords")).toBe("Oscar Health");
+    expect(u.searchParams.get("network")).toBe('["S"]');
+  });
+});

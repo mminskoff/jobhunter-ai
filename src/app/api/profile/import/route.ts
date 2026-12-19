@@ -24,7 +24,7 @@ export const POST = handle(async (req: Request) => {
   } else {
     const b = (await req.json().catch(() => ({}))) as { overwrite?: boolean };
     overwrite = Boolean(b.overwrite);
-    filePath = findResumePdf();
+    filePath = await findResumePdf();
     if (!filePath) throw new Error("No resume PDF/DOCX found in the project folder.");
   }
   const { profile, replaced } = await importResume(filePath, { overwrite });

@@ -2,6 +2,9 @@
    Used by the "Refresh feeds" button and by the daily automatic refresh. */
 import { prisma } from "../db";
 import { refreshCompany } from "./refresh";
+import { getSettings } from "../settings";
+import { adzunaConfigured, refreshAdzuna } from "./adzuna";
+import { currentProfileId, profileContext } from "../profiles/registry";
 
 const KEY = "bulkRefresh";
 export const FEED_PROVIDERS = ["greenhouse", "lever", "ashby", "workday", "eightfold", "apple"];
@@ -36,9 +39,28 @@ export async function startBulkRefresh(opts: { tierMax?: number; trigger?: "manu
     orderBy: [{ tier: "asc" }, { name: "asc" }],
     select: { id: true, name: true },
   });
-  const state: BulkState = { running: true, startedAt: Date.now(), total: companies.length, done: 0, current: "", errors: 0, newJobs: 0, trigger: opts.trigger ?? "manual" };
+  const s = await getSettings();
+  const useAdzuna = s.track.kind === "general" && adzunaConfigured();
+  const useBoards = s.track.kind !== "general" || s.track.companyBoards;
+  if (!useBoards) companies.length = 0;
+  const state: BulkState = { running: true, startedAt: Date.now(), total: companies.length + (useAdzuna ? 1 : 0), done: 0, current: "", errors: 0, newJobs: 0, trigger: opts.trigger ?? "manual" };
   await setState(state);
-  void (async () => {
+  // The refresh keeps running after the request ends, so pin it to this profile.
+  const profileId = await currentProfileId();
+  void profileContext.run(profileId, async () => {
+    if (useAdzuna) {
+      state.current = "Adzuna job search";
+      await setState(state);
+      try {
+        const r = await refreshAdzuna();
+        if (!r.ok) state.errors++;
+        state.newJobs += r.created ?? 0;
+      } catch {
+        state.errors++;
+      }
+      state.done++;
+      await setState(state);
+    }
     for (const c of companies) {
       state.current = c.name;
       try {
@@ -56,7 +78,7 @@ export async function startBulkRefresh(opts: { tierMax?: number; trigger?: "manu
     state.finishedAt = Date.now();
     await setState(state);
     console.info(`[refresh] ${state.trigger} refresh finished: ${state.done} feeds, ${state.newJobs} new jobs, ${state.errors} errors`);
-  })();
+  });
   return state;
 }
 

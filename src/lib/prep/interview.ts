@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { prisma } from "../db";
-import { llmConfigured } from "../settings";
+import { getSettings, llmConfigured } from "../settings";
 import { llmModel, LlmUnavailable } from "../tailor/llm";
 import { assertBudget, recordUsage } from "../spend";
 
@@ -32,7 +32,17 @@ Rules:
 - If sources disagree or are older than about 2 years, say so.
 - Mark general product-design interview advice as "general advice" so it isn't mistaken for company-specific facts.`;
 
-const STRUCTURE_SYSTEM = `Turn research notes about a company's product-design interviews into the requested structure.
+/** Same research for any field (non-design profiles). */
+const RESEARCH_SYSTEM_GENERAL = `You research how a specific employer hires for a given role, for a candidate preparing to apply.
+Search the web for: the employer's own careers pages about hiring; candidate reports (Glassdoor, Indeed reviews, Reddit, forums); and recent news about the employer.
+Write research notes in plain text with these headings: Employer, The team or workplace, Hiring process, What they look for, Questions candidates report, Tips, Candidate reports.
+Rules:
+- Report only what your sources say. Tie each claim to its source in the notes (name the site).
+- Say clearly when something is not documented. Never invent stages, questions, people, pay, or numbers.
+- If sources disagree or are older than about 2 years, say so.
+- Mark general interview advice for this kind of role as "general advice" so it isn't mistaken for employer-specific facts.`;
+
+const STRUCTURE_SYSTEM = `Turn research notes about a company's interviews into the requested structure.
 Use only what the notes say. Keep company-specific facts separate from general advice: prefix general advice with "General: ".
 Leave a list empty rather than guess. linkUrls must be copied exactly from the SOURCES list (pick the 3–8 most useful for the candidate).
 confidence: high = several recent company-specific sources agree; medium = some company-specific detail; low = mostly general advice.
@@ -63,13 +73,14 @@ export function keepKnownLinks(urls: string[], sources: PrepSource[]): PrepSourc
 
 export async function researchInterviewPrep(companyName: string, roleTitle: string, jobId?: string): Promise<StoredPrep> {
   const c = client();
+  const general = (await getSettings()).track.kind === "general";
   await assertBudget("interviewPrep");
   const model = llmModel();
   let cost = 0;
 
   // Step 1: research with web search. Server-side search can pause a long turn; send it back to continue.
   const messages: Anthropic.MessageParam[] = [
-    { role: "user", content: `Company: ${companyName}\nRole the candidate is applying for: ${roleTitle}\n\nResearch how ${companyName} interviews product designers and write the notes.` },
+    { role: "user", content: `Company: ${companyName}\nRole the candidate is applying for: ${roleTitle}\n\nResearch how ${companyName} ${general ? `hires for this role` : "interviews product designers"} and write the notes.` },
   ];
   const allContent: Anthropic.ContentBlock[] = [];
   let notes = "";
@@ -77,7 +88,7 @@ export async function researchInterviewPrep(companyName: string, roleTitle: stri
     const res = await c.messages.create({
       model,
       max_tokens: 8000,
-      system: RESEARCH_SYSTEM,
+      system: general ? RESEARCH_SYSTEM_GENERAL : RESEARCH_SYSTEM,
       output_config: { effort: "low" },
       tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 6 }],
       messages,

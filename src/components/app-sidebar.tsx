@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Plus, Settings, Users } from "lucide-react";
 import { SearchBox } from "./search-box";
+import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
 import { cn } from "cn";
 
 const GROUPS: { label: string; items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] }[] = [
@@ -32,7 +33,7 @@ function isActive(path: string, href: string) {
   return path === href || path.startsWith(href + "/");
 }
 
-export function AppSidebar({ llm, spend, followUps = 0 }: { llm: boolean; spend: string | null; followUps?: number }) {
+export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false }: { llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean }) {
   const path = usePathname();
   const item = (href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
     const active = isActive(path, href);
@@ -67,6 +68,7 @@ export function AppSidebar({ llm, spend, followUps = 0 }: { llm: boolean; spend:
           <span className="block text-[11px] text-muted-foreground">Local · private</span>
         </span>
       </Link>
+      <ProfileSwitcher profiles={profiles} activeId={activeProfile} locked={hosted} />
       <Link
         href="/jobs/new"
         className="mb-2 flex items-center gap-2 rounded-xl border border-sidebar-border bg-card px-3 py-2 text-[14px] font-medium text-foreground shadow-card transition-colors hover:bg-accent hover:text-accent-foreground"

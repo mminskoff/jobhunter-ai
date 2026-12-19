@@ -5,6 +5,7 @@ import path from "node:path";
 import { prisma } from "../db";
 import type { MasterProfile, ResumeDoc } from "../types";
 import { parseResumeText } from "./parse";
+import { currentProfileId, DEFAULT_PROFILE_ID, hostedMode, profileDir } from "../profiles/registry";
 
 export const PROJECT_ROOT = process.cwd();
 export const STORAGE_DIR = path.join(PROJECT_ROOT, "storage");
@@ -94,7 +95,16 @@ export function profileToDoc(p: MasterProfile): ResumeDoc {
   return structuredClone(doc);
 }
 
-export function findResumePdf(): string | null {
+export async function findResumePdf(): Promise<string | null> {
+  // Other profiles keep their own resume file in their profile folder.
+  const id = await currentProfileId();
+  if (id !== DEFAULT_PROFILE_ID) {
+    const dir = profileDir(id);
+    const own = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => /^original\.(pdf|docx)$/i.test(f)) : undefined;
+    return own ? path.join(dir, own) : null;
+  }
+  // The hosted copy never looks for a resume in the project folder.
+  if (hostedMode()) return null;
   const files = fs.readdirSync(PROJECT_ROOT).filter((f) => /resume|minskoff/i.test(f) && /\.(pdf|docx)$/i.test(f));
   return files.length ? path.join(PROJECT_ROOT, files[0]) : null;
 }

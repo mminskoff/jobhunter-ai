@@ -4,6 +4,7 @@
    2. Only sender and subject are read at first. A message whose headers fail the job filter is never downloaded.
    3. Only messages that pass and match a job you're tracking are stored or shown to the AI. */
 import Anthropic from "@anthropic-ai/sdk";
+import { hostedMode, isDefaultProfile } from "../profiles/registry";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
@@ -18,7 +19,8 @@ import { addToCalendar, removeFromCalendar } from "./calendar";
 import { getInterviewCalendar } from "./calendar-pref";
 import { classifyRules, isCanceled, isJobMail, isRecruiterScreen, matchJob, meetingLink, parseIcs, statusFor, zonedTime, type MailKind, type Meeting, type TrackedJob } from "./filter";
 
-export const mailConfigured = () => Boolean(process.env.ICLOUD_EMAIL?.trim() && process.env.ICLOUD_APP_PASSWORD?.trim());
+/** The iCloud account in .env belongs to the original profile; other profiles never read that inbox. */
+export const mailConfigured = () => !hostedMode() && isDefaultProfile() && Boolean(process.env.ICLOUD_EMAIL?.trim() && process.env.ICLOUD_APP_PASSWORD?.trim());
 
 const LAST_SCAN = "mail.lastScanAt";
 const FIRST_SCAN_DAYS = 30;

@@ -16,7 +16,7 @@ async function main() {
   const r = await importCompanyCsv(csv);
   console.log(`Companies: ${r.created} created, ${r.updated} updated, ${r.preview.counts.invalid} invalid rows.`);
 
-  const resume = findResumePdf();
+  const resume = await findResumePdf();
   if (resume) {
     const before = fs.statSync(resume).mtimeMs;
     const { profile, replaced } = await importResume(resume);

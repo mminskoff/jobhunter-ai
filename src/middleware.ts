@@ -1,20 +1,41 @@
-/* Password gate for the shared practice copy. Only active when JOBHUNTER_PASSWORD is set
-   (the practice copy sets it; your own app on this Mac does not). */
+/* Gates for shared copies. Your own app on this Mac sets none of these, so nothing here runs for it.
+   - JOBHUNTER_PASSWORD: a shared password (practice copy and hosted tester copy).
+   - JOBHUNTER_HOSTED=1: each browser must have its own profile; new visitors go to the welcome wizard. */
 import { NextResponse, type NextRequest } from "next/server";
+import { PROFILE_COOKIE, knownProfile } from "@/lib/profiles/registry";
 
 export const config = { runtime: "nodejs", matcher: "/((?!_next/static|_next/image|favicon.ico).*)" };
 
+/** Pages and APIs a visitor without a profile may use: the wizard and what it calls. */
+const OPEN_TO_NEW = [/^\/welcome$/, /^\/api\/onboarding\//, /^\/api\/profiles$/, /^\/api\/health$/, /^\/api\/logos\//];
+/** Never available on the hosted copy (your Mac's email, calendar, and the Chrome Fill helper). */
+const HOSTED_BLOCKED = [/^\/api\/mail\//, /^\/api\/fill\//, /^\/api\/profiles\/switch$/];
+
+function passwordOk(req: NextRequest, password: string): boolean {
+  const [scheme, encoded] = (req.headers.get("authorization") ?? "").split(" ");
+  if (scheme !== "Basic" || !encoded) return false;
+  const decoded = Buffer.from(encoded, "base64").toString("utf8");
+  return decoded.slice(decoded.indexOf(":") + 1) === password;
+}
+
 export function middleware(req: NextRequest) {
   const password = process.env.JOBHUNTER_PASSWORD;
-  if (!password) return NextResponse.next();
-  const header = req.headers.get("authorization") ?? "";
-  const [scheme, encoded] = header.split(" ");
-  if (scheme === "Basic" && encoded) {
-    const decoded = Buffer.from(encoded, "base64").toString("utf8");
-    if (decoded.slice(decoded.indexOf(":") + 1) === password) return NextResponse.next();
+  const hosted = process.env.JOBHUNTER_HOSTED === "1";
+  const realm = hosted ? "JobHunter tester copy" : "JobHunter practice copy";
+  // Railway's health check can't send the password; the health route shows no personal data.
+  if (hosted && req.nextUrl.pathname === "/api/health") return NextResponse.next();
+  if (password && !passwordOk(req, password)) {
+    return new NextResponse(`${realm}: password required.`, { status: 401, headers: { "WWW-Authenticate": `Basic realm="${realm}", charset="UTF-8"` } });
   }
-  return new NextResponse("JobHunter practice copy: password required.", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="JobHunter practice copy", charset="UTF-8"' },
-  });
+  if (!hosted) return NextResponse.next();
+
+  const path = req.nextUrl.pathname;
+  if (HOSTED_BLOCKED.some((r) => r.test(path))) return NextResponse.json({ error: "Not available on the tester copy." }, { status: 404 });
+  const hasProfile = knownProfile(req.cookies.get(PROFILE_COOKIE)?.value);
+  if (hasProfile || OPEN_TO_NEW.some((r) => r.test(path))) return NextResponse.next();
+  if (path.startsWith("/api/")) return NextResponse.json({ error: "Set up your profile first." }, { status: 401 });
+  // Relative redirect: behind Tailscale/Railway the server's own URL is localhost, not the public link.
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+  const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
+  return NextResponse.redirect(new URL("/welcome", `${proto}://${host}`));
 }

@@ -3,6 +3,7 @@ import type { AtsProvider, FeedOutcome, NormalizedJob } from "../types";
 import { isDesignRelated } from "../roles";
 import { normalizeAshbyJob, normalizeGreenhouseJob, normalizeLeverJob } from "./normalize";
 import { fetchApple, fetchEightfold, fetchWorkday } from "./careers";
+import { CAREER_SITE_PROVIDERS } from "../types";
 
 const UA = "JobHunterAI-local/0.1 (personal job search tool)";
 
@@ -29,6 +30,15 @@ function classify(res: Response, provider: string, board: string): FeedOutcome |
 export interface FetchOptions {
   /** Only keep design-related postings (default true). Totals still count all postings. */
   designOnly?: boolean;
+  /** Which titles to keep instead of design roles (used by non-design profiles). */
+  keep?: (title: string) => boolean;
+  /** Search terms for career sites that need a search (Workday, Eightfold, Apple). One search per term. */
+  searches?: string[];
+}
+
+function keeper(opts: FetchOptions): (title: string) => boolean {
+  if (opts.designOnly === false) return () => true;
+  return opts.keep ?? isDesignRelated;
 }
 
 export async function fetchGreenhouse(board: string, companyName: string, opts: FetchOptions = {}): Promise<FeedOutcome> {
@@ -39,7 +49,7 @@ export async function fetchGreenhouse(board: string, companyName: string, opts: 
     if (bad) return bad;
     const data = await res.json();
     const all = (data.jobs ?? []) as { title: string; id: number }[];
-    const keep = opts.designOnly === false ? all : all.filter((j) => isDesignRelated(j.title));
+    const keep = all.filter((j) => keeper(opts)(j.title));
     const jobs: NormalizedJob[] = [];
     for (const j of keep) {
       // Pay ranges are only exposed on the single-job endpoint.
@@ -72,7 +82,7 @@ export async function fetchLever(site: string, companyName: string, opts: FetchO
       if (page.length < limit) break;
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const keep = (all as any[]).filter((j) => opts.designOnly === false || isDesignRelated(j.text ?? ""));
+    const keep = (all as any[]).filter((j) => keeper(opts)(j.text ?? ""));
     return { kind: "ok", jobs: keep.map((j) => normalizeLeverJob(j, companyName)), total: all.length };
   } catch (e) {
     return { kind: "feed_error", message: `Lever request failed: ${(e as Error).message}` };
@@ -88,14 +98,27 @@ export async function fetchAshby(board: string, companyName: string, opts: Fetch
     if (!Array.isArray(data.jobs)) return { kind: "feed_error", message: "Ashby returned an unexpected payload." };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const listed = (data.jobs as any[]).filter((j) => j.isListed !== false);
-    const keep = listed.filter((j) => opts.designOnly === false || isDesignRelated(j.title ?? ""));
+    const keep = listed.filter((j) => keeper(opts)(j.title ?? ""));
     return { kind: "ok", jobs: keep.map((j) => normalizeAshbyJob(j, companyName)), total: listed.length };
   } catch (e) {
     return { kind: "feed_error", message: `Ashby request failed: ${(e as Error).message}` };
   }
 }
 
-export async function fetchBoard(provider: string, board: string, companyName: string, opts?: FetchOptions): Promise<FeedOutcome> {
+export async function fetchBoard(provider: string, board: string, companyName: string, opts: FetchOptions = {}): Promise<FeedOutcome> {
+  // Career sites search by keyword: run one search per term and merge the results.
+  if ((CAREER_SITE_PROVIDERS as readonly string[]).includes(provider) && opts.searches && opts.searches.length) {
+    const byId = new Map<string, NormalizedJob>();
+    let total = 0;
+    for (const search of opts.searches) {
+      const out = await fetchCareerSite(provider, board, companyName, { search, keep: opts.keep });
+      if (out.kind !== "ok") return out;
+      total = Math.max(total, out.total);
+      for (const j of out.jobs) byId.set(j.providerJobId ?? j.sourceUrl ?? j.title, j);
+    }
+    return { kind: "ok", jobs: [...byId.values()], total };
+  }
+  if ((CAREER_SITE_PROVIDERS as readonly string[]).includes(provider)) return fetchCareerSite(provider, board, companyName, { keep: opts.keep });
   switch (provider as AtsProvider) {
     case "greenhouse":
       return fetchGreenhouse(board, companyName, opts);
@@ -103,15 +126,15 @@ export async function fetchBoard(provider: string, board: string, companyName: s
       return fetchLever(board, companyName, opts);
     case "ashby":
       return fetchAshby(board, companyName, opts);
-    case "workday":
-      return fetchWorkday(board, companyName);
-    case "eightfold":
-      return fetchEightfold(board, companyName);
-    case "apple":
-      return fetchApple(board, companyName);
     default:
       return { kind: "unsupported", message: `"${provider}" is not supported yet (Greenhouse, Lever, Ashby, Workday, Eightfold and Apple are).` };
   }
+}
+
+function fetchCareerSite(provider: string, board: string, companyName: string, o: { search?: string; keep?: (t: string) => boolean }): Promise<FeedOutcome> {
+  if (provider === "workday") return fetchWorkday(board, companyName, o);
+  if (provider === "eightfold") return fetchEightfold(board, companyName, o);
+  return fetchApple(board, companyName, o);
 }
 
 /* ---------- Single-job fetch (used by manual URL entry) ---------- */
