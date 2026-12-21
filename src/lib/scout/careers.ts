@@ -17,7 +17,12 @@ const SEARCH = "designer";
 export interface SiteSearch {
   search?: string;
   keep?: (title: string) => boolean;
+  /** Jobs already saved with details; their detail pages are skipped (see FetchOptions.known). */
+  known?: Map<string, string>;
 }
+
+/** The "/job/..." part of a Workday link, which the search results and saved links share. */
+export const workdayJobPath = (url: string) => (url.includes("/job/") ? url.slice(url.indexOf("/job/")) : "");
 const MAX_SCAN = 300; // search results to scan per site (sorted by relevance)
 
 function job(fields: Omit<NormalizedJob, "responsibilities" | "requirements" | "preferred" | "salaryMin" | "salaryMax" | "currency" | "payPeriod" | "remoteType">, workplace?: string | null): NormalizedJob {
@@ -97,6 +102,12 @@ export async function fetchWorkday(board: string, companyName: string, opts: Sit
     }
     const jobs: NormalizedJob[] = [];
     for (const h of hits.filter((x) => keep(x.title ?? ""))) {
+      const path = workdayJobPath(h.externalPath ?? "");
+      const saved = path ? opts.known?.get(path) : undefined;
+      if (saved) {
+        jobs.push({ ...normalizeWorkdayJob({ title: h.title, externalUrl: `${b.origin}/${b.site}${path}` }, companyName, board), providerJobId: saved, partial: true });
+        continue;
+      }
       const r = await politeFetch(`${b.api}${h.externalPath}`, 600);
       // A rate limit part-way through must not look like a complete feed: missing jobs would be marked closed.
       if (r.status === 429) return { kind: "rate_limited", message: "Workday rate-limited the request (HTTP 429). Try again later." };
@@ -218,6 +229,10 @@ export async function fetchApple(_board: string, companyName = "Apple", opts: Si
     }
     const jobs: NormalizedJob[] = [];
     for (const h of hits.filter((x) => keep(x.postingTitle ?? ""))) {
+      if (opts.known?.has(String(h.positionId ?? h.reqId ?? h.id))) {
+        jobs.push({ ...normalizeAppleJob(h, companyName), partial: true });
+        continue;
+      }
       const r = await politeFetch(`https://jobs.apple.com/en-us/details/${h.reqId ?? h.id}/${h.transformedPostingTitle ?? ""}`, 600, { headers: { Accept: "text/html" } });
       const d = r.ok ? appleHydration(await r.text())?.loaderData?.jobDetails?.jobsData : null;
       jobs.push(normalizeAppleJob(d ?? h, companyName));

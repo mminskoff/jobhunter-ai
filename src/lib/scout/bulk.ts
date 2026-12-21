@@ -21,19 +21,30 @@ export interface BulkState {
   trigger?: "manual" | "daily";
 }
 
+/** Companies refreshed at the same time. */
+const PARALLEL = 4;
+
 async function setState(v: BulkState) {
   await prisma.setting.upsert({ where: { key: KEY }, create: { key: KEY, value: JSON.stringify(v) }, update: { value: JSON.stringify(v) } });
 }
 
+/* Profiles with a refresh running in this server process. A saved "running" state that isn't here
+   was cut off by a restart, so it shows as finished instead of blocking the button for 45 minutes. */
+const g = globalThis as unknown as { __bulkRunning?: Set<string> };
+const runningHere = (g.__bulkRunning ??= new Set<string>());
+
 export async function bulkState(): Promise<BulkState | null> {
   const cur = await prisma.setting.findUnique({ where: { key: KEY } });
-  return cur ? (JSON.parse(cur.value) as BulkState) : null;
+  if (!cur) return null;
+  const s = JSON.parse(cur.value) as BulkState;
+  if (s.running && !runningHere.has(await currentProfileId())) return { ...s, running: false, current: "", finishedAt: s.finishedAt ?? s.startedAt };
+  return s;
 }
 
 /** Starts a refresh unless one is already running (a run older than 45 minutes is treated as stuck). */
 export async function startBulkRefresh(opts: { tierMax?: number; trigger?: "manual" | "daily" } = {}): Promise<BulkState> {
   const cur = await bulkState();
-  if (cur?.running && Date.now() - cur.startedAt < 45 * 60 * 1000) return cur;
+  if (cur?.running) return cur;
   const companies = await prisma.company.findMany({
     where: { atsProvider: { in: FEED_PROVIDERS }, atsBoardId: { not: null }, ...(opts.tierMax ? { tier: { lte: opts.tierMax } } : {}) },
     orderBy: [{ tier: "asc" }, { name: "asc" }],
@@ -47,37 +58,52 @@ export async function startBulkRefresh(opts: { tierMax?: number; trigger?: "manu
   await setState(state);
   // The refresh keeps running after the request ends, so pin it to this profile.
   const profileId = await currentProfileId();
+  runningHere.add(profileId);
   void profileContext.run(profileId, async () => {
-    if (useAdzuna) {
-      state.current = "Adzuna job search";
-      await setState(state);
-      try {
-        const r = await refreshAdzuna();
-        if (!r.ok) state.errors++;
-        state.newJobs += r.created ?? 0;
-      } catch {
-        state.errors++;
+    try {
+      if (useAdzuna) {
+        state.current = "Adzuna job search";
+        await setState(state);
+        try {
+          const r = await refreshAdzuna();
+          if (!r.ok) state.errors++;
+          state.newJobs += r.created ?? 0;
+        } catch {
+          state.errors++;
+        }
+        state.done++;
+        await setState(state);
       }
-      state.done++;
+      // A few companies at a time. Each site still gets its own spacing between requests (politeFetch),
+      // so this only overlaps different sites, like a slow careers site with quick job boards.
+      const queue = [...companies];
+      const inFlight = new Set<string>();
+      const worker = async () => {
+        for (let c = queue.shift(); c; c = queue.shift()) {
+          inFlight.add(c.name);
+          state.current = [...inFlight].join(", ");
+          try {
+            const r = await refreshCompany(c.id);
+            if (!["verified", "verified_no_matches"].includes(r.status)) state.errors++;
+            state.newJobs += r.created ?? 0;
+          } catch {
+            state.errors++;
+          }
+          inFlight.delete(c.name);
+          state.done++;
+          state.current = [...inFlight].join(", ");
+          await setState(state);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, companies.length) }, worker));
+      state.running = false;
+      state.current = "";
+      state.finishedAt = Date.now();
       await setState(state);
+      console.info(`[refresh] ${state.trigger} refresh finished: ${state.done} feeds, ${state.newJobs} new jobs, ${state.errors} errors`);
+    } finally {
+      runningHere.delete(profileId);
     }
-    for (const c of companies) {
-      state.current = c.name;
-      try {
-        const r = await refreshCompany(c.id);
-        if (!["verified", "verified_no_matches"].includes(r.status)) state.errors++;
-        state.newJobs += r.created ?? 0;
-      } catch {
-        state.errors++;
-      }
-      state.done++;
-      await setState(state);
-    }
-    state.running = false;
-    state.current = "";
-    state.finishedAt = Date.now();
-    await setState(state);
-    console.info(`[refresh] ${state.trigger} refresh finished: ${state.done} feeds, ${state.newJobs} new jobs, ${state.errors} errors`);
   });
   return state;
 }

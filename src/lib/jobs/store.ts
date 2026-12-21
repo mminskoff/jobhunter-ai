@@ -72,6 +72,16 @@ export async function upsertJob(j: NormalizedJob, companyId?: string | null, opt
       : null;
   if (!existing && canonicalUrl) existing = await prisma.job.findUnique({ where: { canonicalUrl } });
 
+  // Details weren't re-fetched: keep everything saved, just confirm it's still listed.
+  if (j.partial) {
+    if (existing) {
+      await prisma.job.update({ where: { id: existing.id }, data: { lastVerifiedAt: now, listingStatus: "open" } });
+      return { id: existing.id, created: false, duplicateOf: existing.id };
+    }
+    // Shouldn't happen (partial jobs come from saved ones), but never save a job without its details.
+    return { id: "", created: false };
+  }
+
   let id: string;
   let created = false;
   if (existing) {

@@ -25,6 +25,8 @@ export interface NormalizedJob {
   atsProvider: AtsProvider | "manual";
   providerJobId?: string | null;
   rawSource?: unknown;
+  /** Details weren't fetched again because the job is already saved: only confirm it's still open. */
+  partial?: boolean;
 }
 
 export type FeedOutcome =
