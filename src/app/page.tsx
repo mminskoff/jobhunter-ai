@@ -23,6 +23,7 @@ import { getSettings } from "@/lib/settings";
 import { jobNoun } from "@/lib/profiles/track";
 import { SearchNow } from "@/components/search-now";
 import { adzunaConfigured } from "@/lib/scout/adzuna";
+import { currentProfileId, hostedMode } from "@/lib/profiles/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const noun = jobNoun(settings);
   const general = settings.track.kind === "general";
   const noSource = general && !adzunaConfigured() && !settings.track.companyBoards;
+  // Job email is only for your own profile on this Mac (never the tester copy).
+  const showMail = !hostedMode() && (await currentProfileId()) === "default";
   const [companies, verified, errors, jobs, high, applied, interviews, top, meta, nextCount, byStatus] = await Promise.all([
     prisma.company.count(),
     prisma.company.count({ where: { verificationStatus: { in: ["verified", "verified_no_matches"] } } }),
@@ -141,7 +144,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </div>
           {top.length === 0 ? (
             <p className="p-5 text-sm text-muted-foreground">
-              No scored jobs yet. <Link className="underline" href="/companies">Refresh company feeds</Link> or <Link className="underline" href="/jobs/new">add a job</Link>.
+              No scored jobs yet. {general ? <Link className="underline" href="/settings#job-sources">Search for jobs</Link> : <Link className="underline" href="/companies">Refresh company feeds</Link>} or <Link className="underline" href="/jobs/new">add a job</Link>.
             </p>
           ) : (
             <ul className="divide-y">
@@ -164,7 +167,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </Card>
 
         <div className="space-y-4">
-          <Card className="gap-0 py-0" aria-label="Latest job email" data-testid="latest-emails">
+          {showMail && <Card className="gap-0 py-0" aria-label="Latest job email" data-testid="latest-emails">
             <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
               <span className="flex items-center gap-2"><Mail className="size-4 text-primary" /><h2>Latest job email</h2></span>
               <Link href="/inbox" className="text-sm text-primary hover:underline">Inbox →</Link>
@@ -183,7 +186,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                 ))}
               </ul>
             )}
-          </Card>
+          </Card>}
           <Card className="gap-0 py-0" aria-label="Referral leads" data-testid="referral-leads">
             <div className="flex items-center gap-2 border-b px-5 py-3"><Users className="size-4 text-primary" /><h2>Referral leads</h2></div>
             {connCount === 0 ? (
