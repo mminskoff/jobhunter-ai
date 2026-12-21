@@ -200,9 +200,12 @@ export function industryById(id: string): IndustryPreset {
   return INDUSTRIES.find((i) => i.id === id) ?? OTHER_INDUSTRY;
 }
 
+/** Most roles a profile can pick: 5 for one field, 8 across several. */
+export const maxRoles = (industryCount: number) => (industryCount > 1 ? 8 : 5);
+
 /** Role families for the matcher, from the roles someone picked (presets keep their synonyms). */
-export function roleFamiliesFor(industryId: string, roles: string[]) {
-  const presets = industryById(industryId).roles;
+export function roleFamiliesFor(industryIds: string | string[], roles: string[]) {
+  const presets = [industryIds].flat().flatMap((id) => industryById(id).roles);
   return roles.map((label, i) => {
     const p = presets.find((x) => x.label.toLowerCase() === label.toLowerCase());
     const terms = [...new Set((p?.terms ?? [label.toLowerCase()]).map((t) => t.trim()).filter(Boolean))];

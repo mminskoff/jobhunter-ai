@@ -15,6 +15,7 @@ export const POST = handle(async (req: Request) => {
     phone: String(b.phone ?? "").trim().slice(0, 40),
     near: String(b.near ?? "").trim().slice(0, 80),
     industry: String(b.industry ?? "other"),
+    industries: clean(b.industries).slice(0, 5),
     roles: clean(b.roles).slice(0, 8),
     specifics: clean(b.specifics),
     avoid: clean(b.avoid),

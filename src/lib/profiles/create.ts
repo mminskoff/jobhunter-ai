@@ -74,6 +74,8 @@ export interface OnboardingInput {
   phone: string;
   near: string;
   industry: string;
+  /** Every field picked in the wizard (several allowed). Falls back to `industry`. */
+  industries?: string[];
   roles: string[];
   specifics: string[];
   avoid: string[];
@@ -103,12 +105,13 @@ export function profileCapUsd(): number {
 }
 
 export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
-  const preset = industryById(i.industry);
+  const ids = [...new Set((i.industries?.length ? i.industries : [i.industry]).map((x) => industryById(x).id))];
+  const presets = ids.map(industryById);
   const { city, state } = splitPlace(i.near);
   const yearly = i.pay.min * (i.pay.period === "hour" ? 2080 : 1);
   return {
     ...DEFAULT_SETTINGS,
-    roles: { families: roleFamiliesFor(i.industry, i.roles), excludeTerms: i.avoid.map((x) => x.toLowerCase()) },
+    roles: { families: roleFamiliesFor(ids, i.roles), excludeTerms: i.avoid.map((x) => x.toLowerCase()) },
     seniorityFit: { senior: 90, staff: 90, principal: 90, lead: 90, unknown: 85, mid: 85, manager: 70, director: 60, junior: 75 },
     priorityDomains: [],
     compensation: { reference: yearly || 0, floor: yearly || 0 },
@@ -117,7 +120,8 @@ export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
     budget: { ...DEFAULT_SETTINGS.budget, monthlyCapUsd: profileCapUsd() },
     track: {
       kind: "general",
-      industry: preset.id,
+      industry: ids[0],
+      industries: ids,
       roles: i.roles,
       specifics: i.specifics,
       near: i.near,
@@ -125,7 +129,7 @@ export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
       workTypes: i.workTypes,
       schedule: i.schedule,
       pay: i.pay,
-      companyBoards: preset.companyBoards,
+      companyBoards: presets.some((p) => p.companyBoards),
     },
   };
 }

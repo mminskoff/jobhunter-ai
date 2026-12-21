@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 type State = { running: boolean; total?: number; done?: number; current?: string; newJobs?: number };
 
 /** Runs every job source for this profile (Adzuna and/or company boards) and shows progress. */
-export function SearchNow({ label = "Search now", watch = false }: { label?: string; watch?: boolean }) {
+/** `updated`: when the last search finished, already worded (e.g. "3 hours ago"), shown when idle. */
+export function SearchNow({ label = "Search now", watch = false, updated }: { label?: string; watch?: boolean; updated?: string }) {
   const router = useRouter();
   const [s, setS] = useState<State>({ running: false });
   useEffect(() => {
@@ -40,7 +41,11 @@ export function SearchNow({ label = "Search now", watch = false }: { label?: str
         {s.running ? <><Loader2 className="animate-spin" /> Searching {s.done ?? 0}/{s.total ?? "…"}</> : <><Search /> {label}</>}
       </Button>
       {s.running && s.current && <span className="text-xs text-muted-foreground">{s.current}</span>}
-      {!s.running && typeof s.newJobs === "number" && s.total ? <span className="text-xs text-muted-foreground">Last search: {s.newJobs} new jobs</span> : null}
+      {!s.running && typeof s.newJobs === "number" && s.total ? (
+        <span className="text-xs text-muted-foreground" data-testid="last-search">Updated {updated ?? "just now"} · {s.newJobs} new {s.newJobs === 1 ? "job" : "jobs"}</span>
+      ) : !s.running && updated ? (
+        <span className="text-xs text-muted-foreground" data-testid="last-search">Updated {updated}</span>
+      ) : null}
     </span>
   );
 }

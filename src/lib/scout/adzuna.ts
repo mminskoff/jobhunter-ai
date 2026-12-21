@@ -93,7 +93,7 @@ export async function refreshAdzuna(): Promise<AdzunaState> {
     await saveState(st);
     return st;
   }
-  const roles = s.track.roles.slice(0, 6);
+  const roles = s.track.roles.slice(0, 8);
   if (!roles.length) {
     const st = { at: new Date().toISOString(), ok: false, message: "Pick at least one role to search for." };
     await saveState(st);

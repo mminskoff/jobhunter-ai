@@ -10,7 +10,7 @@ import {
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { IndustryPreset } from "@/lib/profiles/industries";
+import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Wrench, HardHat, Code, Palette, HeartPulse, UtensilsCrossed, Truck, ShoppingBag, Briefcase, GraduationCap, Sparkles,
@@ -39,7 +39,8 @@ interface Draft {
   email: string;
   phone: string;
   near: string;
-  industry: string;
+  /** Every field picked, in the order picked. */
+  industries: string[];
   roles: string[];
   specifics: string[];
   avoid: string[];
@@ -50,7 +51,7 @@ interface Draft {
 }
 
 const EMPTY: Draft = {
-  step: 0, resume: null, name: "", email: "", phone: "", near: "", industry: "", roles: [], specifics: [], avoid: [],
+  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], roles: [], specifics: [], avoid: [],
   workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" },
 };
 
@@ -149,7 +150,11 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
   useEffect(() => {
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
-      if (saved) setD({ ...EMPTY, ...JSON.parse(saved) });
+      if (saved) {
+        const old = JSON.parse(saved) as Partial<Draft> & { industry?: string };
+        const industries = old.industries ?? (old.industry ? [old.industry] : []);
+        setD({ ...EMPTY, ...old, industries });
+      }
     } catch {
       /* start fresh */
     }
@@ -159,13 +164,25 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
     if (loaded) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
   }, [d, loaded]);
 
-  const industry = industries.find((i) => i.id === d.industry);
+  const picked = d.industries.map((id) => industries.find((i) => i.id === id)).filter((i): i is IndustryPreset => Boolean(i));
+  const presetRoles = picked.flatMap((i) => i.roles.map((r) => r.label));
+  const presetSpecifics = [...new Set(picked.flatMap((i) => i.specifics))];
+  const roleLimit = maxRoles(picked.length);
+  const anyBoards = picked.some((i) => i.companyBoards);
+  /** Pick or unpick a field. Unpicking drops that field's suggested roles and skills you'd chosen. */
+  const toggleIndustry = (ind: IndustryPreset) => {
+    if (!d.industries.includes(ind.id)) return set({ industries: [...d.industries, ind.id] });
+    const rest = picked.filter((i) => i.id !== ind.id);
+    const keepRole = (r: string) => !ind.roles.some((x) => x.label === r) || rest.some((i) => i.roles.some((x) => x.label === r));
+    const keepSpec = (s: string) => !ind.specifics.includes(s) || rest.some((i) => i.specifics.includes(s));
+    set({ industries: d.industries.filter((x) => x !== ind.id), roles: d.roles.filter(keepRole), specifics: d.specifics.filter(keepSpec) });
+  };
   const valid = useMemo(() => {
     switch (d.step) {
       case 2:
         return Boolean(d.name.trim()) && Boolean(d.near.trim());
       case 3:
-        return Boolean(d.industry);
+        return d.industries.length > 0;
       case 4:
         return d.roles.length > 0;
       case 5:
@@ -174,7 +191,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
         return true;
     }
   }, [d]);
-  const why = d.step === 2 ? "Add your name and where you want to work." : d.step === 3 ? "Pick an industry." : d.step === 4 ? "Pick at least one role." : d.step === 5 ? "Pick a work type and schedule." : "";
+  const why = d.step === 2 ? "Add your name and where you want to work." : d.step === 3 ? "Pick at least one field." : d.step === 4 ? "Pick at least one role." : d.step === 5 ? "Pick a work type and schedule." : "";
 
   const go = useCallback((step: number) => setD((x) => ({ ...x, step: Math.max(0, Math.min(STEPS.length - 1, step)) })), []);
   const next = useCallback(() => valid && go(d.step + 1), [valid, go, d.step]);
@@ -210,7 +227,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
       const res = await fetch("/api/profiles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...d, token: d.resume?.token }),
+        body: JSON.stringify({ ...d, industry: d.industries[0] ?? "other", token: d.resume?.token }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create the profile.");
@@ -390,21 +407,19 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
             <div className="space-y-6">
               <div>
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">What field are you in?</h1>
-                <p className="mt-1 text-[14px] text-muted-foreground">This sets up the roles and skills we look for.</p>
+                <p className="mt-1 text-[14px] text-muted-foreground">Pick one or more. This sets up the roles and skills we look for.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Industry">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry">
                 {industries.map((ind) => {
                   const Icon = ICONS[ind.icon] ?? Sparkles;
-                  const on = d.industry === ind.id;
+                  const on = d.industries.includes(ind.id);
                   return (
                     <button
                       key={ind.id}
                       type="button"
-                      role="radio"
-                      aria-checked={on}
+                      aria-pressed={on}
                       data-testid={`industry-${ind.id}`}
-                      onClick={() => set({ industry: ind.id, roles: d.industry === ind.id ? d.roles : [], specifics: d.industry === ind.id ? d.specifics : [] })}
-                      onDoubleClick={() => { set({ industry: ind.id }); go(4); }}
+                      onClick={() => toggleIndustry(ind)}
                       className={cn(
                         "group relative flex items-start gap-3 rounded-2xl border bg-white p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md",
                         on ? "border-primary ring-2 ring-primary/25" : "border-stone-200/80",
@@ -427,27 +442,30 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
             <div className="space-y-6">
               <div>
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">Which roles are you after?</h1>
-                <p className="mt-1 text-[14px] text-muted-foreground">Pick up to five. We also catch common other names for each (like &quot;auto mechanic&quot; for Automotive Technician).</p>
+                <p className="mt-1 text-[14px] text-muted-foreground">Pick up to {roleLimit === 8 ? "eight" : "five"}. We also catch common other names for each (like &quot;auto mechanic&quot; for Automotive Technician).</p>
               </div>
               <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
-                {industry && industry.roles.length > 0 && (
-                  <div className="flex flex-wrap gap-2" data-testid="role-chips">
-                    {industry.roles.map((r) => (
-                      <Chip key={r.label} on={d.roles.includes(r.label)} onClick={() => (d.roles.includes(r.label) || d.roles.length < 5) && set({ roles: toggle(d.roles, r.label) })}>{r.label}</Chip>
-                    ))}
+                {picked.filter((i) => i.roles.length > 0).map((ind) => (
+                  <div key={ind.id} data-testid={`role-chips-${ind.id}`}>
+                    {picked.length > 1 && <div className="mb-2 text-[12px] font-medium tracking-wide text-muted-foreground uppercase">{ind.label}</div>}
+                    <div className="flex flex-wrap gap-2" data-testid="role-chips">
+                      {ind.roles.map((r) => (
+                        <Chip key={r.label} on={d.roles.includes(r.label)} onClick={() => (d.roles.includes(r.label) || d.roles.length < roleLimit) && set({ roles: toggle(d.roles, r.label) })}>{r.label}</Chip>
+                      ))}
+                    </div>
                   </div>
-                )}
-                {d.roles.filter((r) => !industry?.roles.some((p) => p.label === r)).length > 0 && (
+                ))}
+                {d.roles.filter((r) => !presetRoles.includes(r)).length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {d.roles.filter((r) => !industry?.roles.some((p) => p.label === r)).map((r) => <Chip key={r} on removable onClick={() => set({ roles: d.roles.filter((x) => x !== r) })}>{r}</Chip>)}
+                    {d.roles.filter((r) => !presetRoles.includes(r)).map((r) => <Chip key={r} on removable onClick={() => set({ roles: d.roles.filter((x) => x !== r) })}>{r}</Chip>)}
                   </div>
                 )}
-                <div className={cn(industry && industry.roles.length > 0 && "border-t pt-4")}>
-                  <div className="mb-2 text-[13px] font-medium">{industry && industry.roles.length > 0 ? "Not listed? Add your own" : "Type the job titles you want"}</div>
-                  <AddTag placeholder="e.g. Fleet Maintenance Manager" onAdd={(v) => d.roles.length < 5 && !d.roles.includes(v) && set({ roles: [...d.roles, v] })} />
+                <div className={cn(presetRoles.length > 0 && "border-t pt-4")}>
+                  <div className="mb-2 text-[13px] font-medium">{presetRoles.length > 0 ? "Not listed? Add your own" : "Type the job titles you want"}</div>
+                  <AddTag placeholder="e.g. Fleet Maintenance Manager" onAdd={(v) => d.roles.length < roleLimit && !d.roles.includes(v) && set({ roles: [...d.roles, v] })} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">{d.roles.length}/5 picked</p>
+              <p className="text-xs text-muted-foreground">{d.roles.length}/{roleLimit} picked</p>
             </div>
           )}
 
@@ -484,8 +502,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
                 </Section>
                 <Section title="Anything specific?" hint="Certifications, tools or skills you have. Jobs that ask for them rank higher.">
                   <div className="flex flex-wrap gap-2">
-                    {(industry?.specifics ?? []).map((s) => <Chip key={s} on={d.specifics.includes(s)} onClick={() => set({ specifics: toggle(d.specifics, s) })}>{s}</Chip>)}
-                    {d.specifics.filter((s) => !industry?.specifics.includes(s)).map((s) => <Chip key={s} on removable onClick={() => set({ specifics: d.specifics.filter((x) => x !== s) })}>{s}</Chip>)}
+                    {presetSpecifics.map((s) => <Chip key={s} on={d.specifics.includes(s)} onClick={() => set({ specifics: toggle(d.specifics, s) })}>{s}</Chip>)}
+                    {d.specifics.filter((s) => !presetSpecifics.includes(s)).map((s) => <Chip key={s} on removable onClick={() => set({ specifics: d.specifics.filter((x) => x !== s) })}>{s}</Chip>)}
                   </div>
                   <AddTag placeholder="Add your own" onAdd={(v) => !d.specifics.includes(v) && set({ specifics: [...d.specifics, v] })} />
                 </Section>
@@ -507,7 +525,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
                 {[
                   { step: 1, label: "Resume", value: d.resume ? d.resume.file : "Skipped (add one later in Resume Studio)" },
                   { step: 2, label: "You", value: [d.name, d.near, d.email, d.phone].filter(Boolean).join(" · ") },
-                  { step: 3, label: "Field", value: industry?.label ?? "" },
+                  { step: 3, label: picked.length > 1 ? "Fields" : "Field", value: picked.map((i) => i.label).join(", ") },
                   { step: 4, label: "Roles", value: d.roles.join(", ") },
                   {
                     step: 5,
@@ -532,10 +550,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
               <div className="rounded-2xl bg-white/70 px-4 py-3 text-[13px] text-muted-foreground ring-1 ring-stone-200/80">
                 <b className="font-medium text-foreground">Where jobs come from: </b>
                 {[
-                  industry?.companyBoards ? "company job boards (Greenhouse, Lever, Workday and more)" : null,
+                  anyBoards ? "company job boards (Greenhouse, Lever, Workday and more)" : null,
                   adzuna ? `Adzuna's job search near ${d.near || "you"}` : null,
                 ].filter(Boolean).join(" and ") || "Adzuna's job search, once it's connected in Settings → Job sources. Until then you can add jobs by link"}
-                {industry?.companyBoards && !adzuna ? ". Connect Adzuna in Settings for local jobs too" : ""}.
+                {anyBoards && !adzuna ? ". Connect Adzuna in Settings for local jobs too" : ""}.
               </div>
               {createError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{createError}</p>}
             </div>

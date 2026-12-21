@@ -63,3 +63,15 @@ describe("mutualsSearchUrl", () => {
     expect(u.searchParams.get("network")).toBe('["S"]');
   });
 });
+
+describe("timeAgo", () => {
+  it("words how long ago a search ran", async () => {
+    const { timeAgo } = await import("@/lib/text");
+    const now = Date.UTC(2026, 11, 21, 12);
+    expect(timeAgo(now - 20_000, now)).toBe("just now");
+    expect(timeAgo(now - 12 * 60_000, now)).toBe("12 min ago");
+    expect(timeAgo(now - 3 * 3600_000, now)).toBe("3 hours ago");
+    expect(timeAgo(now - 26 * 3600_000, now)).toBe("yesterday");
+    expect(timeAgo(now - 4 * 86400_000, now)).toBe("4 days ago");
+  });
+});
