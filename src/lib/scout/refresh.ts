@@ -1,4 +1,5 @@
 /* Job Scout — refresh a company's feed, record verification status honestly. */
+import { workdayJobPath } from "./careers";
 import { prisma } from "../db";
 import { fetchBoard } from "./connectors";
 import { dedupeBatch, upsertJob } from "../jobs/store";
@@ -32,7 +33,18 @@ export async function refreshCompany(companyId: string): Promise<RefreshSummary>
   }
 
   const settings = await getSettings();
-  const out = await fetchBoard(c.atsProvider, c.atsBoardId, c.name, feedOptions(settings));
+  // Jobs already saved with a description don't need their detail pages fetched again.
+  const saved = await prisma.job.findMany({
+    where: { companyId: c.id, atsProvider: c.atsProvider, providerJobId: { not: null }, description: { not: "" } },
+    select: { providerJobId: true, sourceUrl: true },
+  });
+  const known = new Map<string, string>();
+  for (const j of saved) {
+    known.set(j.providerJobId!, j.providerJobId!);
+    const path = c.atsProvider === "workday" && j.sourceUrl ? workdayJobPath(j.sourceUrl) : "";
+    if (path) known.set(path, j.providerJobId!);
+  }
+  const out = await fetchBoard(c.atsProvider, c.atsBoardId, c.name, { ...feedOptions(settings), known });
   const noun = jobNoun(settings);
   if (out.kind !== "ok") {
     // Failures never imply "no jobs" — keep existing jobs untouched.
@@ -48,7 +60,7 @@ export async function refreshCompany(companyId: string): Promise<RefreshSummary>
   const seen = new Set<string>();
   for (const j of jobs) {
     const r = await upsertJob(j, c.id);
-    seen.add(r.id);
+    if (r.id) seen.add(r.id);
     if (r.created) created++;
   }
   // Jobs from this feed that disappeared are marked closed (not deleted).

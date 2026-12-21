@@ -34,6 +34,8 @@ export interface FetchOptions {
   keep?: (title: string) => boolean;
   /** Search terms for career sites that need a search (Workday, Eightfold, Apple). One search per term. */
   searches?: string[];
+  /** Jobs already saved with details: provider job id (or a Workday "/job/..." path) → saved provider job id. Their detail pages are skipped. */
+  known?: Map<string, string>;
 }
 
 function keeper(opts: FetchOptions): (title: string) => boolean {
@@ -52,6 +54,11 @@ export async function fetchGreenhouse(board: string, companyName: string, opts: 
     const keep = all.filter((j) => keeper(opts)(j.title));
     const jobs: NormalizedJob[] = [];
     for (const j of keep) {
+      // Already saved: the list has what we need to confirm it's open, so skip the extra request.
+      if (opts.known?.has(String(j.id))) {
+        jobs.push({ ...normalizeGreenhouseJob(j, companyName, undefined), partial: true });
+        continue;
+      }
       // Pay ranges are only exposed on the single-job endpoint.
       let pay: unknown[] | undefined;
       try {
@@ -111,14 +118,14 @@ export async function fetchBoard(provider: string, board: string, companyName: s
     const byId = new Map<string, NormalizedJob>();
     let total = 0;
     for (const search of opts.searches) {
-      const out = await fetchCareerSite(provider, board, companyName, { search, keep: opts.keep });
+      const out = await fetchCareerSite(provider, board, companyName, { search, keep: opts.keep, known: opts.known });
       if (out.kind !== "ok") return out;
       total = Math.max(total, out.total);
       for (const j of out.jobs) byId.set(j.providerJobId ?? j.sourceUrl ?? j.title, j);
     }
     return { kind: "ok", jobs: [...byId.values()], total };
   }
-  if ((CAREER_SITE_PROVIDERS as readonly string[]).includes(provider)) return fetchCareerSite(provider, board, companyName, { keep: opts.keep });
+  if ((CAREER_SITE_PROVIDERS as readonly string[]).includes(provider)) return fetchCareerSite(provider, board, companyName, { keep: opts.keep, known: opts.known });
   switch (provider as AtsProvider) {
     case "greenhouse":
       return fetchGreenhouse(board, companyName, opts);
@@ -131,7 +138,7 @@ export async function fetchBoard(provider: string, board: string, companyName: s
   }
 }
 
-function fetchCareerSite(provider: string, board: string, companyName: string, o: { search?: string; keep?: (t: string) => boolean }): Promise<FeedOutcome> {
+function fetchCareerSite(provider: string, board: string, companyName: string, o: { search?: string; keep?: (t: string) => boolean; known?: Map<string, string> }): Promise<FeedOutcome> {
   if (provider === "workday") return fetchWorkday(board, companyName, o);
   if (provider === "eightfold") return fetchEightfold(board, companyName, o);
   return fetchApple(board, companyName, o);

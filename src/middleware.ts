@@ -11,11 +11,23 @@ const OPEN_TO_NEW = [/^\/welcome$/, /^\/api\/onboarding\//, /^\/api\/profiles$/,
 /** Never available on the hosted copy (your Mac's email, calendar, and the Chrome Fill helper). */
 const HOSTED_BLOCKED = [/^\/api\/mail\//, /^\/api\/fill\//, /^\/api\/profiles\/switch$/];
 
+/** Forgiving form of a typed or pasted password. Only letters and digits count, so capital letters, spaces,
+    line breaks, hidden characters and dashes that turn into "–" don't matter, nor a pasted "JOBHUNTER_PASSWORD=" prefix.
+    o/0 and l/1/i look alike, so they count as the same. */
+export function loosePassword(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/^.*jobhunter_password=/, "")
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/o/g, "0")
+    .replace(/[li]/g, "1");
+}
+
 function passwordOk(req: NextRequest, password: string): boolean {
   const [scheme, encoded] = (req.headers.get("authorization") ?? "").split(" ");
   if (scheme !== "Basic" || !encoded) return false;
   const decoded = Buffer.from(encoded, "base64").toString("utf8");
-  return decoded.slice(decoded.indexOf(":") + 1) === password;
+  return loosePassword(decoded.slice(decoded.indexOf(":") + 1)) === loosePassword(password);
 }
 
 export function middleware(req: NextRequest) {
