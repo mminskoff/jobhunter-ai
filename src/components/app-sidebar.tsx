@@ -34,6 +34,8 @@ function isActive(path: string, href: string) {
 }
 
 export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false }: { llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean }) {
+  // Job email (Inbox) only works for your own profile on this Mac.
+  const showInbox = !hosted && activeProfile === "default";
   const path = usePathname();
   const item = (href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
     const active = isActive(path, href);
@@ -65,7 +67,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         </span>
         <span className="leading-tight">
           <span className="block text-[16px] font-semibold tracking-[-0.02em] text-foreground">JobHunter</span>
-          <span className="block text-[11px] text-muted-foreground">Local · private</span>
+          <span className="block text-[11px] text-muted-foreground">{hosted ? "Test version" : "Local · private"}</span>
         </span>
       </Link>
       <ProfileSwitcher profiles={profiles} activeId={activeProfile} locked={hosted} />
@@ -80,7 +82,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         {GROUPS.map((g) => (
           <div key={g.label}>
             <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{g.label}</div>
-            <div className="space-y-0.5">{g.items.map((i) => item(i.href, i.label, i.icon))}</div>
+            <div className="space-y-0.5">{g.items.filter((i) => showInbox || i.href !== "/inbox").map((i) => item(i.href, i.label, i.icon))}</div>
           </div>
         ))}
       </div>
