@@ -175,3 +175,14 @@ export function parseLocalDate(s: string): Date {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d, 12);
 }
+
+/** "just now", "12 min ago", "3 hours ago", "yesterday", "4 days ago". */
+export function timeAgo(then: number, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - then) / 60000));
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return h === 1 ? "1 hour ago" : `${h} hours ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}

@@ -56,7 +56,9 @@ export interface AppSettings {
 /** What this profile is looking for. "design" is the original, tuned design-systems matcher; "general" works for any role. */
 export interface TrackPrefs {
   kind: "design" | "general";
+  /** The first field picked (kept for older code); `industries` has them all. */
   industry: string;
+  industries: string[];
   /** Roles picked in onboarding (also stored as role families). */
   roles: string[];
   /** Certifications, tools or skills to look for in postings. */
@@ -90,7 +92,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   targetRolesOnly: true,
   applicant: { linkedin: "", github: "", location: "", currentCompany: "", address: "", postalCode: "", selfId: { gender: "", race: "", hispanic: "", veteran: "", disability: "" } },
   autoRefresh: true,
-  track: { kind: "design", industry: "design", roles: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" }, companyBoards: true },
+  track: { kind: "design", industry: "design", industries: [], roles: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" }, companyBoards: true },
   budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false, resumeRead: false } },
 };
 

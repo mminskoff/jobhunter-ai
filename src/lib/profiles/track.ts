@@ -8,7 +8,7 @@ export const isGeneral = (s: AppSettings) => s.track.kind === "general";
 /** Feed options for this profile: design profiles keep the built-in design filter. */
 export function feedOptions(s: AppSettings): FetchOptions {
   if (!isGeneral(s)) return {};
-  return { keep: (title) => classifyRole(title, s.roles) !== null, searches: s.track.roles.slice(0, 6) };
+  return { keep: (title) => classifyRole(title, s.roles) !== null, searches: s.track.roles.slice(0, 8) };
 }
 
 /** Short noun for the jobs this profile looks for, e.g. "design" or "Automotive Technician". */

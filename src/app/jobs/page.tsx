@@ -16,6 +16,10 @@ import { ChevronDown, Plus, Search, SearchX, SlidersHorizontal } from "lucide-re
 import { fundingByCompany } from "@/lib/companies/funding";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
 import { ContactsBadge, FundingBadge } from "@/components/signals";
+import { SearchNow } from "@/components/search-now";
+import { bulkState } from "@/lib/scout/bulk";
+import { timeAgo } from "@/lib/text";
+import { adzunaConfigured } from "@/lib/scout/adzuna";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +32,10 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
   const f = parseFilters(sp);
   const settings = await getSettings();
   const dir = f.dir ?? SORT_DEFAULT_DIR[f.sort ?? "score"];
-  const [funding, knownCompanies] = await Promise.all([fundingByCompany(), companiesWithContacts()]);
+  const [funding, knownCompanies, refresh] = await Promise.all([fundingByCompany(), companiesWithContacts(), bulkState()]);
+  // A new profile with no job source yet has nothing to refresh.
+  const canRefresh = settings.track.kind !== "general" || settings.track.companyBoards || adzunaConfigured();
+  const lastRun = refresh?.finishedAt ?? (refresh?.running ? undefined : refresh?.startedAt);
   const lists = {
     recentlyFunded: [...funding.values()].filter((x) => x.status === "recent").map((x) => x.companyName),
     funded: [...funding.keys()],
@@ -111,7 +118,12 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
       <PageHeader
         title="Jobs"
         description={<>{count} matching. Scores help you prioritize; they don&apos;t predict outcomes. Unknown salary or location never counts against a job.</>}
-        actions={<Link href="/jobs/new" className={buttonVariants()}><Plus /> Add job</Link>}
+        actions={
+          <>
+            {canRefresh && <SearchNow label="Refresh jobs" watch={Boolean(refresh?.running)} updated={lastRun ? timeAgo(lastRun) : undefined} />}
+            <Link href="/jobs/new" className={buttonVariants({ variant: "outline" })}><Plus /> Add job</Link>
+          </>
+        }
       />
       <form method="get" className="rounded-2xl border bg-card p-3 shadow-card" aria-label="Job filters">
         <div className="flex flex-wrap items-end gap-2">

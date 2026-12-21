@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { activeProfileId, isDefaultProfile, otherProfiles } from "@/lib/profiles/registry";
 import { schemaStatements, settingsFromOnboarding, splitPlace, type OnboardingInput } from "@/lib/profiles/create";
-import { industryById, roleFamiliesFor } from "@/lib/profiles/industries";
+import { industryById, maxRoles, roleFamiliesFor } from "@/lib/profiles/industries";
 import { classifyRole } from "@/lib/roles";
 import { scoreJob } from "@/lib/match/score";
 import { resumeSkillTerms, resumeYears } from "@/lib/match/general";
@@ -69,6 +69,29 @@ describe("profiles", () => {
     expect(o.keep?.("Product Designer")).toBe(false);
     expect(o.searches).toEqual(["Software Engineer"]);
     expect(feedOptions(DEFAULT_SETTINGS)).toEqual({});
+  });
+});
+
+describe("several fields", () => {
+  it("combines roles, synonyms and sources from every field picked", () => {
+    const s = settingsFromOnboarding({ ...mechanic, industries: ["automotive", "tech"], roles: ["Automotive Technician", "Software Engineer"] });
+    expect(s.track.industries).toEqual(["automotive", "tech"]);
+    expect(s.track.industry).toBe("automotive");
+    expect(s.roles.families.find((f) => f.label === "Automotive Technician")?.terms).toContain("auto mechanic");
+    expect(s.roles.families.find((f) => f.label === "Software Engineer")?.terms.length).toBeGreaterThan(1);
+    // Tech uses company job boards, so the combined profile does too.
+    expect(s.track.companyBoards).toBe(true);
+    expect(settingsFromOnboarding(mechanic).track.companyBoards).toBe(false);
+  });
+
+  it("allows more roles across several fields", () => {
+    expect(maxRoles(1)).toBe(5);
+    expect(maxRoles(2)).toBe(8);
+  });
+
+  it("older single-field input still works", () => {
+    const s = settingsFromOnboarding({ ...mechanic, industries: undefined });
+    expect(s.track.industries).toEqual(["automotive"]);
   });
 });
 
