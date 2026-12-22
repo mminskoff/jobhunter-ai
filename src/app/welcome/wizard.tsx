@@ -10,7 +10,10 @@ import {
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldError, FieldGroup, FormField, RequiredTag } from "@/components/form-field";
+import { emailProblem, focusFirstProblem, needed, phoneProblem } from "@/lib/forms";
 import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
+import { cleanRole } from "@/lib/profiles/roles";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Wrench, HardHat, Code, Palette, HeartPulse, UtensilsCrossed, Truck, ShoppingBag, Briefcase, GraduationCap, Sparkles,
@@ -94,39 +97,23 @@ function Segmented<T extends string | number>({ value, options, onChange, label 
   );
 }
 
-function AddTag({ placeholder, onAdd }: { placeholder: string; onAdd: (v: string) => void }) {
+function AddTag({ label, hint, onAdd }: { label: string; hint?: string; /** Return a message to explain why it wasn't added. */ onAdd: (v: string) => string | void }) {
   const [v, setV] = useState("");
+  const [error, setError] = useState<string>();
   const add = () => {
-    if (v.trim()) onAdd(v.trim());
-    setV("");
+    const problem = v.trim() ? onAdd(v.trim()) : "Type something first, then press Add.";
+    setError(problem || undefined);
+    if (!problem) setV("");
   };
   return (
-    <div className="flex max-w-sm items-center gap-2">
-      <Input value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); add(); } }} className="h-9 rounded-full bg-white" />
-      <Button type="button" variant="outline" size="sm" onClick={add} disabled={!v.trim()}><Plus /> Add</Button>
-    </div>
-  );
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="text-[13px] font-medium text-foreground">{label}</span>
-      {children}
-      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-    </label>
-  );
-}
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-2.5">
-      <div>
-        <h3 className="text-[14px] font-semibold">{title}</h3>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      </div>
-      {children}
-    </section>
+    <FormField label={label} hint={hint} error={error} className="max-w-sm">
+      {(c) => (
+        <div className="flex items-center gap-2">
+          <Input {...c} value={v} onChange={(e) => { setV(e.target.value); setError(undefined); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); add(); } }} className="h-9 rounded-full bg-white" />
+          <Button type="button" variant="outline" size="sm" onClick={add}><Plus /> Add</Button>
+        </div>
+      )}
+    </FormField>
   );
 }
 
@@ -134,7 +121,7 @@ const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x
 
 /* ---------------- The wizard ---------------- */
 
-export function Wizard({ industries, ai, adzuna, hosted = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean }) {
+export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState<Draft>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -146,9 +133,14 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
   const fileRef = useRef<HTMLInputElement>(null);
   const set = useCallback((patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch })), []);
 
-  // Keep progress if the page is reloaded.
+  // Keep progress if the page is reloaded. A shared demo link (/welcome?new=1) starts over instead; the "new"
+  // is then dropped from the address so a reload keeps what was just typed.
   useEffect(() => {
     try {
+      if (new URLSearchParams(window.location.search).has("new")) {
+        localStorage.removeItem(DRAFT_KEY);
+        window.history.replaceState(null, "", "/welcome");
+      }
       const saved = localStorage.getItem(DRAFT_KEY);
       if (saved) {
         const old = JSON.parse(saved) as Partial<Draft> & { industry?: string };
@@ -168,7 +160,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
   const presetRoles = picked.flatMap((i) => i.roles.map((r) => r.label));
   const presetSpecifics = [...new Set(picked.flatMap((i) => i.specifics))];
   const roleLimit = maxRoles(picked.length);
-  const anyBoards = picked.some((i) => i.companyBoards);
+  const tooMany = `You can pick up to ${roleLimit}. Remove one to add another.`;
+  const [roleNote, setRoleNote] = useState<string>();
   /** Pick or unpick a field. Unpicking drops that field's suggested roles and skills you'd chosen. */
   const toggleIndustry = (ind: IndustryPreset) => {
     if (!d.industries.includes(ind.id)) return set({ industries: [...d.industries, ind.id] });
@@ -177,24 +170,40 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
     const keepSpec = (s: string) => !ind.specifics.includes(s) || rest.some((i) => i.specifics.includes(s));
     set({ industries: d.industries.filter((x) => x !== ind.id), roles: d.roles.filter(keepRole), specifics: d.specifics.filter(keepSpec) });
   };
-  const valid = useMemo(() => {
+  /** What still needs fixing on this step, by field. */
+  const problems = useMemo((): Record<string, string | undefined> => {
     switch (d.step) {
       case 2:
-        return Boolean(d.name.trim()) && Boolean(d.near.trim());
+        return {
+          name: needed(d.name, "Enter your name."),
+          near: needed(d.near, "Enter a city and state, or a ZIP code."),
+          email: emailProblem(d.email),
+          phone: phoneProblem(d.phone),
+        };
       case 3:
-        return d.industries.length > 0;
+        return { industries: d.industries.length ? undefined : "Pick at least one field to continue." };
       case 4:
-        return d.roles.length > 0;
+        return { roles: d.roles.length ? undefined : "Pick at least one role, or type your own." };
       case 5:
-        return d.workTypes.length > 0 && d.schedule.length > 0;
+        return { workTypes: d.workTypes.length ? undefined : "Pick at least one work type.", schedule: d.schedule.length ? undefined : "Pick at least one schedule." };
       default:
-        return true;
+        return {};
     }
   }, [d]);
-  const why = d.step === 2 ? "Add your name and where you want to work." : d.step === 3 ? "Pick at least one field." : d.step === 4 ? "Pick at least one role." : d.step === 5 ? "Pick a work type and schedule." : "";
+  const valid = !Object.values(problems).some(Boolean);
+  /** Errors show once someone leaves a field or tries to continue, never while they're still typing. */
+  const [touched, setTouched] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
+  const problem = (k: string) => (tried || touched.includes(k) ? problems[k] : undefined);
+  const leave = (k: string) => () => setTouched((t) => (t.includes(k) ? t : [...t, k]));
 
-  const go = useCallback((step: number) => setD((x) => ({ ...x, step: Math.max(0, Math.min(STEPS.length - 1, step)) })), []);
-  const next = useCallback(() => valid && go(d.step + 1), [valid, go, d.step]);
+  const go = useCallback((step: number) => { setTried(false); setTouched([]); setD((x) => ({ ...x, step: Math.max(0, Math.min(STEPS.length - 1, step)) })); }, []);
+  const next = useCallback(() => {
+    if (uploading) return;
+    if (valid) return go(d.step + 1);
+    setTried(true);
+    requestAnimationFrame(() => focusFirstProblem());
+  }, [valid, uploading, go, d.step]);
 
   async function upload(file: File) {
     setUploading(true);
@@ -264,28 +273,33 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
               <span className="bg-brand grid size-8 place-items-center rounded-xl text-white shadow-[0_2px_8px_-2px_rgb(107_78_255/0.5)]"><Briefcase className="size-4" /></span>
               <span className="text-[15px] font-semibold tracking-[-0.02em]">JobHunter</span>
             </div>
-            {!hosted && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">Exit setup</Link>}
+            {(!hosted || hasProfile) && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">{hosted ? "Back to my profile" : "Exit setup"}</Link>}
           </div>
           {d.step > 0 && (
             <div aria-label={`Step ${d.step + 1} of ${STEPS.length}: ${STEPS[d.step]}`}>
-              <div className="mb-2 flex items-baseline justify-between text-[12px]">
+              <div className="mb-2 flex items-baseline justify-between text-[12px] sm:hidden">
                 <span className="font-medium text-foreground">{STEPS[d.step]}</span>
                 <span className="text-muted-foreground">Step {d.step + 1} of {STEPS.length}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-stone-200/80" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-1.5 overflow-hidden rounded-full bg-stone-200/80 sm:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="bg-brand h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
               </div>
-              <ol className="mt-3 hidden justify-between sm:flex">
+              <ol className="mt-4 hidden sm:flex">
                 {STEPS.map((s, i) => (
-                  <li key={s}>
+                  <li key={s} className="relative flex-1">
+                    {i > 0 && <span aria-hidden className={cn("absolute top-3.5 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-stone-200")} />}
                     <button
                       type="button"
                       disabled={i > d.step}
+                      aria-current={i === d.step ? "step" : undefined}
                       onClick={() => go(i)}
-                      className={cn("flex items-center gap-1.5 text-[11px] transition-colors", i < d.step ? "text-foreground hover:text-primary" : i === d.step ? "font-semibold text-primary" : "text-muted-foreground/60")}
+                      className={cn("group relative z-10 mx-auto flex flex-col items-center gap-1.5 text-[12px] transition-colors", i < d.step ? "text-foreground hover:text-primary" : i === d.step ? "font-semibold text-primary" : "text-stone-500")}
                     >
-                      <span className={cn("grid size-4 place-items-center rounded-full text-[9px]", i < d.step ? "bg-primary text-white" : i === d.step ? "ring-2 ring-primary" : "ring-1 ring-stone-300")}>
-                        {i < d.step ? <Check className="size-2.5" /> : null}
+                      <span className={cn(
+                        "grid size-7 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-all",
+                        i < d.step ? "bg-primary text-white" : i === d.step ? "bg-brand text-white shadow-[0_2px_10px_-2px_rgb(107_78_255/0.6)] ring-4 ring-primary/15" : "border border-stone-300 bg-white text-stone-500",
+                      )}>
+                        {i < d.step ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
                       </span>
                       {s}
                     </button>
@@ -302,20 +316,18 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
             <div className="py-6 text-center sm:py-12">
               <span className="bg-brand mx-auto mb-6 grid size-14 place-items-center rounded-2xl text-white shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]"><Sparkles className="size-6" /></span>
               <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Let&apos;s find your next job</h1>
-              <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Job searching is a lot. This takes about two minutes, then JobHunter does the looking for you every day.</p>
-              <div className="mx-auto mt-10 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
+              <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Job searching is a lot. This takes about two minutes, then JobHunter does the looking for you every day. Have your resume handy if you can. Your answers save as you go.</p>
+              <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
                 {[
                   { icon: FileUp, title: "Share your resume", body: "We read it so you don't have to type it all in." },
                   { icon: Search, title: "Say what you want", body: "Your field, the roles, where, and your must-haves." },
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
-                  <div key={title} className="rounded-2xl border border-stone-200/80 bg-white/80 p-4 shadow-card">
-                    <div className="mb-2 flex items-center gap-2">
-                      <span className="grid size-7 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="size-3.5" /></span>
-                      <span className="text-[11px] font-medium text-muted-foreground">{i + 1}</span>
-                    </div>
-                    <div className="text-[14px] font-semibold">{title}</div>
-                    <p className="mt-0.5 text-[13px] text-muted-foreground">{body}</p>
+                  <div key={title} className="relative rounded-2xl border border-stone-200/80 bg-white p-5 pt-7 shadow-card">
+                    <span className="bg-brand absolute -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-white shadow-[0_4px_12px_-2px_rgb(107_78_255/0.55)] ring-4 ring-[#f8f6fb]">{i + 1}</span>
+                    <Icon className="absolute top-5 right-5 size-5 text-primary/70" aria-hidden />
+                    <div className="pr-7 text-[15px] font-semibold">{title}</div>
+                    <p className="mt-1 text-[13px] text-muted-foreground">{body}</p>
                   </div>
                 ))}
               </div>
@@ -326,7 +338,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
           {d.step === 1 && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">Start with your resume</h1>
+                <h1 className="text-2xl font-semibold tracking-[-0.02em]">Start with your resume<RequiredTag required={false} /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">We&apos;ll pull out your name, experience and skills. Nothing is changed or made up; you&apos;ll review it.</p>
               </div>
               {!d.resume ? (
@@ -383,7 +395,6 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
                 </div>
               )}
               {uploadError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{uploadError}</p>}
-              {!d.resume && !uploading && <button type="button" onClick={() => go(2)} className="text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">I don&apos;t have one ready. Skip for now</button>}
             </div>
           )}
 
@@ -393,11 +404,19 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">A bit about you</h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">{d.resume ? "We filled in what we found. Fix anything that's off." : "Used for your profile and to fill in applications."}</p>
               </div>
-              <div className="grid gap-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card sm:grid-cols-2">
-                <Field label="Full name"><Input autoFocus value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Jordan Rivera" data-testid="wiz-name" /></Field>
-                <Field label="Where do you want to work?" hint="City and state, or a ZIP code"><div className="relative"><MapPin className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={d.near} onChange={(e) => set({ near: e.target.value })} placeholder="Austin, TX" className="pl-9" data-testid="wiz-near" /></div></Field>
-                <Field label="Email" hint="Optional"><Input type="email" value={d.email} onChange={(e) => set({ email: e.target.value })} placeholder="you@example.com" /></Field>
-                <Field label="Phone" hint="Optional"><Input type="tel" value={d.phone} onChange={(e) => set({ phone: e.target.value })} placeholder="(555) 123-4567" /></Field>
+              <div className="space-y-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card sm:p-6">
+                <FormField label="Full name" required error={problem("name")} className="max-w-md">
+                  {(c) => <Input {...c} autoFocus autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} onBlur={leave("name")} data-testid="wiz-name" />}
+                </FormField>
+                <FormField label="Where do you want to work?" required hint="City and state, or a ZIP code. For example, Austin, TX." error={problem("near")}>
+                  {(c) => <div className="relative max-w-xs"><MapPin className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input {...c} value={d.near} onChange={(e) => set({ near: e.target.value })} onBlur={leave("near")} className="pl-9" data-testid="wiz-near" /></div>}
+                </FormField>
+                <FormField label="Email" required={false} hint="Used to fill in applications." error={problem("email")} className="max-w-md">
+                  {(c) => <Input {...c} type="email" autoComplete="email" value={d.email} onChange={(e) => set({ email: e.target.value })} onBlur={leave("email")} data-testid="wiz-email" />}
+                </FormField>
+                <FormField label="Phone" required={false} hint="Include the area code. Any format works." error={problem("phone")}>
+                  {(c) => <Input {...c} type="tel" autoComplete="tel" value={d.phone} onChange={(e) => set({ phone: e.target.value })} onBlur={leave("phone")} className="max-w-[14rem]" data-testid="wiz-phone" />}
+                </FormField>
               </div>
               <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? "Only you can see this. It\u2019s used to fill in your profile, never shared." : "Stays on this Mac. Never shared or sent anywhere without you."}</p>
             </div>
@@ -406,10 +425,11 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
           {d.step === 3 && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">What field are you in?</h1>
+                <h1 className="text-2xl font-semibold tracking-[-0.02em]">What field are you in?<RequiredTag required /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">Pick one or more. This sets up the roles and skills we look for.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry">
+              <FieldError text={problem("industries")} />
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
                 {industries.map((ind) => {
                   const Icon = ICONS[ind.icon] ?? Sparkles;
                   const on = d.industries.includes(ind.id);
@@ -441,31 +461,40 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
           {d.step === 4 && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">Which roles are you after?</h1>
-                <p className="mt-1 text-[14px] text-muted-foreground">Pick up to {roleLimit === 8 ? "eight" : "five"}. We also catch common other names for each (like &quot;auto mechanic&quot; for Automotive Technician).</p>
+                <h1 className="text-2xl font-semibold tracking-[-0.02em]">Which roles are you after?<RequiredTag required /></h1>
+                <p className="mt-1 text-[14px] text-muted-foreground">Pick at least one, up to {roleLimit === 8 ? "eight" : "five"}. We also catch common other names for each (like &quot;auto mechanic&quot; for Automotive Technician).</p>
               </div>
-              <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
+              <FieldError text={problem("roles") ?? roleNote} />
+              <div role="group" aria-label="Roles" data-problem={problem("roles") ? "true" : undefined} className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
                 {picked.filter((i) => i.roles.length > 0).map((ind) => (
                   <div key={ind.id} data-testid={`role-chips-${ind.id}`}>
                     {picked.length > 1 && <div className="mb-2 text-[12px] font-medium tracking-wide text-muted-foreground uppercase">{ind.label}</div>}
                     <div className="flex flex-wrap gap-2" data-testid="role-chips">
                       {ind.roles.map((r) => (
-                        <Chip key={r.label} on={d.roles.includes(r.label)} onClick={() => (d.roles.includes(r.label) || d.roles.length < roleLimit) && set({ roles: toggle(d.roles, r.label) })}>{r.label}</Chip>
+                        <Chip key={r.label} on={d.roles.includes(r.label)} onClick={() => {
+                          const full = !d.roles.includes(r.label) && d.roles.length >= roleLimit;
+                          setRoleNote(full ? tooMany : undefined);
+                          if (!full) set({ roles: toggle(d.roles, r.label) });
+                        }}>{r.label}</Chip>
                       ))}
                     </div>
                   </div>
                 ))}
                 {d.roles.filter((r) => !presetRoles.includes(r)).length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {d.roles.filter((r) => !presetRoles.includes(r)).map((r) => <Chip key={r} on removable onClick={() => set({ roles: d.roles.filter((x) => x !== r) })}>{r}</Chip>)}
+                    {d.roles.filter((r) => !presetRoles.includes(r)).map((r) => <Chip key={r} on removable onClick={() => { setRoleNote(undefined); set({ roles: d.roles.filter((x) => x !== r) }); }}>{r}</Chip>)}
                   </div>
                 )}
                 <div className={cn(presetRoles.length > 0 && "border-t pt-4")}>
-                  <div className="mb-2 text-[13px] font-medium">{presetRoles.length > 0 ? "Not listed? Add your own" : "Type the job titles you want"}</div>
-                  <AddTag placeholder="e.g. Fleet Maintenance Manager" onAdd={(v) => d.roles.length < roleLimit && !d.roles.includes(v) && set({ roles: [...d.roles, v] })} />
+                  <AddTag label={presetRoles.length > 0 ? "Not listed? Add your own" : "Type a job title you want"} hint="One title at a time. For example, Fleet Maintenance Manager." onAdd={(v) => {
+                    const role = cleanRole(v); // fixes misspellings
+                    if (d.roles.includes(role)) return `${role} is already on your list.`;
+                    if (d.roles.length >= roleLimit) return tooMany;
+                    set({ roles: [...d.roles, role] });
+                  }} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">{d.roles.length}/{roleLimit} picked</p>
+              <p className="text-xs text-muted-foreground">{d.roles.length} of {roleLimit} picked</p>
             </div>
           )}
 
@@ -476,41 +505,41 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
                 <p className="mt-1 text-[14px] text-muted-foreground">We use these to rank jobs, not to hide them.</p>
               </div>
               <div className="space-y-6 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
-                <Section title={`How far from ${d.near || "you"}?`}>
+                <FieldGroup title={`How far from ${d.near || "you"}?`}>
                   <Segmented label="Distance" value={d.radiusMiles} onChange={(v) => set({ radiusMiles: v })} options={[10, 25, 50, 100].map((n) => ({ value: n, label: `${n} mi` }))} />
-                </Section>
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <Section title="Work type">
+                </FieldGroup>
+                <div className="space-y-6">
+                  <FieldGroup title="Work type" hint="Pick all that work for you." required error={problem("workTypes")}>
                     <div className="flex flex-wrap gap-2">
                       {([["onsite", "On-site"], ["hybrid", "Hybrid"], ["remote", "Remote"]] as const).map(([v, l]) => <Chip key={v} on={d.workTypes.includes(v)} onClick={() => set({ workTypes: toggle(d.workTypes, v) })}>{l}</Chip>)}
                     </div>
-                  </Section>
-                  <Section title="Schedule">
+                  </FieldGroup>
+                  <FieldGroup title="Schedule" hint="Pick all that work for you." required error={problem("schedule")}>
                     <div className="flex flex-wrap gap-2">
                       {([["full_time", "Full-time"], ["part_time", "Part-time"], ["contract", "Contract"]] as const).map(([v, l]) => <Chip key={v} on={d.schedule.includes(v)} onClick={() => set({ schedule: toggle(d.schedule, v) })}>{l}</Chip>)}
                     </div>
-                  </Section>
+                  </FieldGroup>
                 </div>
-                <Section title="Lowest pay you'd take" hint="Optional. Jobs below this rank lower; jobs that don't list pay aren't penalized.">
+                <FieldGroup title="Lowest pay you'd take" required={false} hint={`Numbers only, before tax. For example, ${d.pay.period === "hour" ? "25" : "60000"}. Jobs that don't list pay aren't marked down.`}>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="relative w-36">
                       <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                      <Input type="number" min={0} inputMode="decimal" value={d.pay.min || ""} onChange={(e) => set({ pay: { ...d.pay, min: Number(e.target.value) || 0 } })} placeholder={d.pay.period === "hour" ? "25" : "60000"} className="pl-6" data-testid="wiz-pay" />
+                      <Input type="number" min={0} inputMode="decimal" value={d.pay.min || ""} onChange={(e) => set({ pay: { ...d.pay, min: Number(e.target.value) || 0 } })} aria-label="Lowest pay in dollars" className="pl-6" data-testid="wiz-pay" />
                     </div>
                     <Segmented label="Pay period" value={d.pay.period} onChange={(v) => set({ pay: { ...d.pay, period: v } })} options={[{ value: "hour", label: "per hour" }, { value: "year", label: "per year" }]} />
                   </div>
-                </Section>
-                <Section title="Anything specific?" hint="Certifications, tools or skills you have. Jobs that ask for them rank higher.">
+                </FieldGroup>
+                <FieldGroup title="Anything specific?" required={false} hint="Certifications, tools or skills you have. Jobs that ask for them rank higher.">
                   <div className="flex flex-wrap gap-2">
                     {presetSpecifics.map((s) => <Chip key={s} on={d.specifics.includes(s)} onClick={() => set({ specifics: toggle(d.specifics, s) })}>{s}</Chip>)}
                     {d.specifics.filter((s) => !presetSpecifics.includes(s)).map((s) => <Chip key={s} on removable onClick={() => set({ specifics: d.specifics.filter((x) => x !== s) })}>{s}</Chip>)}
                   </div>
-                  <AddTag placeholder="Add your own" onAdd={(v) => !d.specifics.includes(v) && set({ specifics: [...d.specifics, v] })} />
-                </Section>
-                <Section title="Deal-breakers" hint="Words in a job title you never want to see (like Night shift or Sales).">
+                  <AddTag label="Add your own" onAdd={(v) => { if (d.specifics.includes(v)) return `${v} is already on your list.`; set({ specifics: [...d.specifics, v] }); }} />
+                </FieldGroup>
+                <FieldGroup title="Deal-breakers" required={false} hint="Words in a job title you never want to see.">
                   {d.avoid.length > 0 && <div className="flex flex-wrap gap-2">{d.avoid.map((s) => <Chip key={s} on removable onClick={() => set({ avoid: d.avoid.filter((x) => x !== s) })}>{s}</Chip>)}</div>}
-                  <AddTag placeholder="e.g. Night shift" onAdd={(v) => !d.avoid.includes(v) && set({ avoid: [...d.avoid, v] })} />
-                </Section>
+                  <AddTag label="Add a word or phrase" hint="For example, Night shift." onAdd={(v) => { if (d.avoid.includes(v)) return `${v} is already on your list.`; set({ avoid: [...d.avoid, v] }); }} />
+                </FieldGroup>
               </div>
             </div>
           )}
@@ -550,10 +579,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
               <div className="rounded-2xl bg-white/70 px-4 py-3 text-[13px] text-muted-foreground ring-1 ring-stone-200/80">
                 <b className="font-medium text-foreground">Where jobs come from: </b>
                 {[
-                  anyBoards ? "company job boards (Greenhouse, Lever, Workday and more)" : null,
+                  "company job boards (Greenhouse, Lever, Workday and more)",
                   adzuna ? `Adzuna's job search near ${d.near || "you"}` : null,
-                ].filter(Boolean).join(" and ") || "Adzuna's job search, once it's connected in Settings → Job sources. Until then you can add jobs by link"}
-                {anyBoards && !adzuna ? ". Connect Adzuna in Settings for local jobs too" : ""}.
+                ].filter(Boolean).join(" and ")}
+                {!adzuna ? ". Connect Adzuna in Settings for local jobs too" : ""}.
               </div>
               {createError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{createError}</p>}
             </div>
@@ -562,13 +591,12 @@ export function Wizard({ industries, ai, adzuna, hosted = false }: { industries:
 
         {/* Footer */}
         <footer className="sticky bottom-0 mt-10 flex items-center justify-between gap-3 border-t border-stone-200/70 bg-[#f5f3f0]/90 py-4 backdrop-blur">
-          {d.step > 0 ? <Button variant="ghost" onClick={() => go(d.step - 1)} disabled={creating}><ArrowLeft /> Back</Button> : <span />}
+          {d.step > 0 ? <Button variant="ghost" onClick={() => go(d.step - 1)} disabled={creating}><ArrowLeft /> <span>Back<span className="hidden sm:inline"> to {STEPS[d.step - 1].toLowerCase()}</span></span></Button> : <span />}
           <div className="flex items-center gap-3">
-            {!valid && why && <span className="hidden text-[12px] text-muted-foreground sm:inline">{why}</span>}
             {d.step === 0 && <Button size="lg" onClick={() => go(1)} data-testid="wiz-start">Get started <ArrowRight /></Button>}
             {d.step > 0 && d.step < STEPS.length - 1 && (
-              <Button size="lg" onClick={next} disabled={!valid || uploading} data-testid="wiz-next">
-                {d.step === 1 && !d.resume ? "Continue without" : "Continue"} <ArrowRight />
+              <Button size="lg" onClick={next} disabled={uploading} data-testid="wiz-next">
+                {uploading ? "Reading your resume\u2026" : d.step === 1 && !d.resume ? "Skip the resume" : `Next: ${STEPS[d.step + 1].toLowerCase()}`} <ArrowRight />
               </Button>
             )}
             {d.step === STEPS.length - 1 && (

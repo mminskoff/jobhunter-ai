@@ -40,7 +40,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
       />
       <CompanyImport />
       <form className="flex gap-2 items-end flex-wrap rounded-2xl border bg-card p-3 shadow-card" method="get">
-        <div className="relative"><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Search</Label><Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" /><Input id="cq" name="q" defaultValue={q} className="w-64 pl-8" placeholder="Company name" /></div>
+        <div className="relative"><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Company name</Label><Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" /><Input id="cq" name="q" defaultValue={q} className="w-64 pl-8" /></div>
         <div>
           <Label htmlFor="cs" className="mb-1 text-xs text-muted-foreground">Feed status</Label>
           <NativeSelect id="cs" name="status" defaultValue={status ?? ""} className="w-52">
@@ -52,7 +52,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
           <Label htmlFor="ct" className="mb-1 text-xs text-muted-foreground">Tier</Label>
           <NativeSelect id="ct" name="tier" defaultValue={sp.tier ?? ""} className="w-24"><option value="">All</option><option>1</option><option>2</option><option>3</option></NativeSelect>
         </div>
-        <Button variant="outline">Filter</Button>
+        <Button variant="outline">Filter companies</Button>
       </form>
       <Card className="block gap-0 py-0 overflow-x-auto">
         <Table className="w-full">

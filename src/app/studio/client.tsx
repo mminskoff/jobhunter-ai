@@ -3,6 +3,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FormField } from "@/components/form-field";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ErrorNote } from "@/components/client";
@@ -77,6 +78,7 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
 export function ProfileEditor({ profile }: { profile: MasterProfile }) {
   const router = useRouter();
   const [add, setAdd] = useState("");
+  const [addError, setAddError] = useState<string>();
   const [err, setErr] = useState<string | null>(null);
   const counts = { verified: 0, user_confirmed: 0, unverified: 0, ai_suggestion: 0 } as Record<string, number>;
   const all = [profile.summary, ...profile.employers.flatMap((e) => e.roles.flatMap((r) => r.bullets)), ...profile.earlier.map((e) => e.fact), ...profile.skills.map((s) => s.fact), ...profile.recognition, ...profile.education, ...profile.additions];
@@ -115,10 +117,10 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
         <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Your additions</h3>
         <p className="text-xs text-stone-500">Facts not on the resume (e.g. a tool you use). Mark them “confirmed by you” only if true; they’re then usable as evidence for matching.</p>
         {profile.additions.map((f) => <FactRow key={f.id} fact={f} />)}
-        <div className="flex gap-2 mt-2">
-          <Input aria-label="New fact" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="e.g. Designed onboarding flows for B2B admin tools" />
-          <Button variant="outline" disabled={!add.trim()} onClick={async () => { setErr(null); try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Add as confirmed</Button>
-        </div>
+        <FormField label="Add a fact" hint="For example, Designed onboarding flows for B2B admin tools." error={addError} className="mt-3">{(c) => <div className="flex gap-2">
+          <Input {...c} value={add} onChange={(e) => { setAdd(e.target.value); setAddError(undefined); }} />
+          <Button variant="outline" onClick={async () => { if (!add.trim()) { setAddError("Type the fact first, then add it."); return; } setErr(null); try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Add as confirmed</Button>
+        </div>}</FormField>
         <ErrorNote text={err} />
       </div>
     </section>

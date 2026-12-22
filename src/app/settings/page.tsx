@@ -6,6 +6,7 @@ import { CopyText } from "./copy";
 import { PageHeader } from "@/components/common";
 import { SpendPanel } from "./spend";
 import { AutoRefreshToggle } from "./auto-refresh";
+import { CelebrationsToggle } from "./celebrations";
 import { bulkState } from "@/lib/scout/bulk";
 import { spendSummary } from "@/lib/spend";
 import { ConnectionsPanel } from "./connections";
@@ -69,6 +70,7 @@ export default async function Settings() {
       />
       <ConnectionsPanel count={connCount} importedAt={lastConn?.importedAt.toISOString() ?? null} />
       <SpendPanel initial={spend} llm={llmConfigured()} />
+      <CelebrationsToggle initial={s.celebrations} />
       <AutoRefreshToggle initial={s.autoRefresh} last={last} />
       {!hosted && <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>

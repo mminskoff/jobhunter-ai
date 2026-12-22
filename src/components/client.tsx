@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { celebrate, type CelebrationKind } from "@/lib/celebrate";
 
 export async function api<T = unknown>(url: string, method = "POST", body?: unknown): Promise<T> {
   const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -12,10 +13,12 @@ export async function api<T = unknown>(url: string, method = "POST", body?: unkn
 
 /** Button that POSTs to an endpoint, shows result/error, and refreshes server data. */
 export function ActionButton({
-  url, body, label, busyLabel, className, variant = "outline", onDone, confirm: confirmMsg, testId,
+  url, body, label, busyLabel, className, variant = "outline", onDone, confirm: confirmMsg, testId, celebration,
 }: {
   url: string; body?: unknown; label: string; busyLabel?: string; className?: string; variant?: "default" | "outline" | "destructive" | "secondary" | "ghost";
   onDone?: (data: unknown) => void; confirm?: string; testId?: string;
+  /** Plays when it works. */
+  celebration?: CelebrationKind;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -36,6 +39,7 @@ export function ActionButton({
             const d = await api<Record<string, unknown>>(url, "POST", body ?? {});
             if (d && typeof d.message === "string") setMsg({ ok: true, text: d.message });
             onDone?.(d);
+            celebrate(celebration ?? null);
             router.refresh();
           } catch (e) {
             setMsg({ ok: false, text: (e as Error).message });

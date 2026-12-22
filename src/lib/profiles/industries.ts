@@ -15,11 +15,25 @@ export interface IndustryPreset {
   roles: RolePreset[];
   /** Certifications, tools and skills people in this field often list. */
   specifics: string[];
-  /** Also search the tech company job boards your original profile uses. */
-  companyBoards: boolean;
+}
+
+/** Fields of work → the word job titles use. */
+export const FIELD_TO_TITLE: Record<string, string> = {
+  management: "manager", engineering: "engineer", accounting: "accountant", bookkeeping: "bookkeeper", nursing: "nurse",
+  administration: "administrator", coordination: "coordinator", recruiting: "recruiter", recruitment: "recruiter",
+  teaching: "teacher", consulting: "consultant", welding: "welder", plumbing: "plumber", carpentry: "carpenter", supervision: "supervisor",
+};
+
+/** The job title for a role: "Program management" → "program manager". Used to search and match. */
+export function titleForm(role: string): string {
+  return role.toLowerCase().trim().replace(/[a-z]+$/, (w) => FIELD_TO_TITLE[w] ?? w);
 }
 
 const r = (label: string, ...more: string[]): RolePreset => ({ label, terms: [label.toLowerCase(), ...more] });
+
+/** Management titles need their words together; otherwise "Engineering Manager, Access Programs" would match. */
+const together = (label: string, ...terms: string[]): RolePreset => ({ label, terms: [label.toLowerCase(), ...terms].map((t) => `"${t}"`) });
+const PROGRAM_MANAGER = together("Program Manager", "program management", "programme manager", "program lead");
 
 export const INDUSTRIES: IndustryPreset[] = [
   {
@@ -27,7 +41,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Automotive & mechanics",
     blurb: "Technicians, mechanics, service advisors",
     icon: "Wrench",
-    companyBoards: false,
     roles: [
       r("Automotive Technician", "auto technician", "automotive mechanic", "auto mechanic", "car mechanic", "service technician", "master technician", "lube technician", "general service technician"),
       r("Diesel Mechanic", "diesel technician", "heavy duty technician", "heavy equipment mechanic", "truck mechanic", "fleet mechanic", "fleet technician"),
@@ -44,7 +57,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Skilled trades & construction",
     blurb: "Electricians, plumbers, HVAC, carpenters",
     icon: "HardHat",
-    companyBoards: false,
     roles: [
       r("Electrician", "journeyman electrician", "apprentice electrician", "maintenance electrician"),
       r("Plumber", "journeyman plumber", "pipefitter"),
@@ -62,10 +74,10 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Tech & software",
     blurb: "Engineering, product, data, IT",
     icon: "Code",
-    companyBoards: true,
     roles: [
       r("Software Engineer", "software developer", "full stack engineer", "backend engineer", "frontend engineer"),
-      r("Product Manager", "product owner"),
+      together("Product Manager", "product management", "product owner"),
+      PROGRAM_MANAGER,
       r("Data Analyst", "business analyst", "analytics analyst"),
       r("Data Scientist", "machine learning engineer"),
       r("IT Support", "help desk", "it technician", "desktop support", "systems administrator"),
@@ -79,7 +91,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Design & creative",
     blurb: "Product, UX, graphic, brand",
     icon: "Palette",
-    companyBoards: true,
     roles: [
       r("Product Designer", "product design"),
       r("UX Designer", "ux design", "interaction designer", "experience designer", "ui designer"),
@@ -95,7 +106,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Healthcare",
     blurb: "Nursing, medical assistants, techs",
     icon: "HeartPulse",
-    companyBoards: false,
     roles: [
       r("Registered Nurse", "rn", "staff nurse"),
       r("Medical Assistant", "clinical assistant"),
@@ -112,7 +122,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Hospitality & food",
     blurb: "Restaurants, hotels, kitchens",
     icon: "UtensilsCrossed",
-    companyBoards: false,
     roles: [
       r("Line Cook", "cook", "prep cook"),
       r("Chef", "sous chef", "executive chef", "kitchen manager"),
@@ -129,7 +138,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Logistics & driving",
     blurb: "Drivers, warehouse, dispatch",
     icon: "Truck",
-    companyBoards: false,
     roles: [
       r("Truck Driver", "cdl driver", "class a driver", "class b driver", "delivery driver"),
       r("Warehouse Associate", "warehouse worker", "material handler", "picker packer"),
@@ -144,7 +152,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Retail & sales",
     blurb: "Store, sales, customer service",
     icon: "ShoppingBag",
-    companyBoards: false,
     roles: [
       r("Sales Associate", "retail associate", "retail sales"),
       r("Store Manager", "assistant store manager", "retail manager"),
@@ -159,13 +166,13 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Office, finance & admin",
     blurb: "Admin, accounting, HR",
     icon: "Briefcase",
-    companyBoards: true,
     roles: [
       r("Administrative Assistant", "office assistant", "executive assistant", "office manager"),
       r("Accountant", "staff accountant", "bookkeeper", "accounts payable", "accounts receivable"),
       r("HR Generalist", "human resources", "recruiter", "hr coordinator"),
       r("Financial Analyst"),
-      r("Project Manager", "project coordinator"),
+      PROGRAM_MANAGER,
+      together("Project Manager", "project management", "project coordinator"),
     ],
     specifics: ["Excel", "QuickBooks", "Microsoft Office", "CPA", "SHRM", "Google Workspace"],
   },
@@ -174,7 +181,6 @@ export const INDUSTRIES: IndustryPreset[] = [
     label: "Education",
     blurb: "Teachers, aides, tutors",
     icon: "GraduationCap",
-    companyBoards: false,
     roles: [
       r("Teacher", "elementary teacher", "high school teacher", "middle school teacher"),
       r("Teaching Assistant", "paraprofessional", "teacher aide"),
@@ -191,7 +197,6 @@ export const OTHER_INDUSTRY: IndustryPreset = {
   label: "Something else",
   blurb: "Type the roles you want",
   icon: "Sparkles",
-  companyBoards: false,
   roles: [],
   specifics: [],
 };
@@ -205,10 +210,11 @@ export const maxRoles = (industryCount: number) => (industryCount > 1 ? 8 : 5);
 
 /** Role families for the matcher, from the roles someone picked (presets keep their synonyms). */
 export function roleFamiliesFor(industryIds: string | string[], roles: string[]) {
-  const presets = [industryIds].flat().flatMap((id) => industryById(id).roles);
+  // Their own fields first, then any field: a typed role can match a built-in one.
+  const presets = [...[industryIds].flat().map(industryById), ...INDUSTRIES].flatMap((i) => i.roles);
   return roles.map((label, i) => {
     const p = presets.find((x) => x.label.toLowerCase() === label.toLowerCase());
-    const terms = [...new Set((p?.terms ?? [label.toLowerCase()]).map((t) => t.trim()).filter(Boolean))];
+    const terms = [...new Set((p?.terms ?? [label.toLowerCase(), titleForm(label)]).map((t) => t.trim()).filter(Boolean))];
     return { id: `role-${i + 1}`, label, terms };
   });
 }

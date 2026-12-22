@@ -5,9 +5,9 @@ import { refreshCompany } from "./refresh";
 import { getSettings } from "../settings";
 import { adzunaConfigured, refreshAdzuna } from "./adzuna";
 import { currentProfileId, profileContext } from "../profiles/registry";
+import { FEED_PROVIDERS, prepareSearch } from "../profiles/boards";
 
 const KEY = "bulkRefresh";
-export const FEED_PROVIDERS = ["greenhouse", "lever", "ashby", "workday", "eightfold", "apple"];
 
 export interface BulkState {
   running: boolean;
@@ -45,6 +45,20 @@ export async function bulkState(): Promise<BulkState | null> {
 export async function startBulkRefresh(opts: { tierMax?: number; trigger?: "manual" | "daily" } = {}): Promise<BulkState> {
   const cur = await bulkState();
   if (cur?.running) return cur;
+  // Claim the run right away, so a double click can't start two.
+  const profileId = await currentProfileId();
+  if (runningHere.has(profileId)) return { running: true, startedAt: Date.now(), total: 0, done: 0, current: "", errors: 0, newJobs: 0 };
+  runningHere.add(profileId);
+  try {
+    return await launch(profileId, opts);
+  } catch (e) {
+    runningHere.delete(profileId);
+    throw e;
+  }
+}
+
+async function launch(profileId: string, opts: { tierMax?: number; trigger?: "manual" | "daily" }): Promise<BulkState> {
+  await prepareSearch();
   const companies = await prisma.company.findMany({
     where: { atsProvider: { in: FEED_PROVIDERS }, atsBoardId: { not: null }, ...(opts.tierMax ? { tier: { lte: opts.tierMax } } : {}) },
     orderBy: [{ tier: "asc" }, { name: "asc" }],
@@ -52,13 +66,9 @@ export async function startBulkRefresh(opts: { tierMax?: number; trigger?: "manu
   });
   const s = await getSettings();
   const useAdzuna = s.track.kind === "general" && adzunaConfigured();
-  const useBoards = s.track.kind !== "general" || s.track.companyBoards;
-  if (!useBoards) companies.length = 0;
   const state: BulkState = { running: true, startedAt: Date.now(), total: companies.length + (useAdzuna ? 1 : 0), done: 0, current: "", errors: 0, newJobs: 0, trigger: opts.trigger ?? "manual" };
   await setState(state);
   // The refresh keeps running after the request ends, so pin it to this profile.
-  const profileId = await currentProfileId();
-  runningHere.add(profileId);
   void profileContext.run(profileId, async () => {
     try {
       if (useAdzuna) {

@@ -6,9 +6,10 @@ import { clientFor } from "../db";
 import { DEFAULT_SETTINGS, type AppSettings, type TrackPrefs } from "../settings";
 import type { MasterProfile } from "../types";
 import type { UsageLike } from "../spend";
-import { FEED_PROVIDERS } from "../scout/bulk";
-import { DEFAULT_PROFILE_ID, addProfileEntry, hostedMode, newProfileId, profileDbFile, profileDir, setActiveProfile } from "./registry";
+import { addBoards } from "./boards";
+import { addProfileEntry, hostedMode, newProfileId, profileDbFile, profileDir, setActiveProfile } from "./registry";
 import { industryById, roleFamiliesFor } from "./industries";
+import { cleanRoles } from "./roles";
 
 const STORAGE = path.join(process.cwd(), "storage");
 const PENDING = path.join(STORAGE, "onboarding");
@@ -106,12 +107,12 @@ export function profileCapUsd(): number {
 
 export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
   const ids = [...new Set((i.industries?.length ? i.industries : [i.industry]).map((x) => industryById(x).id))];
-  const presets = ids.map(industryById);
+  const roles = cleanRoles(i.roles);
   const { city, state } = splitPlace(i.near);
   const yearly = i.pay.min * (i.pay.period === "hour" ? 2080 : 1);
   return {
     ...DEFAULT_SETTINGS,
-    roles: { families: roleFamiliesFor(ids, i.roles), excludeTerms: i.avoid.map((x) => x.toLowerCase()) },
+    roles: { families: roleFamiliesFor(ids, roles), excludeTerms: i.avoid.map((x) => x.toLowerCase()) },
     seniorityFit: { senior: 90, staff: 90, principal: 90, lead: 90, unknown: 85, mid: 85, manager: 70, director: 60, junior: 75 },
     priorityDomains: [],
     compensation: { reference: yearly || 0, floor: yearly || 0 },
@@ -122,14 +123,13 @@ export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
       kind: "general",
       industry: ids[0],
       industries: ids,
-      roles: i.roles,
+      roles,
       specifics: i.specifics,
       near: i.near,
       radiusMiles: i.radiusMiles,
       workTypes: i.workTypes,
       schedule: i.schedule,
       pay: i.pay,
-      companyBoards: presets.some((p) => p.companyBoards),
     },
   };
 }
@@ -138,7 +138,7 @@ export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
 function blankProfile(i: OnboardingInput): MasterProfile {
   const empty = { id: "summary", text: "", sourceRef: "onboarding", status: "user_confirmed" as const };
   return {
-    contact: { name: i.name, headline: i.roles[0] ?? "", website: "", email: i.email, phone: i.phone },
+    contact: { name: i.name, headline: cleanRoles(i.roles)[0] ?? "", website: "", email: i.email, phone: i.phone },
     summary: empty,
     employers: [],
     earlierLabel: "Earlier Experience",
@@ -180,17 +180,9 @@ export async function createProfile(i: OnboardingInput): Promise<{ id: string }>
     fs.chmodSync(path.join(profileDir(id), `original.${pending.ext}`), 0o444);
     fs.rmSync(from, { recursive: true, force: true });
   }
-  // Tech-leaning fields also search the company job boards your original profile already verified.
-  // (The hosted copy's base database has none, so testers there rely on Adzuna and links.)
-  if (settings.track.companyBoards) {
-    const boards = await clientFor(DEFAULT_PROFILE_ID).company.findMany({
-      where: { atsProvider: { in: FEED_PROVIDERS }, atsBoardId: { not: null } },
-      select: { name: true, website: true, careersUrl: true, tier: true, atsProvider: true, atsBoardId: true },
-    });
-    for (const b of boards) await db.company.create({ data: { ...b, verificationStatus: "unverified" } });
-  }
+  await addBoards(db);
 
-  addProfileEntry({ id, name, headline: i.roles.slice(0, 2).join(" · "), createdAt: new Date().toISOString() });
+  addProfileEntry({ id, name, headline: settings.track.roles.slice(0, 2).join(" · "), createdAt: new Date().toISOString() });
   // Hosted: the browser keeps the profile in a cookie instead; nobody else is switched.
   if (!hostedMode()) setActiveProfile(id);
   return { id };

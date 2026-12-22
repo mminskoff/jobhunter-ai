@@ -7,6 +7,7 @@ import { classifyRole } from "../roles";
 import { upsertJob } from "../jobs/store";
 import type { NormalizedJob, RemoteType } from "../types";
 import { politeFetch } from "./connectors";
+import { searchTerms } from "../profiles/track";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -93,7 +94,7 @@ export async function refreshAdzuna(): Promise<AdzunaState> {
     await saveState(st);
     return st;
   }
-  const roles = s.track.roles.slice(0, 8);
+  const roles = searchTerms(s);
   if (!roles.length) {
     const st = { at: new Date().toISOString(), ok: false, message: "Pick at least one role to search for." };
     await saveState(st);

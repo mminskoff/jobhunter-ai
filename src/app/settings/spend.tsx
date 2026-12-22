@@ -66,8 +66,8 @@ export function SpendPanel({ initial, llm }: { initial: Summary; llm: boolean })
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div>
-          <Label htmlFor="cap" className="mb-1 text-xs text-muted-foreground">Monthly cap (USD, 0 = no cap)</Label>
-          <Input id="cap" type="number" min={0} step={5} value={cap} onChange={(e) => setCap(e.target.value)} className="w-36" />
+          <Label htmlFor="cap" className="mb-1 text-xs text-muted-foreground">Monthly cap in dollars</Label><p id="cap-hint" className="mb-1.5 text-xs text-muted-foreground">Enter 0 for no cap.</p>
+          <Input id="cap" aria-describedby="cap-hint" type="number" min={0} step={5} value={cap} onChange={(e) => setCap(e.target.value)} className="w-36" />
         </div>
         <Button variant="outline" onClick={() => put({ monthlyCapUsd: Number(cap) })}>Save cap</Button>
         {saved && <span className="text-xs text-emerald-700">Saved</span>}

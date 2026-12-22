@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Plus, Settings, Users } from "lucide-react";
+import { useState } from "react";
+import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, Users, X } from "lucide-react";
 import { SearchBox } from "./search-box";
 import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
 import { cn } from "cn";
@@ -37,6 +38,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
   // Job email (Inbox) only works for your own profile on this Mac.
   const showInbox = !hosted && activeProfile === "default";
   const path = usePathname();
+  const [open, setOpen] = useState(false); // phones only: the menu folds into a top bar
   const item = (href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
     const active = isActive(path, href);
     return (
@@ -60,8 +62,9 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
     );
   };
   return (
-    <nav className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-sidebar px-3 py-5" aria-label="Main">
-      <Link href="/" className="mb-5 flex items-center gap-2.5 px-2">
+    <nav className="flex w-full shrink-0 flex-col bg-sidebar px-3 py-3 md:sticky md:top-0 md:h-screen md:w-64 md:py-5" aria-label="Main">
+      <div className="flex items-center justify-between md:mb-5">
+      <Link href="/" className="flex items-center gap-2.5 px-2" onClick={() => setOpen(false)}>
         <span className="bg-brand grid size-8 place-items-center rounded-xl text-white shadow-[0_2px_8px_-2px_rgb(107_78_255/0.5)]">
           <Briefcase className="size-4" />
         </span>
@@ -70,6 +73,11 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
           <span className="block text-[11px] text-muted-foreground">{hosted ? "Test version" : "Local · private"}</span>
         </span>
       </Link>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-menu" className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-medium md:hidden">
+        {open ? <X className="size-4" /> : <Menu className="size-4" />}{open ? "Close" : "Menu"}
+      </button>
+      </div>
+      <div id="main-menu" className={cn("min-h-0 flex-1 flex-col md:flex", open ? "mt-3 flex" : "hidden")} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
       <ProfileSwitcher profiles={profiles} activeId={activeProfile} locked={hosted} />
       <Link
         href="/jobs/new"
@@ -93,6 +101,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
           {llm ? "AI on" : "AI off · deterministic"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}
         </div>
+      </div>
       </div>
     </nav>
   );

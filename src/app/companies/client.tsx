@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
+import { FormField } from "@/components/form-field";
 
 type Preview = { rows: { line: number; ok: boolean; errors: string[]; action: string; data?: { name: string; atsProvider: string; atsBoardId?: string } }[]; counts: Record<string, number>; missingColumns: string[] };
 
@@ -16,17 +17,18 @@ export function CompanyImport() {
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [csvError, setCsvError] = useState<string>();
   const [done, setDone] = useState<string | null>(null);
   if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>Import companies from CSV…</Button>;
   return (
     <Card className="block gap-0 py-0 p-4 space-y-3">
       <div className="flex justify-between"><h2>Import CSV</h2><button className="text-sm text-stone-500" onClick={() => setOpen(false)}>Close</button></div>
       <p className="text-xs text-stone-500">Columns: name (required), website, careersUrl, tier (1–3), atsProvider (greenhouse | lever | ashby | unknown | unsupported), atsBoardId, notes. Existing names are updated, duplicates in the file skipped. Imported feeds start as “not checked yet.”</p>
-      <input type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); }} />
-      <Textarea className="font-mono text-xs h-32" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder="…or paste CSV here" />
+      <FormField label="Choose a CSV file">{(c) => <input {...c} type="file" accept=".csv,text/csv" className="block text-sm" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setCsv(await f.text()); setPreview(null); setCsvError(undefined); } }} />}</FormField>
+      <FormField label="Or paste the rows here" hint="Include the row of column names at the top." error={csvError}>{(c) => <Textarea {...c} className="h-32 font-mono text-xs" value={csv} onChange={(e) => { setCsv(e.target.value); setPreview(null); setCsvError(undefined); }} />}</FormField>
       <ErrorNote text={err} />
       <div className="flex gap-2">
-        <Button variant="outline" disabled={!csv.trim()} onClick={async () => { setErr(null); setDone(null); try { setPreview(await api<Preview>("/api/companies/import", "POST", { csv })); } catch (e) { setErr((e as Error).message); } }}>Preview</Button>
+        <Button variant="outline" onClick={async () => { if (!csv.trim()) { setCsvError("Choose a file or paste some rows first."); return; } setErr(null); setDone(null); try { setPreview(await api<Preview>("/api/companies/import", "POST", { csv })); } catch (e) { setErr((e as Error).message); } }}>Preview</Button>
         <Button disabled={!preview || preview.missingColumns.length> 0} onClick={async () => { setErr(null); try { const r = await api<{ created: number; updated: number }>("/api/companies/import", "POST", { csv, commit: true }); setDone(`Imported: ${r.created} created, ${r.updated} updated.`); setPreview(null); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Import valid rows</Button>
       </div>
       {done && <p className="text-sm text-emerald-700">{done}</p>}

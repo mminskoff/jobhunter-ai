@@ -51,7 +51,7 @@ PayPal,https://paypal.com,https://careers.pypl.com,2,workday,paypal/wd1/jobs,unv
 Instacart,https://instacart.com,https://job-boards.greenhouse.io/instacart,2,greenhouse,instacart,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 104 postings (board name: Instacart). Re-verified on refresh.
 DoorDash,https://doordash.com,https://job-boards.greenhouse.io/doordashusa,2,greenhouse,doordashusa,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 402 postings (board name: DoorDash USA). Re-verified on refresh.
 Lyft,https://lyft.com,https://job-boards.greenhouse.io/lyft,2,greenhouse,lyft,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 147 postings (board name: Lyft). Re-verified on refresh.
-Etsy,https://etsy.com,https://careers.etsy.com,2,unknown,,unverified,,,,Build-time probe 2026-12-07: no public Greenhouse/Ashby/Lever board found for hint(s) etsy. Likely custom or other ATS.
+Etsy,https://www.etsy.com,https://etsy.wd5.myworkdayjobs.com/Etsy_Careers,2,workday,etsy/wd5/Etsy_Careers,unverified,,,,
 eBay,https://ebay.com,https://jobs.ebayinc.com,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
 Wayfair,https://wayfair.com,https://wayfair.com/careers,3,unknown,,unverified,,,,Build-time probe 2026-12-07: no public Greenhouse/Ashby/Lever board found for hint(s) wayfair. Likely custom or other ATS.
 Squarespace,https://squarespace.com,https://job-boards.greenhouse.io/squarespace,2,greenhouse,squarespace,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 21 postings (board name: Squarespace). Re-verified on refresh.
@@ -197,3 +197,12 @@ Wikimedia Foundation,https://wikimediafoundation.org,https://job-boards.greenhou
 Khan Academy,https://khanacademy.org,https://job-boards.greenhouse.io/khanacademy,3,greenhouse,khanacademy,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 6 postings (board name: Khan Academy). Re-verified on refresh.
 Coursera,https://coursera.org,https://job-boards.greenhouse.io/coursera,3,greenhouse,coursera,unverified,,,,Build-time probe 2026-12-07: public greenhouse board responded with 33 postings (board name: Coursera). Re-verified on refresh.
 Chegg,https://chegg.com,https://chegg.com/careers,3,unsupported,,unverified,,,,Custom or unsupported ATS (not Greenhouse/Lever/Ashby). Check careers page manually.
+Alloy,https://www.alloy.com,https://job-boards.greenhouse.io/alloy,2,greenhouse,alloy,unverified,,,,
+Baseten,https://www.baseten.co,https://jobs.ashbyhq.com/baseten,2,ashby,baseten,unverified,,,,
+Fetch,https://fetch.com,https://fetch.com/careers,2,greenhouse,fetch,unverified,,,,
+Justworks,https://www.justworks.com,https://job-boards.greenhouse.io/justworks,2,greenhouse,justworks,unverified,,,,
+OpenSpace,https://www.openspace.ai,https://job-boards.greenhouse.io/openspace,2,greenhouse,openspace,unverified,,,,
+Playground,,https://jobs.ashbyhq.com/playground,2,ashby,playground,unverified,,,,
+Rilla,https://www.rilla.com,https://jobs.ashbyhq.com/rilla,2,ashby,rilla,unverified,,,,
+Rula,https://www.rula.com,https://jobs.ashbyhq.com/rula,2,ashby,rula,unverified,,,,
+Translucent AI,https://www.translucent.ai,https://job-boards.greenhouse.io/translucent,2,greenhouse,translucent,unverified,,,,
