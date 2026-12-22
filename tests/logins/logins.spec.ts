@@ -208,3 +208,46 @@ test("the login step can be skipped and added later", async ({ browser }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByTestId("add-login")).toBeVisible();
 });
+
+/** A made-up one-page resume as a real PDF. */
+async function resumePdf(browser: Browser, lines: string[]) {
+  const page = await (await browser.newContext()).newPage();
+  await page.setContent(lines.map((l) => `<p>${l}</p>`).join(""));
+  const buffer = await page.pdf();
+  await page.context().close();
+  return { name: "resume.pdf", mimeType: "application/pdf", buffer };
+}
+
+test("the field is picked from the resume and can be changed", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/welcome?new=1");
+  await page.getByTestId("wiz-start").click();
+  const upload = async (lines: string[]) => {
+    await page.locator('input[type="file"]').setInputFiles(await resumePdf(browser, lines));
+    await expect(page.getByRole("button", { name: "Use a different file" })).toBeVisible();
+  };
+  await upload(["Riley Park", "Registered Nurse", "Austin, TX", "riley@example.com", "Experience", "Registered Nurse, Hill Country Clinic, 2019 - 2025", "Cared for patients on a busy medical floor and trained new staff.", "Education", "Nursing degree, 2018"]);
+  // A different file changes the guess while nothing has been picked by hand.
+  await page.getByRole("button", { name: "Use a different file" }).click();
+  await upload(["Riley Park", "Automotive Technician", "Austin, TX", "riley@example.com", "Experience", "Automotive Technician, Hill Country Auto, 2019 - 2025", "Repaired brakes and engines for a busy shop and trained new staff.", "Skills", "Brakes, Diagnostics"]);
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("wiz-name").fill("Riley Park");
+  await page.getByTestId("wiz-near").fill("Austin, TX");
+  await page.getByTestId("wiz-next").click();
+  const auto = page.getByTestId("industry-automotive");
+  await expect(auto).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-testid^="industry-"][aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.getByTestId("field-guess")).toContainText("Automotive & mechanics from your resume");
+  await page.screenshot({ path: "test-results/guess.png" });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.screenshot({ path: "test-results/guess-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await auto.click();
+  await page.getByTestId("industry-trades").click();
+  await expect(page.getByTestId("field-guess")).toBeHidden();
+  // Going back and forth keeps their pick.
+  await page.getByRole("button", { name: /^Back/ }).click();
+  await page.getByTestId("wiz-next").click();
+  await expect(auto).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("industry-trades")).toHaveAttribute("aria-pressed", "true");
+});

@@ -47,6 +47,8 @@ interface Draft {
   near: string;
   /** Every field picked, in the order picked. */
   industries: string[];
+  /** The field we picked for them from their resume. They can change it. */
+  guessed: string | null;
   roles: string[];
   specifics: string[];
   avoid: string[];
@@ -57,7 +59,7 @@ interface Draft {
 }
 
 const EMPTY: Draft = {
-  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], roles: [], specifics: [], avoid: [],
+  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], guessed: null, roles: [], specifics: [], avoid: [],
   workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" },
 };
 
@@ -99,6 +101,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
   }, [d, loaded]);
 
   const picked = d.industries.map((id) => industries.find((i) => i.id === id)).filter((i): i is IndustryPreset => Boolean(i));
+  const guess = d.resume ? picked.find((i) => i.id === d.guessed) : undefined;
   const presetRoles = picked.flatMap((i) => i.roles.map((r) => r.label));
   const presetSpecifics = [...new Set(picked.flatMap((i) => i.specifics))];
   const roleLimit = maxRoles(picked.length);
@@ -158,6 +161,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       if (!res.ok) throw new Error(data.error ?? "Couldn't read that file.");
       setD((x) => ({
         ...x,
+        // Never replaces a field they picked, or a guess they've already built on.
+        ...(x.industries.length === 0 || (x.industries.join() === x.guessed && !x.roles.length) ? { industries: data.field ? [data.field] : [], guessed: data.field ?? null } : {}),
         resume: { token: data.token, file: data.file, costUsd: data.costUsd, note: data.note, jobs: data.jobs, skills: data.skills, unverified: data.unverified },
         name: x.name || data.contact?.name || "",
         email: x.email || data.contact?.email || "",
@@ -372,6 +377,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div>
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">What field are you in?<RequiredTag required /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">Pick one or more. This sets up the roles and skills we look for.</p>
+                {guess && <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[14px]" data-testid="field-guess"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>We picked <span className="font-medium">{guess.label}</span> from your resume. Not right? Tap it to remove it, then pick another.</span></p>}
               </div>
               <FieldError text={problem("industries")} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
