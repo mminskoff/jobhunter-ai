@@ -1,6 +1,7 @@
 import { handle, ok } from "@/lib/api";
 import { readResumeFile } from "@/lib/profile/upload";
 import { guessField, guessRoles } from "@/lib/profiles/guess-field";
+import { resumeYears } from "@/lib/match/general";
 import { savePending } from "@/lib/profiles/create";
 
 /** POST multipart { file }: reads a resume for onboarding. Nothing is saved to a profile until the wizard finishes. */
@@ -22,6 +23,7 @@ export const POST = handle(async (req: Request) => {
     jobs: p.employers.map((e) => ({ company: e.name, title: e.roles[0]?.title ?? "", dates: e.dates })),
     skills: skills.slice(0, 24),
     field: guessField({ titles, skills, text }),
+    years: resumeYears(p),
     roles: guessRoles({ titles, text }),
     unverified: p.extractionWarnings.length,
   });

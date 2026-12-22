@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
 import { FieldGroup, FormField } from "@/components/form-field";
 import { AddTag, Chip, Segmented, toggle } from "@/components/pickers";
+import { LevelQuestion, LimitsQuestion, PayQuestion, YearsQuestion } from "@/components/search-questions";
 import { PlaceInput } from "@/components/place-input";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { focusFirstProblem, needed } from "@/lib/forms";
 import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
 import { cleanRole } from "@/lib/profiles/roles";
+import { payProblem } from "@/lib/profiles/pay";
 import type { SearchInput } from "@/lib/profiles/search";
 
 const DISTANCES = [10, 25, 50, 100];
@@ -52,6 +53,7 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
     near: needed(d.near, "Enter a city and state, or a ZIP code."),
     work: d.workTypes.length ? undefined : "Pick at least one work type.",
     schedule: d.schedule.length ? undefined : "Pick at least one schedule.",
+    pay: payProblem(d.pay),
   };
   const show = (k: keyof typeof problems) => (tried ? problems[k] : undefined);
   const addRole = (role: string) => {
@@ -83,6 +85,8 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
           </div>
           <AddTag label="Not listed? Add your own" hint="One title at a time. For example, Fleet Maintenance Manager." onAdd={(v) => { const role = cleanRole(v); return d.roles.includes(role) ? `${role} is already on your list.` : addRole(role); }} />
         </FieldGroup>
+        <LevelQuestion value={d.levels} onChange={(levels) => set({ levels })} />
+        <YearsQuestion value={d.years} onChange={(years) => set({ years })} />
       </Panel>
 
       <Panel title="Where and when">
@@ -101,15 +105,7 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
       </Panel>
 
       <Panel title="What matters to you">
-        <FieldGroup title="Lowest pay you'd take" required={false} hint={`Numbers only, before tax. For example, ${d.pay.period === "hour" ? "25" : "60000"}. Jobs that don't list pay aren't marked down.`}>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-36">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden>$</span>
-              <Input type="number" min={0} inputMode="decimal" value={d.pay.min || ""} onChange={(e) => set({ pay: { ...d.pay, min: Number(e.target.value) || 0 } })} aria-label="Lowest pay in dollars" className="pl-6" />
-            </div>
-            <Segmented label="Pay period" value={d.pay.period} onChange={(period) => set({ pay: { ...d.pay, period } })} options={[{ value: "hour", label: "per hour" }, { value: "year", label: "per year" }]} />
-          </div>
-        </FieldGroup>
+        <PayQuestion value={d.pay} onChange={(pay) => set({ pay })} error={show("pay")} />
         <FieldGroup title="Skills and certifications" required={false} hint="Jobs that ask for these rank higher.">
           <div className="flex flex-wrap gap-2">
             <Own items={d.specifics.filter((x) => !presetSkills.includes(x))} remove={(v) => set({ specifics: d.specifics.filter((x) => x !== v) })} />
@@ -117,6 +113,7 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
           </div>
           <AddTag label="Add your own" onAdd={(v) => { if (d.specifics.includes(v)) return `${v} is already on your list.`; set({ specifics: [...d.specifics, v] }); }} />
         </FieldGroup>
+        <LimitsQuestion value={d.limits} onChange={(limits) => set({ limits })} />
         <FieldGroup title="Deal-breakers" required={false} hint="Jobs with these words in the title are left out.">
           {d.avoid.length > 0 && <div className="flex flex-wrap gap-2"><Own items={d.avoid} remove={(v) => set({ avoid: d.avoid.filter((x) => x !== v) })} /></div>}
           <AddTag label="Add a word or phrase" hint="For example, Night shift." onAdd={(v) => { if (d.avoid.some((x) => x.toLowerCase() === v.toLowerCase())) return `${v} is already on your list.`; set({ avoid: [...d.avoid, v] }); }} />

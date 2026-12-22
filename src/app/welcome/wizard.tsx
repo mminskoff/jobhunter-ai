@@ -12,6 +12,10 @@ import {
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LEVEL_LABELS, PICKABLE_LEVELS } from "@/lib/roles";
+import { LevelQuestion, LimitsQuestion, PayQuestion, YearsQuestion } from "@/components/search-questions";
+import { LIMITS } from "@/lib/profiles/limits";
+import { payProblem, payText, type Pay } from "@/lib/profiles/pay";
 import { AddTag, Chip, Segmented, toggle } from "@/components/pickers";
 import { FieldError, FieldGroup, FormField, RequiredTag } from "@/components/form-field";
 import { emailProblem, focusFirstProblem, needed, phoneProblem } from "@/lib/forms";
@@ -52,17 +56,23 @@ interface Draft {
   /** Roles that match their resume. The ones in a field they pick start picked. */
   suggested: string[];
   roles: string[];
+  /** Levels they want. None means any. */
+  levels: string[];
   specifics: string[];
   avoid: string[];
   workTypes: WorkType[];
   schedule: Schedule[];
   radiusMiles: number;
-  pay: { min: number; period: "hour" | "year" };
+  pay: Pay;
+  years: number;
+  /** The years came from their resume. */
+  yearsGuessed: boolean;
+  limits: string[];
 }
 
 const EMPTY: Draft = {
-  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], guessed: null, suggested: [], roles: [], specifics: [], avoid: [],
-  workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" },
+  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], guessed: null, suggested: [], roles: [], levels: [], specifics: [], avoid: [],
+  workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" }, years: 0, yearsGuessed: false, limits: [],
 };
 
 /** Says an answer was filled in from the resume, so nobody wonders why it's already picked. */
@@ -141,7 +151,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       case 4:
         return { roles: d.roles.length ? undefined : "Pick at least one role, or type your own." };
       case 5:
-        return { workTypes: d.workTypes.length ? undefined : "Pick at least one work type.", schedule: d.schedule.length ? undefined : "Pick at least one schedule." };
+        return { workTypes: d.workTypes.length ? undefined : "Pick at least one work type.", schedule: d.schedule.length ? undefined : "Pick at least one schedule.", pay: payProblem(d.pay) };
       default:
         return {};
     }
@@ -184,6 +194,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       if (!res.ok) throw new Error(data.error ?? "Couldn't read that file.");
       setD((x) => ({
         ...x,
+        ...(!x.years || x.yearsGuessed ? { years: data.years ?? 0, yearsGuessed: Boolean(data.years) } : {}),
         ...fromResume(x, data.field ?? null, data.roles ?? []),
         resume: { token: data.token, file: data.file, costUsd: data.costUsd, note: data.note, jobs: data.jobs, skills: data.skills, unverified: data.unverified },
         name: x.name || data.contact?.name || "",
@@ -292,7 +303,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
                 {[
                   { icon: FileUp, title: "Share your resume", body: "We read it so you don't have to type it all in." },
-                  { icon: Search, title: "Say what you want", body: "Your field, the roles, where, and your must-haves." },
+                  { icon: Search, title: "Pick the jobs you want", body: "Your field, roles, level, location and pay." },
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
                   <div key={title} className="relative rounded-2xl border border-stone-200/80 bg-white p-5 pt-7 shadow-card">
@@ -469,6 +480,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">{d.roles.length} of {roleLimit} picked</p>
+              <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card" data-testid="wiz-levels">
+                <LevelQuestion value={d.levels} onChange={(levels) => set({ levels })} />
+                <div className="mt-6"><YearsQuestion value={d.years} fromResume={Boolean(d.resume) && d.yearsGuessed} onChange={(years) => set({ years, yearsGuessed: false })} /></div>
+              </div>
             </div>
           )}
 
@@ -494,15 +509,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     </div>
                   </FieldGroup>
                 </div>
-                <FieldGroup title="Lowest pay you'd take" required={false} hint={`Numbers only, before tax. For example, ${d.pay.period === "hour" ? "25" : "60000"}. Jobs that don't list pay aren't marked down.`}>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-36">
-                      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                      <Input type="number" min={0} inputMode="decimal" value={d.pay.min || ""} onChange={(e) => set({ pay: { ...d.pay, min: Number(e.target.value) || 0 } })} aria-label="Lowest pay in dollars" className="pl-6" data-testid="wiz-pay" />
-                    </div>
-                    <Segmented label="Pay period" value={d.pay.period} onChange={(v) => set({ pay: { ...d.pay, period: v } })} options={[{ value: "hour", label: "per hour" }, { value: "year", label: "per year" }]} />
-                  </div>
-                </FieldGroup>
+                <PayQuestion value={d.pay} onChange={(pay) => set({ pay })} error={problem("pay")} />
                 <FieldGroup title="Anything specific?" required={false} hint="Certifications, tools or skills you have. Jobs that ask for them rank higher.">
                   <div className="flex flex-wrap gap-2">
                     {presetSpecifics.map((s) => <Chip key={s} on={d.specifics.includes(s)} onClick={() => set({ specifics: toggle(d.specifics, s) })}>{s}</Chip>)}
@@ -510,6 +517,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                   <AddTag label="Add your own" onAdd={(v) => { if (d.specifics.includes(v)) return `${v} is already on your list.`; set({ specifics: [...d.specifics, v] }); }} />
                 </FieldGroup>
+                <LimitsQuestion value={d.limits} onChange={(limits) => set({ limits })} />
                 <FieldGroup title="Deal-breakers" required={false} hint="Words in a job title you never want to see.">
                   {d.avoid.length > 0 && <div className="flex flex-wrap gap-2">{d.avoid.map((s) => <Chip key={s} on removable onClick={() => set({ avoid: d.avoid.filter((x) => x !== s) })}>{s}</Chip>)}</div>}
                   <AddTag label="Add a word or phrase" hint="For example, Night shift." onAdd={(v) => { if (d.avoid.includes(v)) return `${v} is already on your list.`; set({ avoid: [...d.avoid, v] }); }} />
@@ -530,6 +538,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   { step: 2, label: "You", value: [d.name, d.near, d.email, d.phone].filter(Boolean).join(" · ") },
                   { step: 3, label: picked.length > 1 ? "Fields" : "Field", value: picked.map((i) => i.label).join(", ") },
                   { step: 4, label: "Roles", value: d.roles.join(", ") },
+                  { step: 4, label: "Level", value: PICKABLE_LEVELS.filter((l) => d.levels.includes(l)).map((l) => LEVEL_LABELS[l]).join(", ") || "Any" },
+                  { step: 4, label: "Experience", value: d.years ? `${d.years} ${d.years === 1 ? "year" : "years"}` : "" },
                   {
                     step: 5,
                     label: "Preferences",
@@ -537,8 +547,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                       `Within ${d.radiusMiles} mi`,
                       d.workTypes.map((w) => ({ onsite: "On-site", hybrid: "Hybrid", remote: "Remote" })[w]).join("/"),
                       d.schedule.map((s) => ({ full_time: "Full-time", part_time: "Part-time", contract: "Contract" })[s]).join("/"),
-                      d.pay.min ? `$${d.pay.min.toLocaleString()}${d.pay.period === "hour" ? "/hr" : "/yr"}+` : null,
+                      payText(d.pay) || null,
                       d.specifics.length ? `Has ${d.specifics.join(", ")}` : null,
+                      d.limits.length ? `Can't do: ${LIMITS.filter((l) => d.limits.includes(l.id)).map((l) => l.label.toLowerCase()).join(", ")}` : null,
                       d.avoid.length ? `Skip ${d.avoid.join(", ")}` : null,
                     ].filter(Boolean).join(" · "),
                   },

@@ -68,6 +68,12 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
   };
 }
 
+/** Adds the levels picked in "What you're looking for", unless the filters already say which (or "any").
+    Titles that don't state a level still show. Jobs you're tracking show whatever their level. */
+export function withMyLevels(f: JobFilters, levels: string[] | undefined): JobFilters {
+  return f.seniority || f.status || !levels?.length ? f : { ...f, seniority: [...levels, "unknown"] };
+}
+
 /** Company lists the funding and connection filters need (looked up by the page, so this stays pure). */
 export interface CompanyLists {
   recentlyFunded?: string[];
@@ -86,7 +92,10 @@ export function buildJobWhere(f: JobFilters, lists: CompanyLists = {}): Prisma.J
   if (f.q) and.push({ OR: [{ title: { contains: f.q } }, { companyName: { contains: f.q } }, { description: { contains: f.q } }] });
   if (f.company) and.push({ companyName: { contains: f.company } });
   if (f.family && f.family !== "any") and.push({ roleFamily: f.family });
-  if (f.seniority?.length) and.push({ seniority: { in: f.seniority } });
+  if (f.seniority?.length && !f.seniority.includes("any")) {
+    const at = { seniority: { in: f.seniority } };
+    and.push(f.seniority.includes("unknown") ? { OR: [at, { seniority: null }] } : at);
+  }
   if (f.location) {
     const terms = f.location.split(/[,|]/).map((t) => t.trim()).filter(Boolean);
     and.push({ OR: terms.map((t) => ({ location: { contains: t } })) });

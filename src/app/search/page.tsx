@@ -18,7 +18,7 @@ export default async function SearchPage() {
       <PageHeader title="What you're looking for" description="Change anything here, any time. We'll re-rank your jobs and search again. Jobs you've applied to stay in Applications." />
       <SearchForm
         fields={[...INDUSTRIES, OTHER_INDUSTRY]}
-        initial={{ industry: t.industry, industries: industriesOf(t), roles: t.roles, near: t.near, radiusMiles: t.radiusMiles, workTypes: t.workTypes, schedule: t.schedule, pay: t.pay, specifics: t.specifics, avoid: s.roles.excludeTerms }}
+        initial={{ industry: t.industry, industries: industriesOf(t), roles: t.roles, levels: t.levels ?? [], near: t.near, radiusMiles: t.radiusMiles, workTypes: t.workTypes, schedule: t.schedule, pay: t.pay, years: t.years ?? 0, limits: t.limits ?? [], specifics: t.specifics, avoid: s.roles.excludeTerms }}
       />
     </div>
   );

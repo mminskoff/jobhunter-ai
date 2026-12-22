@@ -1,5 +1,6 @@
 /* Matching for any kind of job (non-design profiles). Same idea as the design matcher: explainable,
    deterministic, unknowns excluded rather than counted against the job. */
+import { limitsHit } from "../profiles/limits";
 import type { AppSettings } from "../settings";
 import { classifyRole, detectSeniority, familyLabel, normalizeTitle } from "../roles";
 import type { MasterProfile, MatchComponent, MatchResult } from "../types";
@@ -39,8 +40,13 @@ function payComponent(j: ScoreInput, s: AppSettings): { score: number | null; de
   const max = toYear(j.salaryMax ?? j.salaryMin ?? 0, j.payPeriod);
   const min = toYear(j.salaryMin ?? j.salaryMax ?? 0, j.payPeriod);
   const shown = j.payPeriod === "hour" ? `${money(j.salaryMin ?? j.salaryMax ?? 0, "hour")}–${money(j.salaryMax ?? j.salaryMin ?? 0, "hour")}` : `${money(min, "year")}–${money(max, "year")}`;
-  if (!want.min) return { score: 75, detail: `Pays ${shown}. You haven't set a minimum.` };
+  if (!want.min && !want.max) return { score: 75, detail: `Pays ${shown}. You haven't set a range.` };
   const floor = toYear(want.min, want.period);
+  if (want.max) {
+    const hope = toYear(want.max, want.period);
+    if (max >= hope) return { score: 100, detail: `Pays ${shown}, reaching the ${money(want.max, want.period)} you're hoping for.` };
+    if (max >= floor) return { score: Math.round(75 + (20 * (max - floor)) / Math.max(1, hope - floor)), detail: `Pays ${shown}, within your range but under the ${money(want.max, want.period)} you're hoping for.` };
+  }
   if (max >= floor * 1.15) return { score: 100, detail: `Pays ${shown}, above your ${money(want.min, want.period)} minimum.` };
   if (max >= floor) return { score: 85, detail: `Pays ${shown}, meets your ${money(want.min, want.period)} minimum.` };
   return { score: Math.max(10, Math.round((70 * max) / floor) - 10), detail: `Pays ${shown}, below your ${money(want.min, want.period)} minimum.` };
@@ -130,15 +136,20 @@ export function scoreGeneral(j: ScoreInput, profile: MasterProfile | null, s: Ap
   // Experience: years asked for vs. years on the resume.
   const asked = [...text.matchAll(/(\d{1,2})\+?\s*(?:or more\s*)?years/g)].map((m) => Number(m[1])).filter((n) => n > 0 && n < 30);
   const need = asked.length ? Math.max(...asked) : null;
-  const have = resumeYears(profile);
+  const told = s.track.years || 0;
+  const have = told || resumeYears(profile);
+  const source = told ? "you have" : "your resume shows";
+  const level = detectSeniority(j.title);
+  let tooJunior = false;
   let expScore: number | null = null;
   let expDetail = "Experience asked for isn't stated (unknown).";
   if (need !== null && have !== null) {
-    expScore = have >= need ? 100 : have + 2 >= need ? 70 : 35;
-    expDetail = `Asks for ${need}+ years; your resume shows about ${have}.`;
-    if (have < need) missing.push(`${need}+ years asked (resume shows about ${have})`);
+    // Far fewer years than they have, in a title that isn't senior: likely a step down.
+    tooJunior = ["unknown", "mid", "junior", "intern"].includes(level) && need * 2 <= have && have - need >= 5;
+    expScore = tooJunior ? 40 : have >= need ? 100 : have + 2 >= need ? 70 : 35;
+    expDetail = tooJunior ? `Asks for ${need}+ years; ${source} about ${have}, so this may be a step down.` : `Asks for ${need}+ years; ${source} about ${have}.`;
+    if (have < need) missing.push(`${need}+ years asked (${source} about ${have})`);
   } else if (need !== null) expDetail = `Asks for ${need}+ years.`;
-  const level = detectSeniority(j.title);
   if (expScore === null) unknowns.push("Experience");
 
   const work = workTypeComponent(j, s, text);
@@ -168,6 +179,16 @@ export function scoreGeneral(j: ScoreInput, profile: MasterProfile | null, s: Ap
     score = 55;
     caps.push("capped at 55: not one of your roles");
   }
+  if (tooJunior && score > 55) {
+    score = 55;
+    caps.push(`capped at 55: asks for ${need}+ years, well under yours`);
+  }
+  const hits = limitsHit(text, s.track.limits);
+  if (hits.length && score > 45) {
+    score = 45;
+    caps.push(`capped at 45: ${hits.map((h) => h.says).join(", ")}`);
+  }
+  missing.push(...hits.map((h) => h.says.replace(/^./, (c) => c.toUpperCase())));
   const priority = score >= 75 ? "High" : score >= 60 ? "Medium" : "Low";
   const explanation =
     `${priority} priority (${score}/100). ${roleDetail} ${skillsDetail}` +

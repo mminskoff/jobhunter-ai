@@ -230,3 +230,33 @@ test("My profile saves your info and feeds the cover letter", async ({ page }) =
   await expect(page.getByRole("textbox", { name: "Cover letter text" })).toHaveValue("Dear Letter Test Co, I'd love the Product Designer role. [Add a story]");
   await expect(page.getByTestId("letter-general")).toBeVisible();
 });
+
+test("jobs can be filtered to one or more levels", async ({ page, request }) => {
+  const mark = `Levelco ${Date.now()}`;
+  for (const title of ["Senior Product Designer", "Principal Product Designer", "Product Designer"]) {
+    const r = await request.post("/api/jobs", { data: { title, companyName: mark, location: "Remote - US", description: `${title} for our design system. Remote in the United States. Work with product and engineering on Figma components.` } });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+  await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
+  const rows = page.getByTestId("job-row");
+  const levels = page.getByTestId("levels");
+  await expect(rows).toHaveCount(3);
+  await levels.getByRole("link", { name: /^Senior/ }).click();
+  await expect(rows).toHaveCount(1);
+  await levels.getByRole("link", { name: /^Principal/ }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page).toHaveURL(/seniority=senior(%2C|,)principal/);
+  // The search box keeps the levels.
+  await page.getByRole("button", { name: "Search", exact: true }).last().click();
+  await expect(rows).toHaveCount(2);
+  await levels.getByRole("link", { name: /^Senior/ }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Principal Product Designer");
+  await page.screenshot({ path: "test-results/levels-jobs.png" });
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await levels.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/levels-jobs-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await levels.getByRole("link", { name: "Any level" }).click();
+  await expect(rows).toHaveCount(3);
+});

@@ -63,6 +63,8 @@ export interface TrackPrefs {
   industries: string[];
   /** Roles picked in onboarding (also stored as role families). */
   roles: string[];
+  /** Levels they want (senior, principal…). Empty means any. */
+  levels: string[];
   /** Certifications, tools or skills to look for in postings. */
   specifics: string[];
   /** City or ZIP to search near, and how far (for job-search services like Adzuna). */
@@ -70,7 +72,12 @@ export interface TrackPrefs {
   radiusMiles: number;
   workTypes: ("onsite" | "hybrid" | "remote")[];
   schedule: ("full_time" | "part_time" | "contract")[];
-  pay: { min: number; period: "hour" | "year" };
+  /** Lowest they'd take, and what they're hoping for. */
+  pay: { min: number; max?: number; period: "hour" | "year" };
+  /** Years of experience they gave. 0 = go by the resume. */
+  years: number;
+  /** Requirements they can't or won't meet (ids from profiles/limits). */
+  limits: string[];
 }
 
 export interface BudgetPrefs {
@@ -81,7 +88,7 @@ export interface BudgetPrefs {
 export const DEFAULT_SETTINGS: AppSettings = {
   weights: { role: 25, skills: 30, seniority: 15, domain: 15, compensation: 10, location: 5 },
   roles: DEFAULT_ROLE_CONFIG,
-  seniorityFit: { senior: 100, staff: 100, principal: 95, lead: 95, unknown: 70, mid: 45, manager: 50, director: 35, junior: 10 },
+  seniorityFit: { senior: 100, staff: 100, principal: 95, lead: 95, unknown: 70, mid: 45, manager: 50, director: 35, vp: 35, executive: 35, junior: 10, intern: 10 },
   priorityDomains: ["enterprise", "saas", "ai agents", "design systems", "complex workflows", "developer tools", "e-commerce"],
   compensation: { reference: 250000, floor: 160000 },
   location: {
@@ -93,7 +100,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   applicant: { linkedin: "", github: "", location: "", currentCompany: "", address: "", postalCode: "", selfId: { gender: "", race: "", hispanic: "", veteran: "", disability: "" } },
   autoRefresh: true,
   celebrations: true,
-  track: { kind: "design", industry: "design", industries: [], roles: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" } },
+  track: { kind: "design", industry: "design", industries: [], roles: [], levels: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" }, years: 0, limits: [] },
   budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false, resumeRead: false } },
 };
 

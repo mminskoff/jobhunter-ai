@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { CompanyAvatar, FollowUpChip, PageHeader, Stat, ScoreBadge, money } from "@/components/common";
 import { getProfileMeta } from "@/lib/profile/store";
-import { buildJobWhere, parseFilters } from "@/lib/jobs/filter";
+import { buildJobWhere, parseFilters, withMyLevels } from "@/lib/jobs/filter";
 import { FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
 import { loadFollowUpFlags } from "@/lib/apps/flags";
 import { bulkState } from "@/lib/scout/bulk";
@@ -27,20 +27,17 @@ import { currentProfileId, hostedMode } from "@/lib/profiles/registry";
 
 export const dynamic = "force-dynamic";
 
-/** Open design jobs scoring 60+ that you haven't started on yet. */
-/** Same rules as the Jobs page (design roles, open, in your locations), so the numbers match. */
-const NEXT_BEST: Prisma.JobWhereInput = {
-  AND: [
-    buildJobWhere(parseFilters({ minScore: "60" })),
-    { OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] },
-  ],
-};
-
 const PIPELINE = ["Interested", "Resume Drafted", "Ready to Apply", "Applied", "Recruiter Screen", "Interviewing", "Offer"] as const;
 
 export default async function Overview({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const settings = await getSettings();
+  // Same rules as the Jobs page (their roles, places and levels, still open), so the numbers match.
+  const mine = (x: Record<string, string>) => withMyLevels(parseFilters(x), settings.track.levels);
+  /** Jobs scoring 60+ that they haven't started on yet. */
+  const NEXT_BEST: Prisma.JobWhereInput = {
+    AND: [buildJobWhere(mine({ minScore: "60" })), { OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] }],
+  };
   const noun = jobNoun(settings);
   const looking = searchSummary(settings);
   const general = settings.track.kind === "general";
@@ -50,8 +47,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     prisma.company.count(),
     prisma.company.count({ where: { verificationStatus: { in: ["verified", "verified_no_matches"] } } }),
     prisma.company.count({ where: { verificationStatus: { in: ["invalid_board", "feed_error", "rate_limited"] } } }),
-    prisma.job.count({ where: buildJobWhere(parseFilters({})) }),
-    prisma.job.count({ where: buildJobWhere(parseFilters({ minScore: "75" })) }),
+    prisma.job.count({ where: buildJobWhere(mine({})) }),
+    prisma.job.count({ where: buildJobWhere(mine({ minScore: "75" })) }),
     prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
     prisma.application.count({ where: { status: { in: ["Recruiter Screen", "Interviewing"] } } }),
     prisma.job.findMany({
@@ -72,14 +69,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 5, include: { job: { select: { id: true, title: true, companyName: true } } } });
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [newToday, bulk] = await Promise.all([
-    prisma.job.count({ where: { AND: [buildJobWhere(parseFilters({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
+    prisma.job.count({ where: { AND: [buildJobWhere(mine({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
     bulkState(),
   ]);
   // Referral leads: strong matches you haven't applied to, at companies where you know someone.
   const [knownCompanies, funding, connCount] = await Promise.all([companiesWithContacts(), fundingByCompany(), prisma.connection.count()]);
   const leads = knownCompanies.length
     ? await prisma.job.findMany({
-        where: { AND: [NEXT_BEST, buildJobWhere(parseFilters({ minScore: "75" })), { companyName: { in: knownCompanies } }] },
+        where: { AND: [NEXT_BEST, buildJobWhere(mine({ minScore: "75" })), { companyName: { in: knownCompanies } }] },
         orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }],
         take: 6,
       })

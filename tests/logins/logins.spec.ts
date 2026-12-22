@@ -270,3 +270,71 @@ test("the field and roles are picked from the resume and can be changed", async 
   await expect(page.getByTestId("role-guess")).toBeHidden();
   await expect(page.getByText("0 of 5 picked")).toBeVisible();
 });
+
+test("levels picked in the setup decide which jobs show", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/welcome?new=1");
+  await page.getByTestId("wiz-start").click();
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("wiz-name").fill("Sky Moore");
+  await page.getByTestId("wiz-near").fill("Austin, TX");
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("industry-design").click();
+  await page.getByTestId("wiz-next").click();
+  await page.getByRole("button", { name: "Product Designer", exact: true }).click();
+  const levels = page.getByTestId("wiz-levels");
+  await levels.getByRole("button", { name: "Senior and higher" }).click();
+  await expect(levels.locator('[aria-pressed="true"]')).toHaveCount(8);
+  await levels.getByRole("button", { name: "Clear levels" }).click();
+  await expect(levels.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await levels.getByRole("spinbutton", { name: "Years of experience" }).fill("12");
+  await levels.getByRole("button", { name: "Principal", exact: true }).click();
+  await levels.getByRole("button", { name: "Senior", exact: true }).click();
+  await page.screenshot({ path: "test-results/wiz-levels.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 1100 });
+  await levels.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/wiz-levels-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("wiz-pay").fill("90");
+  await page.getByTestId("wiz-pay-max").fill("50");
+  await page.getByTestId("wiz-next").click();
+  await expect(page.getByText("The second number needs to be higher than the first.")).toBeVisible();
+  await page.getByTestId("wiz-pay-max").fill("120");
+  await page.getByTestId("limits").getByRole("button", { name: "Regular travel" }).click();
+  await page.screenshot({ path: "test-results/wiz-prefs.png", fullPage: true });
+  await page.getByTestId("wiz-next").click();
+  await expect(page.getByTestId("review")).toContainText("Senior, Principal");
+  await expect(page.getByTestId("review")).toContainText("12 years");
+  await expect(page.getByTestId("review")).toContainText("$90–$120 an hour");
+  await expect(page.getByTestId("review")).toContainText("Can't do: regular travel");
+  await page.screenshot({ path: "test-results/wiz-review.png", fullPage: true });
+  await page.getByTestId("wiz-create").click();
+  await page.getByRole("link", { name: "Skip for now" }).click();
+  await expect(page.getByTestId("looking-for")).toContainText("Senior, Principal");
+
+  const mark = "Levels Test Co";
+  for (const title of ["Senior Product Designer", "Principal Product Designer", "Product Designer", "Junior Product Designer"]) {
+    const r = await page.request.post("/api/jobs", { data: { title, companyName: mark, location: "Austin, TX", description: `${title} in Austin, TX. Work on site with product and engineering on Figma prototypes and research for our customers.` } });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+  await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
+  const rows = page.getByTestId("job-row");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByRole("link", { name: "Junior Product Designer" })).toBeHidden();
+  await page.screenshot({ path: "test-results/jobs-levels.png" });
+  await page.getByTestId("levels").getByRole("link", { name: "Any level" }).click();
+  await expect(rows).toHaveCount(4);
+
+  // Changing it later works the same way.
+  await page.goto("/search");
+  await expect(page.getByRole("spinbutton", { name: "Years of experience" })).toHaveValue("12");
+  await expect(page.getByTestId("wiz-pay-max")).toHaveValue("120");
+  await page.screenshot({ path: "test-results/search-new.png", fullPage: true });
+  await page.getByRole("button", { name: "Entry level or junior", exact: true }).click();
+  await page.getByRole("button", { name: "Save and search again" }).click();
+  await expect(page.getByTestId("looking-for")).toContainText("Entry level or junior, Senior, Principal");
+  await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
+  await expect(rows).toHaveCount(4);
+});

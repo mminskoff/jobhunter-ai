@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildJobWhere, parseFilters, withMyLevels } from "@/lib/jobs/filter";
 import { settingsFromOnboarding } from "@/lib/profiles/create";
 import { applySearch, cleanSearch, searchProblem, searchSummary } from "@/lib/profiles/search";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
@@ -41,5 +42,26 @@ describe("changing what you're looking for", () => {
   it("describes the search in one line", () => {
     expect(searchSummary(saved)).toEqual({ roles: "Automotive Technician, Diesel Mechanic", details: "Within 25 miles of Austin, TX · On-site · Full-time · $25 an hour or more" });
     expect(searchSummary(DEFAULT_SETTINGS).roles).toMatch(/and \d+ more|\w/);
+  });
+  it("saves levels, in order, and shows them", () => {
+    const s = applySearch(saved, { ...choices, levels: cleanSearch({ levels: ["principal", "boss", "senior", "unknown"] }).levels });
+    expect(s.track.levels).toEqual(["senior", "principal"]);
+    expect(searchSummary(s).details).toMatch(/^Senior, Principal · Within/);
+  });
+});
+
+describe("showing only the levels picked", () => {
+  const where = (sp: Record<string, string>, levels?: string[]) => JSON.stringify(buildJobWhere(withMyLevels(parseFilters(sp), levels)));
+  it("keeps titles that don't state a level", () => {
+    expect(where({}, ["senior", "principal"])).toContain('{"OR":[{"seniority":{"in":["senior","principal","unknown"]}},{"seniority":null}]}');
+  });
+  it("gives way to a filter, to any level and to tracked jobs", () => {
+    expect(where({ seniority: "staff" }, ["senior"])).toContain('{"seniority":{"in":["staff"]}}');
+    expect(where({ seniority: "any" }, ["senior"])).not.toContain('"seniority"');
+    expect(where({ status: "Applied" }, ["senior"])).not.toContain('"seniority"');
+  });
+  it("changes nothing when no level was picked", () => {
+    expect(where({}, [])).toBe(where({}));
+    expect(where({}, undefined)).not.toContain('"seniority"');
   });
 });
