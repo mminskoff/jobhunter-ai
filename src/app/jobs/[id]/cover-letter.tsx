@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ type Issue = { severity: "block" | "warn"; message: string };
 type Letter = { text: string; paragraphs: { kind: string; text: string; issues: Issue[] }[]; method: string; model: string | null; note?: string; edited: boolean; updatedAt: string };
 
 /** Cover letter draft: every claim checked against the resume; editable; copy to paste into the application. */
-export function CoverLetterCard({ jobId, letter, llm, paused }: { jobId: string; letter: Letter | null; llm: boolean; paused: boolean }) {
+export function CoverLetterCard({ jobId, letter, llm, paused, hasGeneral }: { jobId: string; letter: Letter | null; llm: boolean; paused: boolean; hasGeneral: boolean }) {
   const router = useRouter();
   const [text, setText] = useState(letter?.text ?? "");
   const [err, setErr] = useState<string | null>(null);
@@ -27,11 +28,16 @@ export function CoverLetterCard({ jobId, letter, llm, paused }: { jobId: string;
           <div>
             <h2>Cover letter</h2>
             <p className="text-xs text-muted-foreground">
-              {letter ? <>{letter.method === "llm" ? `Drafted by AI from your resume facts` : "Free template quoting your resume"}{letter.edited ? " · edited by you" : ""} · {new Date(letter.updatedAt).toLocaleDateString()}</> : "Only for applications that ask for one. Built from your verified resume facts, then checked claim by claim."}
+              {letter ? <>{letter.method === "llm" ? "Drafted by AI from your resume and bio" : letter.method === "general" ? "Copied from your general letter" : "Free template quoting your resume"}{letter.edited ? " · edited by you" : ""} · {new Date(letter.updatedAt).toLocaleDateString()}</> : "Only for applications that ask for one. Built from your resume and your bio, then checked claim by claim."}
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {hasGeneral
+          ? <ActionButton url={`/api/jobs/${jobId}/cover-letter`} body={{ from: "general" }} label="Use my general letter" busyLabel="Copying…" variant="ghost" confirm={letter ? "This replaces the letter below. Continue?" : undefined} testId="use-general-letter" />
+          : <Link href="/profile#cover-letter" className="text-[13px] text-primary hover:underline">Add a general letter</Link>}
         <ActionButton url={`/api/jobs/${jobId}/cover-letter`} label={letter ? "Redraft" : `Draft cover letter${cost}`} busyLabel="Drafting…" variant={letter ? "ghost" : "outline"} confirm={letter?.edited ? "Redrafting replaces your edits. Continue?" : undefined} testId="draft-cover-letter" />
+        </div>
       </div>
       {letter?.note && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{letter.note}</p>}
       {letter && (
@@ -41,8 +47,10 @@ export function CoverLetterCard({ jobId, letter, llm, paused }: { jobId: string;
               <b>Fix before using:</b>
               <ul className="mt-1 list-disc pl-4">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
             </div>
+          ) : letter.method === "general" ? (
+            <p className="text-xs text-muted-foreground" data-testid="letter-general">This is your own letter, so its claims aren&apos;t checked. Read it once before you send it.</p>
           ) : !letter.edited ? (
-            <p className="text-xs text-emerald-700" data-testid="letter-ok">✓ Every claim traces to your resume or the job posting.{warns.length ? ` ${warns.length} note${warns.length === 1 ? "" : "s"} to glance at.` : ""}</p>
+            <p className="text-xs text-emerald-700" data-testid="letter-ok">✓ Every claim traces to your resume, your bio or the job posting.{warns.length ? ` ${warns.length} note${warns.length === 1 ? "" : "s"} to glance at.` : ""}</p>
           ) : (
             <p className="text-xs text-muted-foreground">Your edits aren&apos;t re-checked. Keep them to things your resume supports.</p>
           )}

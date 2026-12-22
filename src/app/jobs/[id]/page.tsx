@@ -25,6 +25,7 @@ import { hostedMode, isDefault } from "@/lib/profiles/registry";
 import { FundingBadge } from "@/components/signals";
 import { CasePicksCard } from "./case-picks";
 import { getCasePicks } from "@/lib/portfolio/picks";
+import { getAbout } from "@/lib/profile/about";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const [casePicks, caseCount, flags] = await Promise.all([getCasePicks(job.id), prisma.caseStudy.count({ where: { active: true } }), followUpFlagMap()]);
   const flag = flags.get(job.id);
   const formUrl = applicationUrl(job);
-  const [prep, letter, contactMap, owner, funding] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), isDefault(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } })]);
+  const [prep, letter, contactMap, owner, funding, about] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), isDefault(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } }), getAbout()]);
   const contacts = contactMap.get(job.companyName) ?? [];
   const pitch = referralPitch(job.roleFamily, owner && !hostedMode() && process.env.JOBHUNTER_PRACTICE !== "1");
   const drafts = Object.fromEntries(contacts.map((c) => [c.id, referralMessage(c, { title: job.title, companyName: job.companyName, url: job.sourceUrl ?? job.applyUrl }, pitch)]));
@@ -111,7 +112,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           <EmailThread emails={job.emails} />
           <InterviewNotesCard key={`notes-${job.application?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
           <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
-          <CoverLetterCard key={`letter-${letter?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} />
+          <CoverLetterCard key={`letter-${letter?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} hasGeneral={Boolean(about.letter.trim())} />
           {m && (
             <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
               <div className="flex items-center gap-3"><ScoreBadge score={m.score} size="lg" /><div><h2>{m.priority} priority match</h2><div className="text-xs text-muted-foreground">A prioritization aid, not a prediction</div></div></div>

@@ -32,7 +32,7 @@ export default async function Settings() {
   const last = bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total} feeds.` : `Last refresh (${bulk.trigger ?? "manual"}) finished ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString()}: ${bulk.done} feeds, ${bulk.newJobs} new jobs, ${bulk.errors} errors.`) : null;
   return (
     <div className="max-w-4xl space-y-4">
-      <PageHeader title="Settings" description="Your details for application forms, target roles and locations, and the Chrome Fill button." />
+      <PageHeader title="Settings" description="How jobs are found and ranked, target roles and locations, and the Chrome Fill button." />
       <JobSources s={s} />
       {!hosted && <section id="fill-button" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
         <h2>Fill button for Chrome (one-time setup)</h2>

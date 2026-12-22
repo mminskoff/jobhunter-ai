@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "./db";
-import { findResumePdf, getProfile, getProfileMeta, profileToDoc } from "./profile/store";
+import { currentResumeFile, getProfile, getProfileMeta, profileToDoc } from "./profile/store";
 import { applyChanges, buildProposal, canAccept, jobBrief, judgeChanges, revalidateChange, validateFinalDoc } from "./tailor/tailor";
 import { llmConfigured } from "./settings";
 import type { JobAnalysis } from "./types";
@@ -152,7 +152,7 @@ export async function previewVersionPdf(versionId: string): Promise<Buffer> {
 
 /** The original resume as a PDF, read-only: the file itself when it's a PDF, otherwise rendered from the imported profile. */
 export async function originalResumePdf(): Promise<Buffer | null> {
-  const file = await findResumePdf();
+  const file = await currentResumeFile();
   if (file && /\.pdf$/i.test(file)) return fs.readFileSync(file);
   const doc = await getOriginalDoc();
   return doc ? renderPdf(doc) : null;
@@ -165,7 +165,7 @@ export function exportFilename(doc: ResumeDoc, ext: "pdf" | "docx") {
 
 /** The imported resume file, when it is a PDF, still matches what was imported, and `doc` is exactly that resume. */
 async function unchangedOriginalPdf(doc: ResumeDoc): Promise<Buffer | null> {
-  const file = await findResumePdf();
+  const file = await currentResumeFile();
   if (!file || !/\.pdf$/i.test(file)) return null;
   const [profile, meta] = await Promise.all([getProfile(), getProfileMeta()]);
   if (!profile || !meta) return null;

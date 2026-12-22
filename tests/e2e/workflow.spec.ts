@@ -177,3 +177,56 @@ test("company CSV import shows a preview before committing", async ({ page }) =>
   await page.goto("/companies?q=E2E");
   await expect(page.getByTestId("company-row").filter({ hasText: "E2E Board Co" })).toContainText("Not checked yet");
 });
+
+test("My profile saves your info and feeds the cover letter", async ({ page }) => {
+  await page.goto("/profile");
+  await settle(page);
+  await expect(page.getByTestId("pdf-page").first()).toBeVisible({ timeout: 60_000 });
+
+  // Problems show beside the field and nothing is saved.
+  const details = page.getByRole("region", { name: "Your details" });
+  const email = await details.getByLabel("Email").inputValue();
+  await details.getByLabel("Email").fill("nope");
+  await details.getByRole("button", { name: "Save details" }).click();
+  await expect(details.getByLabel("Email")).toBeFocused();
+  await expect(details.getByText("Saved")).toHaveCount(0);
+  await details.getByLabel("Email").fill(email);
+  await details.getByLabel("Where you live").fill("Austin, TX");
+  await details.getByRole("button", { name: "Save details" }).click();
+  await expect(details.getByText("Saved")).toBeVisible();
+
+  const about = page.getByRole("region", { name: "About me" });
+  await about.getByLabel("Bio").fill("I mentor new designers.");
+  await about.getByRole("button", { name: "Save about me" }).click();
+  await expect(about.getByText("Saved")).toBeVisible();
+
+  const letter = page.getByRole("region", { name: "General cover letter" });
+  await letter.getByLabel("Your letter").fill("Dear [Company], I'd love the [Role] role. [Add a story]");
+  await letter.getByRole("button", { name: "Save letter" }).click();
+  await expect(page.getByRole("link", { name: "General cover letter (added)" })).toBeVisible();
+
+  await page.reload();
+  await settle(page);
+  await expect(about.getByLabel("Bio")).toHaveValue("I mentor new designers.");
+  await expect(details.getByLabel("Where you live")).toHaveValue("Austin, TX");
+
+  // Saving Settings doesn't undo it.
+  await page.goto("/settings");
+  await settle(page);
+  await page.getByRole("button", { name: /^Save/ }).last().click();
+  await settle(page);
+  await page.goto("/profile");
+  await expect(details.getByLabel("Where you live")).toHaveValue("Austin, TX");
+
+  await page.goto("/jobs/new");
+  await settle(page);
+  await page.fill("#companyName", "Letter Test Co");
+  await page.fill("#title", "Product Designer");
+  await page.fill("#description", JD);
+  await page.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByTestId("job-title")).toHaveText("Product Designer", { timeout: 90_000 });
+  await settle(page);
+  await page.getByTestId("use-general-letter").click();
+  await expect(page.getByRole("textbox", { name: "Cover letter text" })).toHaveValue("Dear Letter Test Co, I'd love the Product Designer role. [Add a story]");
+  await expect(page.getByTestId("letter-general")).toBeVisible();
+});

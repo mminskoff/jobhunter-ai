@@ -45,6 +45,11 @@ export function linkedInUrlProblem(v: string): string | undefined {
   return !v.trim() || linkedInProfileUrl(v) ? undefined : "This isn't a LinkedIn profile link. Open their profile and copy the address, like linkedin.com/in/their-name.";
 }
 
+/** "me.com" and "https://me.com" are both fine. */
+export function websiteProblem(v: string): string | undefined {
+  return !v.trim() || /^(https?:\/\/)?[^\s/@]+\.[^\s/@.]{2,}(\/\S*)?$/i.test(v.trim()) ? undefined : "Check the address. It should look like yourname.com.";
+}
+
 export function payRangeProblem(min: string, max: string): string | undefined {
   if (Number(min) < 0 || Number(max) < 0) return "Pay can't be below zero.";
   return min && max && Number(max) < Number(min) ? "The highest pay is lower than the lowest pay. Check both numbers." : undefined;
