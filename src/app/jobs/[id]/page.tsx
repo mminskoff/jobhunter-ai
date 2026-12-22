@@ -21,6 +21,7 @@ import { getCoverLetter } from "@/lib/coverletter";
 import { localDate } from "@/lib/text";
 import { ReferralCard } from "./referrals";
 import { contactsByCompany, referralMessage, referralPitch } from "@/lib/companies/connections";
+import { hostedMode, isDefault } from "@/lib/profiles/registry";
 import { FundingBadge } from "@/components/signals";
 import { CasePicksCard } from "./case-picks";
 import { getCasePicks } from "@/lib/portfolio/picks";
@@ -44,9 +45,9 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const [casePicks, caseCount, flags] = await Promise.all([getCasePicks(job.id), prisma.caseStudy.count({ where: { active: true } }), followUpFlagMap()]);
   const flag = flags.get(job.id);
   const formUrl = applicationUrl(job);
-  const [prep, letter, contactMap, connCount, funding] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), prisma.connection.count(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } })]);
+  const [prep, letter, contactMap, owner, funding] = await Promise.all([getInterviewPrep(job.companyName), getCoverLetter(job.id), contactsByCompany([job.companyName]), isDefault(), prisma.companyFunding.findUnique({ where: { companyName: job.companyName } })]);
   const contacts = contactMap.get(job.companyName) ?? [];
-  const pitch = referralPitch(job.roleFamily);
+  const pitch = referralPitch(job.roleFamily, owner && !hostedMode() && process.env.JOBHUNTER_PRACTICE !== "1");
   const drafts = Object.fromEntries(contacts.map((c) => [c.id, referralMessage(c, { title: job.title, companyName: job.companyName, url: job.sourceUrl ?? job.applyUrl }, pitch)]));
   return (
     <div className="max-w-7xl space-y-5">
@@ -98,7 +99,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           {(settings.track.kind !== "general" || caseCount > 0) && <CasePicksCard
-            key={casePicks?.updatedAt.toISOString() ?? "none"}
+            key={`cases-${casePicks?.updatedAt.toISOString() ?? "none"}`}
             jobId={job.id}
             picks={casePicks ? { ...casePicks, updatedAt: casePicks.updatedAt.toISOString() } : null}
             caseCount={caseCount}
@@ -108,9 +109,9 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             hasDescription={job.description.length >= 80}
           />}
           <EmailThread emails={job.emails} />
-          <InterviewNotesCard key={job.application?.updatedAt.toISOString() ?? "none"} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
+          <InterviewNotesCard key={`notes-${job.application?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
           <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
-          <CoverLetterCard key={letter?.updatedAt.toISOString() ?? "none"} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} />
+          <CoverLetterCard key={`letter-${letter?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} />
           {m && (
             <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">
               <div className="flex items-center gap-3"><ScoreBadge score={m.score} size="lg" /><div><h2>{m.priority} priority match</h2><div className="text-xs text-muted-foreground">A prioritization aid, not a prediction</div></div></div>
@@ -145,7 +146,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           </section>
         </div>
         <div className="space-y-4">
-          <ReferralCard company={job.companyName} contacts={contacts} drafts={drafts} imported={connCount > 0} />
+          <ReferralCard company={job.companyName} contacts={contacts} drafts={drafts} />
           <ApplicationPanel
             jobId={job.id}
             status={job.application?.status ?? "Discovered"}

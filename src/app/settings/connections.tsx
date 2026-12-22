@@ -20,7 +20,7 @@ export function ConnectionsPanel({ count, importedAt }: { count: number; importe
     finally { setBusy(false); if (file.current) file.current.value = ""; }
   };
   const clear = async () => {
-    if (!confirm("Remove all saved LinkedIn connections from this app? Your LinkedIn account isn't affected.")) return;
+    if (!confirm("Remove the connections from your LinkedIn file? People you added yourself stay, and your LinkedIn account isn't affected.")) return;
     setErr(null);
     try { await api("/api/connections", "DELETE"); setMsg("Connections removed."); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
@@ -29,7 +29,11 @@ export function ConnectionsPanel({ count, importedAt }: { count: number; importe
       <h2>LinkedIn connections (for referrals)</h2>
       <p className="text-muted-foreground">
         Shows who you know at each company, so you can ask for a referral. This uses LinkedIn&apos;s own export of your connections. The app never
-        logs into LinkedIn and never sends messages. The file stays on this computer.
+        logs into LinkedIn and never sends messages.
+      </p>
+      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+        <b>New files may not work.</b> LinkedIn is reported to have removed companies and job titles from this file on December 20, 2026. A file
+        you downloaded before then still works. Otherwise, open a job and add people under <b>Who you know here</b>.
       </p>
       <ol className="list-decimal space-y-1 pl-5">
         <li>On LinkedIn, go to <b>Settings → Data privacy → Get a copy of your data</b>.</li>

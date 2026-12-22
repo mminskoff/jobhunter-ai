@@ -1,7 +1,13 @@
-/* LinkedIn connections, from the Connections.csv in LinkedIn's own data export (Settings → Data privacy →
-   Get a copy of your data). Nothing logs into or scrapes LinkedIn, and nothing here sends messages. */
+/* People you know: added by hand from a job, or from the Connections.csv in LinkedIn's own data export (Settings →
+   Data privacy → Get a copy of your data). Nothing logs into or scrapes LinkedIn, and nothing here sends messages. */
 import Papa from "papaparse";
+import crypto from "node:crypto";
 import { prisma } from "../db";
+import { linkedInProfileUrl, linkedInUrlProblem } from "../forms";
+
+/** People added by hand have ids that start with this, so importing or removing a LinkedIn file never touches them. */
+export const ADDED = "added_";
+export const importedOnly = { NOT: { id: { startsWith: ADDED } } };
 
 export interface ConnectionRow {
   firstName: string;
@@ -34,6 +40,8 @@ export function parseConnectionsCsv(text: string): { rows: ConnectionRow[]; skip
   const start = lines.findIndex((l) => /^"?first name"?\s*,\s*"?last name"?/i.test(l.trim()));
   if (start < 0) return { rows: [], skipped: 0, error: "This doesn't look like LinkedIn's Connections.csv (no “First Name, Last Name, …” header)." };
   const parsed = Papa.parse<Record<string, string>>(lines.slice(start).join("\n"), { header: true, skipEmptyLines: true, transformHeader: (h) => h.trim().toLowerCase() });
+  if (!parsed.meta.fields?.includes("company"))
+    return { rows: [], skipped: 0, error: "This file doesn't list where people work, so it can't be matched to jobs. LinkedIn is reported to have removed companies from new files on December 20, 2026. You can add people from any job instead, under “Who you know here”." };
   const rows: ConnectionRow[] = [];
   let skipped = 0;
   const get = (r: Record<string, string>, k: string) => (r[k] ?? "").trim() || null;
@@ -46,17 +54,44 @@ export function parseConnectionsCsv(text: string): { rows: ConnectionRow[]; skip
   return { rows, skipped };
 }
 
-/** Replaces your saved connections with this export. */
+/** Replaces the connections from your last export. People you added by hand stay, and aren't added twice. */
 export async function importConnections(text: string) {
   const { rows, skipped, error } = parseConnectionsCsv(text);
   if (error) throw new Error(error);
   if (!rows.length) throw new Error("No connections with a company were found in this file.");
+  const added = await prisma.connection.findMany({ where: { id: { startsWith: ADDED }, url: { not: null } }, select: { url: true } });
+  const have = new Set(added.map((a) => a.url));
+  const fresh = rows.filter((r) => !r.url || !have.has(linkedInProfileUrl(r.url)));
   await prisma.$transaction([
-    prisma.connection.deleteMany({}),
-    prisma.connection.createMany({ data: rows.map((r) => ({ ...r, companyKey: companyKey(r.company) })) }),
+    prisma.connection.deleteMany({ where: importedOnly }),
+    prisma.connection.createMany({ data: fresh.map((r) => ({ ...r, companyKey: companyKey(r.company) })) }),
   ]);
   const companies = new Set(rows.map((r) => companyKey(r.company))).size;
   return { imported: rows.length, skipped, companies };
+}
+
+/** Saves one person you know at a company. */
+export async function addConnection(input: { name?: string; url?: string; position?: string; company?: string }) {
+  const name = (input.name ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
+  const company = (input.company ?? "").trim().slice(0, 200);
+  if (!name) throw new Error("Enter their name.");
+  if (!companyKey(company)) throw new Error("This job has no company name, so there is nothing to save them under.");
+  const problem = linkedInUrlProblem(input.url ?? "");
+  if (problem) throw new Error(problem);
+  const url = linkedInProfileUrl(input.url ?? "");
+  const [firstName, ...rest] = name.split(" ");
+  const lastName = rest.join(" ");
+  const key = companyKey(company);
+  const same = (await prisma.connection.findMany({ where: { companyKey: key } })).find((c) =>
+    url && c.url ? linkedInProfileUrl(c.url) === url : `${c.firstName} ${c.lastName}`.trim().toLowerCase() === name.toLowerCase());
+  if (same) throw new Error(`${`${same.firstName} ${same.lastName}`.trim()} is already saved at ${company}.`);
+  return prisma.connection.create({ data: { id: ADDED + crypto.randomUUID(), firstName, lastName, url, company, companyKey: key, position: (input.position ?? "").trim().slice(0, 200) || null } });
+}
+
+/** Removes one person you added by hand. */
+export async function removeConnection(id: string) {
+  if (!id.startsWith(ADDED)) throw new Error("This person came from your LinkedIn file. Remove the file in Settings.");
+  return prisma.connection.deleteMany({ where: { id } });
 }
 
 export type RoleGroup = "hiring" | "design" | "recruiting" | "other";
@@ -111,8 +146,10 @@ export function referralMessage(contact: { firstName: string }, job: { title: st
   ].join("\n");
 }
 
-/** One line on why you fit, paraphrased from verified resume facts (summary, AB-1, AB-2). Editable before sending. */
-export function referralPitch(roleFamily: string | null): string {
+/** One line on why you fit. The Amazon lines are paraphrased from the owner's verified resume facts (summary, AB-1,
+    AB-2), so everyone else gets a line that claims nothing about them. Editable before sending. */
+export function referralPitch(roleFamily: string | null, owner: boolean): string {
+  if (!owner) return "I think it's a strong fit for my background.";
   if (roleFamily === "design-systems") return "It lines up closely with my work at Amazon, where I led Ink, the Amazon Business design system used by 72 teams.";
   if (roleFamily === "ai-product-design") return "It lines up closely with my work at Amazon, where I created a behavior system for AI agents used in every Amazon Business Assistant response.";
   return "I've spent nearly a decade at Amazon designing end-to-end product experiences and the design systems behind them, most recently for AI agents.";

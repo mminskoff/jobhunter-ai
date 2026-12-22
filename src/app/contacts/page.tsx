@@ -47,14 +47,14 @@ export default async function Contacts() {
 
   return (
     <div className="max-w-5xl space-y-5">
-      <PageHeader title="Contacts" description="People who can help with the jobs you're pursuing: your LinkedIn connections at those companies, and the people who've emailed you about them." />
+      <PageHeader title="Contacts" description="People who can help with the jobs you're pursuing: people you know at those companies, and the people who've emailed you about them." />
 
       <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-card" aria-label="Connections at your companies">
-        <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h2>Your connections at companies you&apos;re applying to</h2></div>
+        <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h2>People you know at companies you&apos;re applying to</h2></div>
         {connCount === 0 ? (
-          <p className="text-sm text-muted-foreground">No LinkedIn connections imported yet. <Link href="/settings#connections" className="text-primary hover:underline">Import them in Settings</Link> to see who you know at each company, sorted with design leaders first.</p>
+          <p className="text-sm text-muted-foreground">No one yet. Open a <Link href="/jobs" className="text-primary hover:underline">job</Link> and look for <b>Who you know here</b> to find your LinkedIn connections there and add them.</p>
         ) : companies.length === 0 ? (
-          <p className="text-sm text-muted-foreground">None of your {connCount} connections work at a company you&apos;re actively applying to yet.</p>
+          <p className="text-sm text-muted-foreground">None of the {connCount} people you&apos;ve saved work at a company you&apos;re actively applying to yet.</p>
         ) : (
           <div className="space-y-4">
             {companies.map((name) => (
