@@ -1,4 +1,4 @@
-/* The field someone most likely works in, guessed from their resume, so the welcome step can start with it picked.
+/* The field and roles someone most likely wants, guessed from their resume, so the welcome steps can start with them picked.
    No AI: job titles are compared with the titles we already know. When it isn't clear, it guesses nothing. */
 import { INDUSTRIES } from "./industries";
 
@@ -17,20 +17,26 @@ const CLUES: Record<string, string[]> = {
 };
 
 const tokens = (s: string) => s.toLowerCase().replace(/&/g, " and ").match(/[a-z]+/g) ?? [];
+/** Quoted phrases need their words side by side, so "Product Design Manager" isn't a Product Manager. */
+interface Phrase { words: string[]; together: boolean }
+const phrase = (t: string): Phrase => ({ words: tokens(t), together: t.startsWith('"') });
+const holds = (title: string[], p: Phrase) => (p.together ? ` ${title.join(" ")} `.includes(` ${p.words.join(" ")} `) : p.words.every((w) => title.includes(w)));
+/** Words in the longest phrase the title holds, or 0. */
+const longest = (title: string[], phrases: Phrase[]) => Math.max(0, ...phrases.filter((p) => holds(title, p)).map((p) => p.words.length));
+
 const FIELDS = INDUSTRIES.map((i) => ({
   id: i.id,
-  phrases: [...i.roles.flatMap((r) => r.terms), ...(CLUES[i.id] ?? [])].map(tokens),
+  phrases: [...i.roles.flatMap((r) => r.terms), ...(CLUES[i.id] ?? [])].map(phrase),
   skills: i.specifics.map((s) => s.toLowerCase()),
 }));
 
 /** Fields a title fits, going by the longest phrase it holds: "HVAC Service Technician" is a trade, not auto service. */
 function fieldsOf(title: string): string[] {
   const ws = tokens(title);
-  const has = new Set(ws);
   let best = 0;
   let fields: string[] = [];
   for (const f of FIELDS) {
-    const n = Math.max(0, ...f.phrases.filter((p) => p.every((w) => has.has(w))).map((p) => p.length));
+    const n = longest(ws, f.phrases);
     if (!n || n < best) continue;
     fields = n > best ? [f.id] : [...fields, f.id];
     best = n;
@@ -38,11 +44,31 @@ function fieldsOf(title: string): string[] {
   return fields;
 }
 
+/** Titles we recognize, newest first. Titles usually sit on short lines of their own, so when the job list
+    doesn't help, those are used instead. Sentences would add noise. */
+function knownTitles(titles: string[], text: string): string[] {
+  const known = titles.filter((t) => fieldsOf(t).length);
+  if (known.length) return known;
+  return text.split("\n").filter((l) => { const n = tokens(l).length; return n > 0 && n <= 9 && !/[.;]\s*$/.test(l) && fieldsOf(l).length; }).slice(0, 6);
+}
+
+const ROLES = INDUSTRIES.flatMap((i) => i.roles).map((r) => ({ label: r.label, phrases: r.terms.map(phrase) }));
+
+/** Up to three listed roles that match their latest titles, newest first. From any field: only the ones in a
+    field they pick are used. */
+export function guessRoles({ titles, text = "" }: { titles: string[]; text?: string }): string[] {
+  const found = knownTitles(titles, text).flatMap((t) => {
+    const ws = tokens(t);
+    const fits = ROLES.map((r) => ({ label: r.label, n: longest(ws, r.phrases) })).filter((r) => r.n);
+    const best = Math.max(0, ...fits.map((r) => r.n));
+    return fits.filter((r) => r.n === best).map((r) => r.label);
+  });
+  return [...new Set(found)].slice(0, 3);
+}
+
 /** The likely field's id, or null. `titles` are newest first; `text` is only used when no title helps. */
 export function guessField({ titles, skills = [], text = "" }: { titles: string[]; skills?: string[]; text?: string }): string | null {
-  const known = titles.map(fieldsOf).filter((f) => f.length);
-  // Titles usually sit on short lines of their own. Sentences would add noise.
-  const from = known.length ? known : text.split("\n").filter((l) => { const n = tokens(l).length; return n > 0 && n <= 9 && !/[.;]\s*$/.test(l); }).map(fieldsOf).filter((f) => f.length).slice(0, 6);
+  const from = knownTitles(titles, text).map(fieldsOf);
   const have = new Set(skills.map((s) => s.toLowerCase().trim()));
   const score = new Map<string, number>();
   const add = (id: string, n: number) => score.set(id, (score.get(id) ?? 0) + n);

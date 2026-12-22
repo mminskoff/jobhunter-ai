@@ -218,7 +218,7 @@ async function resumePdf(browser: Browser, lines: string[]) {
   return { name: "resume.pdf", mimeType: "application/pdf", buffer };
 }
 
-test("the field is picked from the resume and can be changed", async ({ browser }) => {
+test("the field and roles are picked from the resume and can be changed", async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/welcome?new=1");
   await page.getByTestId("wiz-start").click();
@@ -242,6 +242,21 @@ test("the field is picked from the resume and can be changed", async ({ browser 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/guess-phone.png" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Its roles start picked too, and can be changed.
+  await page.getByTestId("wiz-next").click();
+  const tech = page.getByRole("button", { name: "Automotive Technician", exact: true });
+  await expect(tech).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("role-chips").locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.getByTestId("role-guess")).toContainText("Automotive Technician from your resume");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/roles-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.screenshot({ path: "test-results/roles.png" });
+  await tech.click();
+  await expect(page.getByTestId("role-guess")).toBeHidden();
+  await tech.click();
+  await page.getByRole("button", { name: /^Back/ }).click();
   await auto.click();
   await page.getByTestId("industry-trades").click();
   await expect(page.getByTestId("field-guess")).toBeHidden();
@@ -250,4 +265,8 @@ test("the field is picked from the resume and can be changed", async ({ browser 
   await page.getByTestId("wiz-next").click();
   await expect(auto).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("industry-trades")).toHaveAttribute("aria-pressed", "true");
+  // Dropping the field dropped its role.
+  await page.getByTestId("wiz-next").click();
+  await expect(page.getByTestId("role-guess")).toBeHidden();
+  await expect(page.getByText("0 of 5 picked")).toBeVisible();
 });

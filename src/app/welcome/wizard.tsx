@@ -49,6 +49,8 @@ interface Draft {
   industries: string[];
   /** The field we picked for them from their resume. They can change it. */
   guessed: string | null;
+  /** Roles that match their resume. The ones in a field they pick start picked. */
+  suggested: string[];
   roles: string[];
   specifics: string[];
   avoid: string[];
@@ -59,9 +61,14 @@ interface Draft {
 }
 
 const EMPTY: Draft = {
-  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], guessed: null, roles: [], specifics: [], avoid: [],
+  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], guessed: null, suggested: [], roles: [], specifics: [], avoid: [],
   workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" },
 };
+
+/** Says an answer was filled in from the resume, so nobody wonders why it's already picked. */
+function FromResume({ testId, className, children }: { testId: string; className?: string; children: React.ReactNode }) {
+  return <p className={cn("flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[14px]", className)} data-testid={testId}><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>{children}</span></p>;
+}
 
 /* ---------------- The wizard ---------------- */
 
@@ -102,6 +109,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
 
   const picked = d.industries.map((id) => industries.find((i) => i.id === id)).filter((i): i is IndustryPreset => Boolean(i));
   const guess = d.resume ? picked.find((i) => i.id === d.guessed) : undefined;
+  const guessedRoles = d.resume ? d.roles.filter((r) => d.suggested.includes(r)) : [];
   const presetRoles = picked.flatMap((i) => i.roles.map((r) => r.label));
   const presetSpecifics = [...new Set(picked.flatMap((i) => i.specifics))];
   const roleLimit = maxRoles(picked.length);
@@ -109,7 +117,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
   const [roleNote, setRoleNote] = useState<string>();
   /** Pick or unpick a field. Unpicking drops that field's suggested roles and skills you'd chosen. */
   const toggleIndustry = (ind: IndustryPreset) => {
-    if (!d.industries.includes(ind.id)) return set({ industries: [...d.industries, ind.id] });
+    if (!d.industries.includes(ind.id)) {
+      const add = d.suggested.filter((r) => ind.roles.some((x) => x.label === r) && !d.roles.includes(r));
+      return set({ industries: [...d.industries, ind.id], roles: [...d.roles, ...add].slice(0, Math.max(d.roles.length, maxRoles(d.industries.length + 1))) });
+    }
     const rest = picked.filter((i) => i.id !== ind.id);
     const keepRole = (r: string) => !ind.roles.some((x) => x.label === r) || rest.some((i) => i.roles.some((x) => x.label === r));
     const keepSpec = (s: string) => !ind.specifics.includes(s) || rest.some((i) => i.specifics.includes(s));
@@ -150,6 +161,18 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
     requestAnimationFrame(() => focusFirstProblem());
   }, [valid, uploading, go, d.step]);
 
+  const rolesIn = (ids: string[], roles: string[]) => {
+    const inFields = industries.filter((i) => ids.includes(i.id)).flatMap((i) => i.roles.map((r) => r.label));
+    return roles.filter((r) => inFields.includes(r));
+  };
+  /** The field and roles a resume points to. Never replaces anything they picked themselves. */
+  const fromResume = (x: Draft, field: string | null, suggested: string[]): Partial<Draft> => {
+    const same = (a: string[], b: string[]) => a.join("|") === b.join("|");
+    const untouched = x.guessed ? same(x.industries, [x.guessed]) && same(x.roles, rolesIn([x.guessed], x.suggested)) : !x.industries.length && !x.roles.length;
+    if (untouched) return { industries: field ? [field] : [], guessed: field, suggested, roles: rolesIn(field ? [field] : [], suggested) };
+    return { suggested, roles: x.roles.length ? x.roles : rolesIn(x.industries, suggested) };
+  };
+
   async function upload(file: File) {
     setUploading(true);
     setUploadError(null);
@@ -161,8 +184,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       if (!res.ok) throw new Error(data.error ?? "Couldn't read that file.");
       setD((x) => ({
         ...x,
-        // Never replaces a field they picked, or a guess they've already built on.
-        ...(x.industries.length === 0 || (x.industries.join() === x.guessed && !x.roles.length) ? { industries: data.field ? [data.field] : [], guessed: data.field ?? null } : {}),
+        ...fromResume(x, data.field ?? null, data.roles ?? []),
         resume: { token: data.token, file: data.file, costUsd: data.costUsd, note: data.note, jobs: data.jobs, skills: data.skills, unverified: data.unverified },
         name: x.name || data.contact?.name || "",
         email: x.email || data.contact?.email || "",
@@ -377,7 +399,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div>
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">What field are you in?<RequiredTag required /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">Pick one or more. This sets up the roles and skills we look for.</p>
-                {guess && <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[14px]" data-testid="field-guess"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>We picked <span className="font-medium">{guess.label}</span> from your resume. Not right? Tap it to remove it, then pick another.</span></p>}
+                {guess && <FromResume testId="field-guess" className="mt-3">We picked <span className="font-medium">{guess.label}</span> from your resume. Not right? Tap it to remove it, then pick another.</FromResume>}
               </div>
               <FieldError text={problem("industries")} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
@@ -415,6 +437,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">Which roles are you after?<RequiredTag required /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">Pick at least one, up to {roleLimit === 8 ? "eight" : "five"}. We also catch common other names for each (like &quot;auto mechanic&quot; for Automotive Technician).</p>
               </div>
+              {guessedRoles.length > 0 && <FromResume testId="role-guess">We picked <span className="font-medium">{guessedRoles.join(", ")}</span> from your resume. Tap {guessedRoles.length > 1 ? "one" : "it"} to remove it, or add more.</FromResume>}
               <FieldError text={problem("roles") ?? roleNote} />
               <div role="group" aria-label="Roles" data-problem={problem("roles") ? "true" : undefined} className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
                 {picked.filter((i) => i.roles.length > 0).map((ind) => (
