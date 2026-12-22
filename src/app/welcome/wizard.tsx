@@ -316,7 +316,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         <main key={d.step} className="flex-1 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {d.step === 0 && (
             <div className="py-6 text-center sm:py-12">
-              <BrandMark className="mx-auto mb-6 size-14 rounded-2xl shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]" />
+              <BrandMark className="mx-auto mb-6 size-16 shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]" />
               <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Welcome to Sprung Back</h1>
               <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Let&apos;s find your next job. Setup takes about two minutes, then Sprung Back does the looking for you every day. Have your resume handy if you can. Your answers save as you go.</p>
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
