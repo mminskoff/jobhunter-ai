@@ -1,0 +1,126 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+const person = (name: string) => ({ name, email: "", phone: "", near: "Austin, TX", industry: "automotive", industries: ["automotive"], roles: ["Automotive Technician"], specifics: [], avoid: [], workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "year" } });
+const PASSWORD = "maple river lantern";
+
+async function newPerson(browser: Browser, name: string) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  expect((await page.request.post("/api/profiles", { data: person(name) })).ok()).toBe(true);
+  return page;
+}
+const link = async (page: Page, kind: string, email: string) =>
+  ((await (await page.request.get("http://localhost:3111/_links")).json()) as { kind: string; email: string; url: string }[]).filter((l) => l.kind === kind && l.email === email).at(-1)!.url;
+async function logIn(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("textbox", { name: "Password" }).fill(password);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+}
+
+test("add a login, confirm it, and open the profile on another device", async ({ browser }) => {
+  const laptop = await newPerson(browser, "Elena Park");
+  const oldKey = (await laptop.context().cookies()).find((c) => c.name === "jh_profile")!;
+  await laptop.goto("/");
+  await laptop.getByTestId("add-login").click();
+  // Problems show beside their fields.
+  await laptop.getByRole("textbox", { name: "Email" }).fill("elena@");
+  await laptop.getByRole("textbox", { name: "Password" }).fill("short");
+  await laptop.getByRole("button", { name: "Add my login" }).click();
+  await expect(laptop.getByText("Add 3 more characters")).toBeVisible();
+  await expect(laptop.getByRole("textbox", { name: "Email" })).toBeFocused();
+  await laptop.getByRole("textbox", { name: "Email" }).fill("elena@example.com");
+  await laptop.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
+  await laptop.getByRole("button", { name: "Add my login" }).click();
+  await expect(laptop.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+  // Nothing is lost while she waits for the email.
+  await laptop.goto("/");
+  await expect(laptop.getByTestId("profile-switcher")).toContainText("Elena Park");
+
+  const phone = await (await browser.newContext()).newPage();
+  await logIn(phone, "elena@example.com", PASSWORD);
+  await expect(phone.getByText("Confirm your email first")).toBeVisible();
+  await phone.goto(await link(phone, "confirm", "elena@example.com"));
+  await expect(phone.getByText("Your email is confirmed")).toBeVisible();
+  expect(phone.url()).not.toContain("access_token");
+  await logIn(phone, "elena@example.com", PASSWORD);
+  await expect(phone.getByTestId("profile-switcher")).toContainText("Elena Park");
+  await expect(phone.getByTestId("account-email")).toHaveText("elena@example.com");
+
+  // The old browser key stops working once a login owns the profile.
+  const thief = await browser.newContext();
+  await thief.addCookies([oldKey]);
+  expect((await thief.request.get("/api/profile/about")).status()).toBe(401);
+  await laptop.goto("/");
+  await expect(laptop).toHaveURL(/\/welcome/);
+
+  await phone.getByTestId("log-out").click();
+  await expect(phone).toHaveURL(/\/login/);
+  await phone.goto("/");
+  await expect(phone).toHaveURL(/\/welcome/);
+});
+
+test("nobody can open or remove someone else's profile", async ({ browser }) => {
+  const sam = await newPerson(browser, "Sam Ortiz");
+  await sam.request.post("/api/account/signup", { data: { email: "sam@example.com", password: PASSWORD } });
+  await sam.goto(await link(sam, "confirm", "sam@example.com"));
+  await logIn(sam, "sam@example.com", PASSWORD);
+  await expect(sam.getByTestId("profile-switcher")).toContainText("Sam Ortiz");
+  await expect(sam.locator("body")).not.toContainText("Elena Park");
+
+  const stranger = await (await browser.newContext()).newPage();
+  await logIn(stranger, "sam@example.com", "not the password");
+  await expect(stranger.getByText("don't match")).toBeVisible();
+  await stranger.context().addCookies([{ name: "jh_session", value: "made-up", url: "http://localhost:3110" }]);
+  expect((await stranger.request.get("/api/profile/about")).status()).toBe(401);
+  // Taking a used email doesn't hand over the profile behind it.
+  const copycat = await newPerson(browser, "Copy Cat");
+  await copycat.request.post("/api/account/signup", { data: { email: "sam@example.com", password: "another password" } });
+  await copycat.goto("/");
+  await expect(copycat.getByTestId("profile-switcher")).toContainText("Copy Cat");
+  // A login has one profile.
+  const second = await sam.request.post("/api/profiles", { data: person("Second Sam") });
+  expect((await second.json()).error).toContain("already has a profile");
+});
+
+test("reset a forgotten password, which logs out every other browser", async ({ browser }) => {
+  const other = await (await browser.newContext()).newPage();
+  await logIn(other, "sam@example.com", PASSWORD);
+  await expect(other.getByTestId("account-email")).toBeVisible();
+
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/forgot-password");
+  await page.getByRole("textbox", { name: "Email" }).fill("sam@example.com");
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByText("a link is on its way")).toBeVisible();
+  const url = await link(page, "reset", "sam@example.com");
+  await page.goto(url);
+  await page.getByRole("textbox", { name: "New password" }).fill("new maple river lantern");
+  await page.getByRole("button", { name: "Save and log in" }).click();
+  await expect(page.getByTestId("profile-switcher")).toContainText("Sam Ortiz");
+  expect((await other.request.get("/api/profile/about")).status()).toBe(401);
+
+  // The link works once.
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(url);
+  await again.getByRole("textbox", { name: "New password" }).fill("a third password here");
+  await again.getByRole("button", { name: "Save and log in" }).click();
+  await expect(again.getByText("expired or was already used")).toBeVisible();
+});
+
+test("someone who logs in without a profile gets the one they set up next", async ({ browser }) => {
+  const page = await newPerson(browser, "Riley Chen");
+  await page.request.post("/api/account/signup", { data: { email: "riley@example.com", password: PASSWORD } });
+  await page.goto(await link(page, "confirm", "riley@example.com"));
+  await logIn(page, "riley@example.com", PASSWORD);
+  await expect(page.getByTestId("account-email")).toBeVisible();
+  const { id } = (await page.context().cookies()).filter((c) => c.name === "jh_profile").map((c) => ({ id: c.value }))[0];
+  expect((await page.request.post("/api/profiles/archive", { data: { id } })).ok()).toBe(true);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/welcome/);
+  expect((await page.request.post("/api/profiles", { data: person("Riley Again") })).ok()).toBe(true);
+  await page.goto("/");
+  await expect(page.getByTestId("profile-switcher")).toContainText("Riley Again");
+  await expect(page.getByTestId("account-email")).toHaveText("riley@example.com");
+});

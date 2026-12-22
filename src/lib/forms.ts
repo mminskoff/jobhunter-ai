@@ -10,6 +10,14 @@ export function emailProblem(v: string): string | undefined {
   return t.includes("@") ? "Check the part after the @. It should look like name@example.com." : "Add the @ and the rest of the address, like name@example.com.";
 }
 
+export const PASSWORD_MIN = 8;
+export function passwordProblem(v: string): string | undefined {
+  if (!v) return "Enter a password.";
+  if (v.length < PASSWORD_MIN) return `Add ${PASSWORD_MIN - v.length} more character${PASSWORD_MIN - v.length === 1 ? "" : "s"}. It needs at least ${PASSWORD_MIN}.`;
+  // Longer ones are cut off when they're stored.
+  return new TextEncoder().encode(v).length > 72 ? "That's too long. Use 72 characters or fewer." : undefined;
+}
+
 /** Any punctuation is accepted; only the number of digits matters. */
 export function phoneProblem(v: string): string | undefined {
   const digits = v.replace(/\D/g, "").length;

@@ -49,6 +49,7 @@ playwright-report/
 
 # e2e test server build
 /.next-e2e/
+/.next-logins/
 /.next-app/
 /JobHunter.app/
 !.env.example

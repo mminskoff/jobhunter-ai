@@ -123,7 +123,7 @@ const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x
 
 /* ---------------- The wizard ---------------- */
 
-export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean }) {
+export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false, canLogIn = false, loggedIn = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean; canLogIn?: boolean; loggedIn?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState<Draft>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -276,6 +276,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <span className="text-[15px] font-semibold tracking-[-0.02em]">Sprung Back</span>
             </div>
             {(!hosted || hasProfile) && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">{hosted ? "Back to my profile" : "Exit setup"}</Link>}
+            {canLogIn && !hasProfile && <Link href="/login" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground" data-testid="wizard-login">Already have a login? Log in</Link>}
           </div>
           {d.step > 0 && (
             <div aria-label={`Step ${d.step + 1} of ${STEPS.length}: ${STEPS[d.step]}`}>
@@ -333,7 +334,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                 ))}
               </div>
-              <p className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? "Beta. Your profile is private: only this browser can open it." : "Your profile is private and stays on this Mac."}</p>
+              <p className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? loggedIn ? "Beta. Your profile is private: only your login can open it." : canLogIn ? "Beta. Your profile is private: only this browser can open it, until you add a login." : "Beta. Your profile is private: only this browser can open it." : "Your profile is private and stays on this Mac."}</p>
             </div>
           )}
 

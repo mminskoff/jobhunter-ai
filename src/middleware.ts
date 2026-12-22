@@ -2,12 +2,12 @@
    - JOBHUNTER_PASSWORD: a shared password (practice copy and hosted tester copy).
    - JOBHUNTER_HOSTED=1: each browser must have its own profile; new visitors go to the welcome wizard. */
 import { NextResponse, type NextRequest } from "next/server";
-import { PROFILE_COOKIE, knownProfile } from "@/lib/profiles/registry";
+import { profileForCookies } from "@/lib/profiles/registry";
 
 export const config = { runtime: "nodejs", matcher: "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)" };
 
-/** Pages and APIs a visitor without a profile may use: the wizard and what it calls. */
-const OPEN_TO_NEW = [/^\/welcome$/, /^\/api\/onboarding\//, /^\/api\/profiles$/, /^\/api\/health$/, /^\/api\/places$/, /^\/api\/logos\//];
+/** Pages and APIs a visitor without a profile may use: the wizard, what it calls, and logging in. */
+const OPEN_TO_NEW = [/^\/welcome$/, /^\/api\/onboarding\//, /^\/api\/profiles$/, /^\/api\/health$/, /^\/api\/places$/, /^\/api\/logos\//, /^\/(login|forgot-password|reset-password)$/, /^\/api\/account\//];
 /** Never available on the hosted copy (your Mac's email, calendar, and the Chrome Fill helper). */
 const HOSTED_BLOCKED = [/^\/api\/mail\//, /^\/api\/fill\//, /^\/api\/profiles\/switch$/];
 
@@ -43,7 +43,7 @@ export function middleware(req: NextRequest) {
 
   const path = req.nextUrl.pathname;
   if (HOSTED_BLOCKED.some((r) => r.test(path))) return NextResponse.json({ error: "Not available in the beta." }, { status: 404 });
-  const hasProfile = knownProfile(req.cookies.get(PROFILE_COOKIE)?.value);
+  const hasProfile = profileForCookies((name) => req.cookies.get(name)?.value) !== null;
   if (hasProfile || OPEN_TO_NEW.some((r) => r.test(path))) return NextResponse.next();
   if (path.startsWith("/api/")) return NextResponse.json({ error: "Set up your profile first." }, { status: 401 });
   // Relative redirect: behind Tailscale/Railway the server's own URL is localhost, not the public link.
