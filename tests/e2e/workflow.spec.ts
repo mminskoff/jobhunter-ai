@@ -260,3 +260,17 @@ test("jobs can be filtered to one or more levels", async ({ page, request }) => 
   await levels.getByRole("link", { name: "Any level" }).click();
   await expect(rows).toHaveCount(3);
 });
+
+test("the sidebar search finds jobs and companies", async ({ page, request }) => {
+  const res = await request.post("/api/jobs", { data: { title: "Lighthouse Keeper", companyName: "Findable Test Co", location: "Portland, ME", description: "Keep the light on. ".repeat(20) } });
+  expect(res.ok()).toBe(true);
+  await page.goto("/");
+  await page.getByTestId("search-sidebar").fill("Findable");
+  await page.getByTestId("search-sidebar").press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=Findable/);
+  await expect(page.getByRole("heading", { name: "Search", exact: true })).toBeVisible();
+  await expect(page.getByTestId("search-jobs")).toContainText("Lighthouse Keeper");
+  await page.getByTestId("search-large").fill("Anthropic");
+  await page.getByTestId("search-large").press("Enter");
+  await expect(page.getByTestId("search-companies")).toContainText("Anthropic");
+});

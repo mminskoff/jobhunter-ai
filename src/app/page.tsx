@@ -95,7 +95,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <section aria-label="What you're looking for" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="looking-for">
         <SlidersHorizontal className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
         <p className="min-w-0 flex-1 text-[14px]"><span className="text-muted-foreground">Looking for </span><span className="font-medium">{looking.roles}</span>{looking.details && <span className="block text-[13px] text-muted-foreground">{looking.details}</span>}</p>
-        <Link href={general ? "/search" : "/settings#search-terms"} className={buttonVariants({ variant: "outline", size: "sm" })}>Change<span className="sr-only"> what you&apos;re looking for</span></Link>
+        <Link href={general ? "/looking-for" : "/settings#search-terms"} className={buttonVariants({ variant: "outline", size: "sm" })}>Change<span className="sr-only"> what you&apos;re looking for</span></Link>
       </section>
       {(sp.welcome || sp.updated || (general && jobs === 0)) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3.5" data-testid="welcome-banner">

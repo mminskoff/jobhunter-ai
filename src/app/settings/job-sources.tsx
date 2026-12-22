@@ -21,7 +21,7 @@ export async function JobSources({ s }: { s: AppSettings }) {
           <b className="font-medium">Searching for:</b> {s.track.roles.join(", ")} · {(s.track.industries?.length ? s.track.industries : [s.track.industry]).map((id) => industryById(id).label).join(", ")}
           {s.track.near && <> · within {s.track.radiusMiles} mi of {s.track.near}</>}
           {s.track.specifics.length > 0 && <> · has {s.track.specifics.join(", ")}</>}{" "}
-          <Link href="/search" className="font-medium text-primary hover:underline">Change</Link>
+          <Link href="/looking-for" className="font-medium text-primary hover:underline">Change</Link>
         </div>
       )}
       <ul className="space-y-2">

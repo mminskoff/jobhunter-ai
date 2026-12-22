@@ -153,7 +153,7 @@ test("change what you're looking for from the home page", async ({ browser }) =>
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/home-phone.png" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.goto("/search");
+  await page.goto("/looking-for");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/search-phone.png" });
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -328,7 +328,7 @@ test("levels picked in the setup decide which jobs show", async ({ browser }) =>
   await expect(rows).toHaveCount(4);
 
   // Changing it later works the same way.
-  await page.goto("/search");
+  await page.goto("/looking-for");
   await expect(page.getByRole("spinbutton", { name: "Years of experience" })).toHaveValue("12");
   await expect(page.getByTestId("wiz-pay-max")).toHaveValue("120");
   await page.screenshot({ path: "test-results/search-new.png", fullPage: true });
