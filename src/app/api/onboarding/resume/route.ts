@@ -5,6 +5,7 @@ import { readResumeWithClaude, toMasterProfile } from "@/lib/profile/read-llm";
 import { savePending } from "@/lib/profiles/create";
 import { llmConfigured } from "@/lib/settings";
 import { describeLlmError } from "@/lib/tailor/llm";
+import { claimUpload } from "@/lib/hosted-limits";
 import { hostedMode } from "@/lib/profiles/registry";
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -22,6 +23,7 @@ function underLimit(): boolean {
 
 /** POST multipart { file }: reads a resume for onboarding. Nothing is saved to a profile until the wizard finishes. */
 export const POST = handle(async (req: Request) => {
+  claimUpload();
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) throw new Error("No file uploaded.");

@@ -197,7 +197,7 @@ export async function scanInbox(opts: { sinceDays?: number } = {}): Promise<Scan
               start: meeting.start,
               end: meeting.end,
               location: meeting.location,
-              notes: `From ${fromName || fromAddr}: ${subject}\n\nOpen in JobHunter: http://127.0.0.1:3000/jobs/${job.id}`,
+              notes: `From ${fromName || fromAddr}: ${subject}\n\nOpen in Sprung Back: http://127.0.0.1:3000/jobs/${job.id}`,
             }, await getInterviewCalendar());
             calendarStatus = "added";
             result.calendarAdded++;

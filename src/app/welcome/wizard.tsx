@@ -1,10 +1,12 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
+import { PlaceInput } from "@/components/place-input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Briefcase, Check, Code, FileUp, GraduationCap, HardHat, HeartPulse, Loader2, Lock, MapPin, Palette, Pencil,
+  ArrowLeft, ArrowRight, Briefcase, Check, Code, FileUp, GraduationCap, HardHat, HeartPulse, Loader2, Lock, Palette, Pencil,
   Plus, Search, ShoppingBag, Sparkles, Truck, UtensilsCrossed, Wrench, X,
 } from "lucide-react";
 import { cn } from "cn";
@@ -270,8 +272,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         <header className="mb-8">
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="bg-brand grid size-8 place-items-center rounded-xl text-white shadow-[0_2px_8px_-2px_rgb(107_78_255/0.5)]"><Briefcase className="size-4" /></span>
-              <span className="text-[15px] font-semibold tracking-[-0.02em]">JobHunter</span>
+              <BrandMark />
+              <span className="text-[15px] font-semibold tracking-[-0.02em]">Sprung Back</span>
             </div>
             {(!hosted || hasProfile) && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">{hosted ? "Back to my profile" : "Exit setup"}</Link>}
           </div>
@@ -314,9 +316,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         <main key={d.step} className="flex-1 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {d.step === 0 && (
             <div className="py-6 text-center sm:py-12">
-              <span className="bg-brand mx-auto mb-6 grid size-14 place-items-center rounded-2xl text-white shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]"><Sparkles className="size-6" /></span>
-              <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Let&apos;s find your next job</h1>
-              <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Job searching is a lot. This takes about two minutes, then JobHunter does the looking for you every day. Have your resume handy if you can. Your answers save as you go.</p>
+              <BrandMark className="mx-auto mb-6 size-16 shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]" />
+              <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Welcome to Sprung Back</h1>
+              <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Let&apos;s find your next job. Setup takes about two minutes, then Sprung Back does the looking for you every day. Have your resume handy if you can. Your answers save as you go.</p>
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
                 {[
                   { icon: FileUp, title: "Share your resume", body: "We read it so you don't have to type it all in." },
@@ -331,7 +333,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                 ))}
               </div>
-              <p className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? "Test version. Your profile is private: only this browser can open it." : "Your profile is private and stays on this Mac."}</p>
+              <p className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? "Beta. Your profile is private: only this browser can open it." : "Your profile is private and stays on this Mac."}</p>
             </div>
           )}
 
@@ -408,8 +410,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <FormField label="Full name" required error={problem("name")} className="max-w-md">
                   {(c) => <Input {...c} autoFocus autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} onBlur={leave("name")} data-testid="wiz-name" />}
                 </FormField>
-                <FormField label="Where do you want to work?" required hint="City and state, or a ZIP code. For example, Austin, TX." error={problem("near")}>
-                  {(c) => <div className="relative max-w-xs"><MapPin className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input {...c} value={d.near} onChange={(e) => set({ near: e.target.value })} onBlur={leave("near")} className="pl-9" data-testid="wiz-near" /></div>}
+                <FormField label="Where do you want to work?" required hint="Start typing a city or ZIP code, then pick from the list." error={problem("near")}>
+                  {(c) => <PlaceInput control={c} value={d.near} onChange={(near) => set({ near })} onBlur={leave("near")} className="max-w-xs" data-testid="wiz-near" />}
                 </FormField>
                 <FormField label="Email" required={false} hint="Used to fill in applications." error={problem("email")} className="max-w-md">
                   {(c) => <Input {...c} type="email" autoComplete="email" value={d.email} onChange={(e) => set({ email: e.target.value })} onBlur={leave("email")} data-testid="wiz-email" />}

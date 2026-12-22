@@ -21,7 +21,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     data = await r.json();
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
   } catch (e) {
-    await notify(tab.id, `JobHunter: couldn't reach your app at ${base}. Is it running? (${e.message})`);
+    await notify(tab.id, `Sprung Back: couldn't reach your app at ${base}. Is it running? (${e.message})`);
     return;
   }
   // Company career pages often embed the form in a Greenhouse/Lever/Ashby frame. Look in every frame we

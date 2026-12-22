@@ -9,7 +9,7 @@ const APPLIED = new Set(["Applied", "Recruiter Screen", "Interviewing", "Offer",
 
 /**
  * The job page's one guided path: shows where this application stands and the single next action.
- * Everything here is a step you take; JobHunter never submits anything.
+ * Everything here is a step you take; Sprung Back never submits anything.
  */
 export function ApplyFlow(p: {
   jobId: string;
@@ -69,7 +69,7 @@ export function ApplyFlow(p: {
           <div className="space-y-4">
             <div>
               <h3 className="text-base font-semibold">Apply on the company&apos;s site</h3>
-              <p className="text-sm text-muted-foreground">You submit. JobHunter fills the basics and never presses Submit.</p>
+              <p className="text-sm text-muted-foreground">You submit. Sprung Back fills the basics and never presses Submit.</p>
             </div>
             <ol className="space-y-3 text-sm">
               <li className="flex gap-3">
@@ -85,7 +85,7 @@ export function ApplyFlow(p: {
               <li className="flex gap-3">
                 <Num n={2} />
                 <div>
-                  On that page, click the <b>JobHunter ✓</b> button in Chrome&apos;s toolbar. It fills your name, email, phone and links, and attaches{" "}
+                  On that page, click the <b>Sprung Back ✓</b> button in Chrome&apos;s toolbar. It fills your name, email, phone and links, and attaches{" "}
                   {p.pdf ? <a className="text-primary underline" href={`/api/exports/${p.pdf.id}`}>{p.pdf.filename}</a> : "your resume"}.
                   <div className="text-xs text-muted-foreground">No button yet? <Link className="underline" href="/settings#fill-button">Set it up once (about a minute)</Link>. You can also upload the PDF yourself.</div>
                 </div>
@@ -101,7 +101,7 @@ export function ApplyFlow(p: {
                 <Num n={4} />
                 <div className="space-y-1">
                   <MarkAppliedButton jobId={p.jobId} />
-                  <div className="text-xs text-muted-foreground">Or use “I submitted it” in the JobHunter panel on the application page.</div>
+                  <div className="text-xs text-muted-foreground">Or use “I submitted it” in the Sprung Back panel on the application page.</div>
                 </div>
               </li>
             </ol>

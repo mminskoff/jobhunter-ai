@@ -7,6 +7,8 @@ import { CELEBRATE_EVENT, CELEBRATIONS_TOGGLED, MESSAGES, type CelebrationKind }
 const COLORS = ["#6b4eff", "#b24bf3", "#ff7a59", "#ffc24b", "#2fbf8f", "#4aa8ff"];
 const CONFETTI: Record<CelebrationKind, number> = { applied: 26, screen: 32, interview: 44, offer: 110, followup: 0, rejected: 0 };
 const SHOW_MS = 5200;
+/** When the spring launches the plane: 40% of the way through celebrate-spring in globals.css. */
+const LAUNCH_S = 2.1;
 
 interface Piece { left: number; delay: number; time: number; drift: number; spin: number; color: string; round: boolean }
 interface Show { id: number; kind: CelebrationKind; title: string; body: string; flyer: number; pieces: Piece[] }
@@ -27,7 +29,10 @@ export function Celebrations({ enabled }: { enabled: boolean }) {
       const lines = MESSAGES[kind];
       if (!lines) return;
       const pieces = Array.from({ length: CONFETTI[kind] }, () => ({
-        left: Math.random() * 100, delay: Math.random() * (kind === "offer" ? 1.6 : 0.7), time: 2.2 + Math.random() * 1.6,
+        left: Math.random() * 100,
+        // Applying waits for the spring to let go of the plane.
+        delay: kind === "applied" ? LAUNCH_S + Math.random() * 0.4 : Math.random() * (kind === "offer" ? 1.6 : 0.7),
+        time: kind === "applied" ? 1.7 + Math.random() * 0.8 : 2.2 + Math.random() * 1.6,
         drift: Math.random() * 160 - 80, spin: 360 + Math.random() * 720, color: COLORS[pick(COLORS.length)], round: Math.random() > 0.6,
       }));
       clearTimeout(timer);
@@ -48,7 +53,7 @@ export function Celebrations({ enabled }: { enabled: boolean }) {
   }, []);
 
   const Flyer = show ? FLYERS[show.flyer] : null;
-  const flies = show && show.kind !== "rejected" && show.kind !== "followup";
+  const flies = show && (show.kind === "screen" || show.kind === "interview" || show.kind === "offer");
   return (
     <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden" data-testid="celebrations">
       {show && (
@@ -64,6 +69,7 @@ export function Celebrations({ enabled }: { enabled: boolean }) {
             {flies && Flyer && <div className="celebrate-fly"><div className="celebrate-bob"><Flyer /></div></div>}
           </div>
           <div role="status" className="celebrate-note pointer-events-auto absolute bottom-8 left-1/2 flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-2xl border bg-card px-5 py-4 text-card-foreground shadow-[0_16px_48px_-12px_rgb(28_20_80/0.35)]">
+            {show.kind === "applied" && <SpringLaunch />}
             <div className="min-w-0 flex-1">
               <div className="text-[16px] font-semibold tracking-[-0.01em]">{show.title}</div>
               <p className="text-[13px] text-muted-foreground">{show.body}</p>
@@ -77,6 +83,38 @@ export function Celebrations({ enabled }: { enabled: boolean }) {
 }
 
 /* ---------- What flies by (drawn for JobHunter) ---------- */
+
+/** Stands on the note: a spring pops up with a flag, squashes down, and flings the paper plane away. */
+function SpringLaunch() {
+  return (
+    <div className="celebrate-motion celebrate-launch" aria-hidden data-testid="spring-launch">
+      <svg className="celebrate-spring" width="64" height="100" viewBox="0 0 64 100" fill="none" preserveAspectRatio="none">
+        <g strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M54 88 10 76M54 64 10 52M54 40 10 28M54 16 10 4" stroke="#4630c4" vectorEffect="non-scaling-stroke" />
+          <path d="M10 98 54 88M10 76 54 64M10 52 54 40M10 28 54 16" stroke="#8f7bff" vectorEffect="non-scaling-stroke" />
+        </g>
+      </svg>
+      <div className="celebrate-spring-top">
+        <svg width="150" height="92" viewBox="0 0 150 92" fill="none">
+          <rect x="62" y="82" width="76" height="10" rx="5" fill="#4630c4" />
+          <path d="M68 84V8" stroke="#4630c4" strokeWidth="4" strokeLinecap="round" />
+          <g className="celebrate-flag">
+            <path d="M68 9C50 3 34 16 6 9l8 15-8 15c28 7 44-6 62 0z" fill="#ff7a59" />
+            <text x="42" y="29.5" textAnchor="middle" fontSize="15" fontWeight="700" fill="#3a1206">Sent!</text>
+          </g>
+        </svg>
+      </div>
+      <div className="celebrate-plane">
+        <svg width="84" height="68" viewBox="112 10 114 92" fill="none">
+          <path d="M222 14 116 52l34 14z" fill="#8f7bff" />
+          <path d="M222 14 150 66l30 26z" fill="#6b4eff" />
+          <path d="M150 66v32l14-19z" fill="#4630c4" />
+          <path d="M222 14 150 66l14 13z" fill="#5a3df0" />
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 function PaperPlane() {
   return (

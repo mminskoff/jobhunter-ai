@@ -1,5 +1,5 @@
 /*
- * Application form filler that runs inside the application page itself (the JobHunter Chrome
+ * Application form filler that runs inside the application page itself (the Sprung Back Chrome
  * extension injects it when you click its toolbar button). Fills ONLY the applicant's own contact
  * fields, the voluntary self-identification answers they saved in Settings, the resume, and (on Workday)
  * dropdowns with a saved answer and Work Experience entries copied from the resume, then stops. The only
@@ -345,7 +345,7 @@ export function fillApplication(doc: Document, data: Pick<FillData, "applicant" 
     if (kind === "resume") {
       if (resumeDone || info.filled) continue;
       resumeDone = true;
-      if (!data.resume) { report.warnings.push("No approved resume for this job yet, so nothing was attached. Approve and export it in JobHunter, then press Fill again."); continue; }
+      if (!data.resume) { report.warnings.push("No approved resume for this job yet, so nothing was attached. Approve and export it in Sprung Back, then press Fill again."); continue; }
       if ((doc.body?.textContent ?? "").includes(data.resume.filename)) continue; // already uploaded on this page
       try {
         attachFile(el as HTMLInputElement, base64ToFile(data.resume.base64, data.resume.filename));
@@ -576,7 +576,7 @@ export async function fillWorkday(doc: Document, data: Pick<FillData, "applicant
 
 /**
  * A fixed panel on the page: what was filled, what's left, and a button to record that you
- * submitted. Pressing it only updates your JobHunter tracker; it doesn't touch the form.
+ * submitted. Pressing it only updates your Sprung Back tracker; it doesn't touch the form.
  */
 export function showBanner(doc: Document, r: FillReport, job: FillData["job"], onMarkApplied?: () => Promise<string>) {
   doc.getElementById("jobhunter-banner")?.remove();
@@ -598,7 +598,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
   x.setAttribute("aria-label", "Close");
   x.onclick = () => b.remove();
   b.appendChild(x);
-  b.appendChild(el("div", "JobHunter", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
+  b.appendChild(el("div", "Sprung Back", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
   if (job) b.appendChild(el("div", `${job.title} · ${job.company}`, { color: "#6b6b72", fontSize: "12px", marginBottom: "8px" }));
   else b.appendChild(el("div", "This page isn't one of your saved jobs, so only your contact details were filled.", { color: "#92400e", fontSize: "12px", marginBottom: "8px" }));
 
@@ -613,7 +613,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
     for (const q of r.needsYou.slice(0, 12)) ul.appendChild(el("li", q));
     b.appendChild(ul);
   }
-  b.appendChild(el("div", "Check everything, then press the site's Submit button yourself. JobHunter never submits.", { marginTop: "10px", color: "#3f3f46" }));
+  b.appendChild(el("div", "Check everything, then press the site's Submit button yourself. Sprung Back never submits.", { marginTop: "10px", color: "#3f3f46" }));
   if (job && onMarkApplied) {
     const btn = el("button", "I submitted it: mark as Applied", {
       marginTop: "10px", width: "100%", padding: "8px 10px", borderRadius: "8px", border: "0", background: "#6e56cf", color: "#fff", fontWeight: "600", cursor: "pointer",

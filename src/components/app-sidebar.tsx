@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, Users, X } from "lucide-react";
+import { BrandMark } from "./brand-mark";
 import { SearchBox } from "./search-box";
 import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
 import { cn } from "cn";
@@ -65,12 +66,10 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
     <nav className="flex w-full shrink-0 flex-col bg-sidebar px-3 py-3 md:sticky md:top-0 md:h-screen md:w-64 md:py-5" aria-label="Main">
       <div className="flex items-center justify-between md:mb-5">
       <Link href="/" className="flex items-center gap-2.5 px-2" onClick={() => setOpen(false)}>
-        <span className="bg-brand grid size-8 place-items-center rounded-xl text-white shadow-[0_2px_8px_-2px_rgb(107_78_255/0.5)]">
-          <Briefcase className="size-4" />
-        </span>
+        <BrandMark />
         <span className="leading-tight">
-          <span className="block text-[16px] font-semibold tracking-[-0.02em] text-foreground">JobHunter</span>
-          <span className="block text-[11px] text-muted-foreground">{hosted ? "Test version" : "Local · private"}</span>
+          <span className="block text-[16px] font-semibold tracking-[-0.02em] text-foreground">Sprung Back</span>
+          <span className="block text-[11px] text-muted-foreground">{hosted ? "Beta" : "Local · private"}</span>
         </span>
       </Link>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-menu" className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-medium md:hidden">

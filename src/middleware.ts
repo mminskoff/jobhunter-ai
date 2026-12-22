@@ -4,10 +4,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PROFILE_COOKIE, knownProfile } from "@/lib/profiles/registry";
 
-export const config = { runtime: "nodejs", matcher: "/((?!_next/static|_next/image|favicon.ico).*)" };
+export const config = { runtime: "nodejs", matcher: "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)" };
 
 /** Pages and APIs a visitor without a profile may use: the wizard and what it calls. */
-const OPEN_TO_NEW = [/^\/welcome$/, /^\/api\/onboarding\//, /^\/api\/profiles$/, /^\/api\/health$/, /^\/api\/logos\//];
+const OPEN_TO_NEW = [/^\/welcome$/, /^\/api\/onboarding\//, /^\/api\/profiles$/, /^\/api\/health$/, /^\/api\/places$/, /^\/api\/logos\//];
 /** Never available on the hosted copy (your Mac's email, calendar, and the Chrome Fill helper). */
 const HOSTED_BLOCKED = [/^\/api\/mail\//, /^\/api\/fill\//, /^\/api\/profiles\/switch$/];
 
@@ -33,7 +33,7 @@ function passwordOk(req: NextRequest, password: string): boolean {
 export function middleware(req: NextRequest) {
   const password = process.env.JOBHUNTER_PASSWORD;
   const hosted = process.env.JOBHUNTER_HOSTED === "1";
-  const realm = hosted ? "JobHunter tester copy" : "JobHunter practice copy";
+  const realm = hosted ? "Sprung Back tester copy" : "Sprung Back practice copy";
   // Railway's health check can't send the password; the health route shows no personal data.
   if (hosted && req.nextUrl.pathname === "/api/health") return NextResponse.next();
   if (password && !passwordOk(req, password)) {
@@ -42,7 +42,7 @@ export function middleware(req: NextRequest) {
   if (!hosted) return NextResponse.next();
 
   const path = req.nextUrl.pathname;
-  if (HOSTED_BLOCKED.some((r) => r.test(path))) return NextResponse.json({ error: "Not available on the tester copy." }, { status: 404 });
+  if (HOSTED_BLOCKED.some((r) => r.test(path))) return NextResponse.json({ error: "Not available in the beta." }, { status: 404 });
   const hasProfile = knownProfile(req.cookies.get(PROFILE_COOKIE)?.value);
   if (hasProfile || OPEN_TO_NEW.some((r) => r.test(path))) return NextResponse.next();
   if (path.startsWith("/api/")) return NextResponse.json({ error: "Set up your profile first." }, { status: 401 });

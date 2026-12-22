@@ -3,6 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { addTotalSpend } from "../hosted-limits";
 import { llmConfigured } from "../settings";
 import { assertBudget, costOf, type UsageLike } from "../spend";
 import type { Fact, MasterProfile } from "../types";
@@ -103,6 +104,8 @@ export async function readResumeWithClaude(text: string): Promise<ResumeReadResu
     output_config: { effort: "low", format: zodOutputFormat(ResumeReadSchema) },
     messages: [{ role: "user", content: `RESUME TEXT:\n${text.slice(0, 40000)}\n\nCopy it into the fields.` }],
   });
+  const costUsd = costOf(RESUME_READ_MODEL, res.usage);
+  addTotalSpend(costUsd); // counted now: many people never finish the wizard
   if (!res.parsed_output) throw new Error(res.stop_reason === "refusal" ? "Claude declined to read this file." : "Claude couldn't read this resume.");
-  return { read: res.parsed_output, usage: res.usage, model: RESUME_READ_MODEL, costUsd: costOf(RESUME_READ_MODEL, res.usage) };
+  return { read: res.parsed_output, usage: res.usage, model: RESUME_READ_MODEL, costUsd };
 }

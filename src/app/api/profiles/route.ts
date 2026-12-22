@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { handle } from "@/lib/api";
+import { claimSignup } from "@/lib/hosted-limits";
 import { createProfile, type OnboardingInput } from "@/lib/profiles/create";
 import { PROFILE_COOKIE, hostedMode, profileContext } from "@/lib/profiles/registry";
 import { startBulkRefresh } from "@/lib/scout/bulk";
@@ -24,6 +25,9 @@ export const POST = handle(async (req: Request) => {
     radiusMiles: Math.min(100, Math.max(5, Number(b.radiusMiles) || 25)),
     pay: { min: Math.max(0, Number(b.pay?.min) || 0), period: b.pay?.period === "hour" ? "hour" : "year" },
   };
+  if (!input.name) throw new Error("A name is required.");
+  if (!input.roles.length) throw new Error("Pick at least one role.");
+  claimSignup();
   const { id } = await createProfile(input);
   await profileContext.run(id, () => startBulkRefresh({ trigger: "manual" }));
   const res = NextResponse.json({ id });

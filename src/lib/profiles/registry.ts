@@ -28,6 +28,9 @@ function baseDbName(): string {
   return path.basename(url.replace(/^file:/, "")).replace(/\.db$/, "") || "dev";
 }
 
+/** Shared limits for the hosted copy; one file per base database, like the registry. */
+export const limitsFile = () => path.join(STORAGE, "profiles", `${baseDbName()}-limits.json`);
+
 function registryPath(): string {
   return path.join(STORAGE, "profiles", `${baseDbName()}.json`);
 }
