@@ -44,7 +44,6 @@ describe("profiles", () => {
   it("turns onboarding answers into search settings", () => {
     const s = settingsFromOnboarding(mechanic);
     expect(s.track.kind).toBe("general");
-    expect(s.track.companyBoards).toBe(false);
     expect(s.location.preferredPlaces).toEqual(["Austin"]);
     expect(s.location.homeState).toBe("TX");
     expect(s.roles.excludeTerms).toEqual(["night shift"]);
@@ -67,7 +66,7 @@ describe("profiles", () => {
     const o = feedOptions(s);
     expect(o.keep?.("Senior Software Engineer, Payments")).toBe(true);
     expect(o.keep?.("Product Designer")).toBe(false);
-    expect(o.searches).toEqual(["Software Engineer"]);
+    expect(o.searches).toEqual(["software engineer"]);
     expect(feedOptions(DEFAULT_SETTINGS)).toEqual({});
   });
 });
@@ -79,9 +78,6 @@ describe("several fields", () => {
     expect(s.track.industry).toBe("automotive");
     expect(s.roles.families.find((f) => f.label === "Automotive Technician")?.terms).toContain("auto mechanic");
     expect(s.roles.families.find((f) => f.label === "Software Engineer")?.terms.length).toBeGreaterThan(1);
-    // Tech uses company job boards, so the combined profile does too.
-    expect(s.track.companyBoards).toBe(true);
-    expect(settingsFromOnboarding(mechanic).track.companyBoards).toBe(false);
   });
 
   it("allows more roles across several fields", () => {

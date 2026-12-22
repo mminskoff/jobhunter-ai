@@ -19,7 +19,6 @@ import { ContactsBadge, FundingBadge } from "@/components/signals";
 import { SearchNow } from "@/components/search-now";
 import { bulkState } from "@/lib/scout/bulk";
 import { timeAgo } from "@/lib/text";
-import { adzunaConfigured } from "@/lib/scout/adzuna";
 
 export const dynamic = "force-dynamic";
 
@@ -33,8 +32,6 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
   const settings = await getSettings();
   const dir = f.dir ?? SORT_DEFAULT_DIR[f.sort ?? "score"];
   const [funding, knownCompanies, refresh] = await Promise.all([fundingByCompany(), companiesWithContacts(), bulkState()]);
-  // A new profile with no job source yet has nothing to refresh.
-  const canRefresh = settings.track.kind !== "general" || settings.track.companyBoards || adzunaConfigured();
   const lastRun = refresh?.finishedAt ?? (refresh?.running ? undefined : refresh?.startedAt);
   const lists = {
     recentlyFunded: [...funding.values()].filter((x) => x.status === "recent").map((x) => x.companyName),
@@ -120,7 +117,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         description={<>{count} matching. Scores help you prioritize; they don&apos;t predict outcomes. Unknown salary or location never counts against a job.</>}
         actions={
           <>
-            {canRefresh && <SearchNow label="Refresh jobs" watch={Boolean(refresh?.running)} updated={lastRun ? timeAgo(lastRun) : undefined} />}
+            <SearchNow label="Refresh jobs" watch={Boolean(refresh?.running)} updated={lastRun ? timeAgo(lastRun) : undefined} />
             <Link href="/jobs/new" className={buttonVariants({ variant: "outline" })}><Plus /> Add job</Link>
           </>
         }
@@ -128,28 +125,28 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
       <form method="get" className="rounded-2xl border bg-card p-3 shadow-card" aria-label="Job filters">
         <div className="flex flex-wrap items-end gap-2">
           <div className="relative min-w-64 flex-1">
-            <Label htmlFor="q" className="sr-only">Keyword</Label>
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="q" name="q" defaultValue={f.q} placeholder="Search title, company or description" className="pl-8" />
+            <Label htmlFor="q" className={field}>Search title, company or description</Label>
+            <Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" />
+            <Input id="q" name="q" defaultValue={f.q} className="pl-8" />
           </div>
           <div className="w-40">
-            <Label htmlFor="family" className="sr-only">Role family</Label>
-            <NativeSelect id="family" name="family" defaultValue={f.family ?? "any"} aria-label="Role family">
-              <option value="any">All design roles</option>
+            <Label htmlFor="family" className={field}>Role</Label>
+            <NativeSelect id="family" name="family" defaultValue={f.family ?? "any"}>
+              <option value="any">{settings.track.kind === "general" ? "All my roles" : "All design roles"}</option>
               {settings.roles.families.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
             </NativeSelect>
           </div>
           <div className="w-36">
-            <Label htmlFor="remote" className="sr-only">Work arrangement</Label>
-            <NativeSelect id="remote" name="remote" defaultValue={f.remote ?? ""} aria-label="Work arrangement"><option value="">Any arrangement</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option><option value="unknown">Unknown</option></NativeSelect>
+            <Label htmlFor="remote" className={field}>Work arrangement</Label>
+            <NativeSelect id="remote" name="remote" defaultValue={f.remote ?? ""}><option value="">Any arrangement</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On-site</option><option value="unknown">Unknown</option></NativeSelect>
           </div>
           <div className="w-32">
-            <Label htmlFor="minScore" className="sr-only">Min match</Label>
-            <Input id="minScore" name="minScore" type="number" min={0} max={100} defaultValue={f.minScore} placeholder="Min match" />
+            <Label htmlFor="minScore" className={field}>Lowest match, 0–100</Label>
+            <Input id="minScore" name="minScore" type="number" min={0} max={100} defaultValue={f.minScore} />
           </div>
           <div className="w-44">
-            <Label htmlFor="sort" className="sr-only">Sort</Label>
-            <NativeSelect id="sort" name="sort" defaultValue={f.sort} aria-label="Sort"><option value="score">Sort: Best match</option><option value="newest">Sort: Newest</option><option value="salary">Sort: Salary</option><option value="company">Sort: Company</option><option value="title">Sort: Role</option><option value="status">Sort: Furthest along</option></NativeSelect>
+            <Label htmlFor="sort" className={field}>Sort by</Label>
+            <NativeSelect id="sort" name="sort" defaultValue={f.sort}><option value="score">Best match</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="company">Company</option><option value="title">Role</option><option value="status">Furthest along</option></NativeSelect>
           </div>
           <Button>Search</Button>
           <Link href="/jobs" className={buttonVariants({ variant: "ghost" })}>Reset</Link>
@@ -168,8 +165,8 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
                 {SENIORITY_LEVELS.map((x) => <option key={x} value={x}>{x}</option>)}
               </NativeSelect>
             </div>
-            <div><Label htmlFor="location" className={field}>Location contains</Label><Input id="location" name="location" defaultValue={f.location} placeholder="New York, NJ" /></div>
-            <div><Label htmlFor="minSalary" className={field}>Min salary (top of range)</Label><Input id="minSalary" name="minSalary" type="number" step="10000" defaultValue={f.minSalary} placeholder="e.g. 180000" /></div>
+            <div><Label htmlFor="location" className={field}>City or state</Label><Input id="location" name="location" defaultValue={f.location} /></div>
+            <div><Label htmlFor="minSalary" className={field}>Lowest top pay ($ per year)</Label><Input id="minSalary" name="minSalary" type="number" step="10000" defaultValue={f.minSalary} /></div>
             <div><Label htmlFor="since" className={field}>Found since</Label><Input id="since" name="since" type="date" defaultValue={f.since} /></div>
             <div>
               <Label htmlFor="status" className={field}>Application status</Label>

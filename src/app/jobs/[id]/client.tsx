@@ -1,4 +1,5 @@
 "use client";
+import { celebrate, celebrationFor } from "@/lib/celebrate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -60,9 +61,9 @@ export function ApplicationPanel(props: {
   const [notes, setNotes] = useState(props.notes);
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const post = async (body: unknown) => {
+  const post = async (body: { status?: string; note?: string; notes?: string; flagged?: boolean; appliedAt?: string | null }) => {
     setErr(null); setSaved(false);
-    try { await api(`/api/applications/${props.jobId}`, "POST", body); setSaved(true); router.refresh(); } catch (e) { setErr((e as Error).message); }
+    try { await api(`/api/applications/${props.jobId}`, "POST", body); setSaved(true); celebrate(body.note === FOLLOWED_UP_NOTE ? "followup" : body.status ? celebrationFor(props.status, body.status) : null); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
     <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-3" aria-label="Tracking">
@@ -115,7 +116,7 @@ export function MarkAppliedButton({ jobId }: { jobId: string }) {
     <span className="inline-flex flex-col gap-1">
       <Button variant="outline" data-testid="mark-applied" disabled={busy} onClick={async () => {
         setBusy(true); setErr(null);
-        try { await api(`/api/applications/${jobId}`, "POST", { status: "Applied" }); router.refresh(); } catch (e) { setErr((e as Error).message); setBusy(false); }
+        try { await api(`/api/applications/${jobId}`, "POST", { status: "Applied" }); celebrate("applied"); router.refresh(); } catch (e) { setErr((e as Error).message); setBusy(false); }
       }}>{busy ? "Saving…" : "I submitted it: mark as Applied"}</Button>
       <ErrorNote text={err} />
     </span>
@@ -156,13 +157,13 @@ export function InterviewNotesCard(props: { jobId: string; questions: string; no
         <p className="text-xs text-muted-foreground">Yours only. Saved when you click away.</p>
       </div>
       <div>
-        <Label htmlFor="interview-questions" className="mb-1 text-xs text-muted-foreground">Questions to ask</Label>
-        <Textarea id="interview-questions" data-testid="interview-questions" className="min-h-28 text-sm leading-relaxed" value={questions} onChange={(e) => setQuestions(e.target.value)} onBlur={() => save("interviewQuestions", questions, props.questions)} placeholder="One per line" />
+        <Label htmlFor="interview-questions" className="mb-1 text-[13px]">Questions to ask, one per line</Label>
+        <Textarea id="interview-questions" data-testid="interview-questions" className="min-h-28 text-sm leading-relaxed" value={questions} onChange={(e) => setQuestions(e.target.value)} onBlur={() => save("interviewQuestions", questions, props.questions)} />
         {saved === "interviewQuestions" && <span className="text-xs text-emerald-700">Saved</span>}
       </div>
       <div>
-        <Label htmlFor="interview-call-notes" className="mb-1 text-xs text-muted-foreground">Call notes (recruiter screen, interviews)</Label>
-        <Textarea id="interview-call-notes" data-testid="interview-call-notes" className="min-h-40 text-sm leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save("interviewNotes", notes, props.notes)} placeholder="Who you spoke with, what they said, next steps" />
+        <Label htmlFor="interview-call-notes" className="mb-1 text-[13px]">Call notes</Label><p className="mb-1.5 text-xs text-muted-foreground">Who you spoke with, what they said, next steps</p>
+        <Textarea id="interview-call-notes" data-testid="interview-call-notes" className="min-h-40 text-sm leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save("interviewNotes", notes, props.notes)} />
         {saved === "interviewNotes" && <span className="text-xs text-emerald-700">Saved</span>}
       </div>
       <ErrorNote text={err} />

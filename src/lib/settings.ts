@@ -50,6 +50,8 @@ export interface AppSettings {
   budget: BudgetPrefs;
   /** Refresh all company feeds about once a day while the app is running. */
   autoRefresh: boolean;
+  /** Short animations and encouragement when an application moves forward. */
+  celebrations: boolean;
   track: TrackPrefs;
 }
 
@@ -69,8 +71,6 @@ export interface TrackPrefs {
   workTypes: ("onsite" | "hybrid" | "remote")[];
   schedule: ("full_time" | "part_time" | "contract")[];
   pay: { min: number; period: "hour" | "year" };
-  /** Also search the tech company job boards. */
-  companyBoards: boolean;
 }
 
 export interface BudgetPrefs {
@@ -92,7 +92,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   targetRolesOnly: true,
   applicant: { linkedin: "", github: "", location: "", currentCompany: "", address: "", postalCode: "", selfId: { gender: "", race: "", hispanic: "", veteran: "", disability: "" } },
   autoRefresh: true,
-  track: { kind: "design", industry: "design", industries: [], roles: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" }, companyBoards: true },
+  celebrations: true,
+  track: { kind: "design", industry: "design", industries: [], roles: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" } },
   budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false, resumeRead: false } },
 };
 

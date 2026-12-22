@@ -7,7 +7,8 @@ import "./globals.css";
 import { AppSidebar } from "@/components/app-sidebar";
 import { loadFollowUpFlags } from "@/lib/apps/flags";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { llmConfigured } from "@/lib/settings";
+import { getSettings, llmConfigured } from "@/lib/settings";
+import { Celebrations } from "@/components/celebrations";
 import { spendSummary, usd } from "@/lib/spend";
 import { clientFor } from "@/lib/db";
 import { DEFAULT_PROFILE_ID, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
@@ -33,14 +34,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const followUps = await loadFollowUpFlags().then((f) => f.length).catch(() => 0);
   const activeProfile = await currentProfileId();
   const profiles = await profileList(activeProfile);
+  const celebrations = await getSettings().then((s) => s.celebrations).catch(() => true);
   const spend = llmConfigured() ? await spendSummary().then((x) => usd(x.month)).catch(() => null) : null;
   return (
     <html lang="en">
       <body className="min-h-screen">
         <TooltipProvider delayDuration={200}>
-          <div className="flex min-h-screen">
+          <div className="flex min-h-screen flex-col md:flex-row">
             <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} />
-            <main className="min-w-0 flex-1 px-6 py-8 lg:px-12 lg:py-10">
+            <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
                 <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">
                   Practice copy. Changes here stay in this copy and don&apos;t affect the real JobHunter. Email checks and Add to Calendar are real.
@@ -49,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="mx-auto w-full max-w-7xl">{children}</div>
             </main>
           </div>
+          <Celebrations enabled={celebrations} />
         </TooltipProvider>
       </body>
     </html>

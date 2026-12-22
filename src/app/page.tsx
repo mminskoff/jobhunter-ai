@@ -22,7 +22,6 @@ import { Mail } from "lucide-react";
 import { getSettings } from "@/lib/settings";
 import { jobNoun } from "@/lib/profiles/track";
 import { SearchNow } from "@/components/search-now";
-import { adzunaConfigured } from "@/lib/scout/adzuna";
 import { currentProfileId, hostedMode } from "@/lib/profiles/registry";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +42,6 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const settings = await getSettings();
   const noun = jobNoun(settings);
   const general = settings.track.kind === "general";
-  const noSource = general && !adzunaConfigured() && !settings.track.companyBoards;
   // Job email is only for your own profile on this Mac (never the tester copy).
   const showMail = !hostedMode() && (await currentProfileId()) === "default";
   const [companies, verified, errors, jobs, high, applied, interviews, top, meta, nextCount, byStatus] = await Promise.all([
@@ -98,14 +96,12 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       {(sp.welcome || (general && jobs === 0)) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3.5" data-testid="welcome-banner">
           <div>
-            <div className="text-[15px] font-semibold">{noSource ? "Your profile is ready." : sp.welcome ? "You're all set. Your first search is running." : `No ${noun} jobs yet.`}</div>
+            <div className="text-[15px] font-semibold">{sp.welcome ? "You're all set. Your first search is running." : `No ${noun} jobs yet.`}</div>
             <p className="text-[13px] text-muted-foreground">
-              {noSource
-                ? <>Local job search needs Adzuna connected. <Link href="/settings#job-sources" className="text-primary underline">Connect it in Settings</Link>, or add a job by link.</>
-                : "New matches show up here as they're found and scored. This can take a few minutes."}
+              New matches show up here as they&apos;re found and scored. This can take a few minutes.
             </p>
           </div>
-          {!noSource && <SearchNow watch label="Search again" />}
+          <SearchNow watch label="Search again" />
         </div>
       )}
 
@@ -219,7 +215,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                     <li key={f.jobId} className="space-y-1.5 px-5 py-3">
                       <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{j.title}</Link>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><FollowUpChip compact kind={f.kind} quietDays={f.quietDays} />{j.companyName} · {f.status}</div>
-                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
+                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
                     </li>
                   );
                 })}

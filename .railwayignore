@@ -16,3 +16,12 @@ test-results/
 playwright-report/
 .git/
 .claude/
+.worktrees/
+**/*.db*
+**/.env*
+**/*.pdf
+**/*.docx
+.DS_Store
+tests/
+extension/
+*.tsbuildinfo

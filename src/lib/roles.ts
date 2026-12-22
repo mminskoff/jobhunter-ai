@@ -93,6 +93,8 @@ function tokens(s: string): string[] {
 
 /** Every token of `term` appears in `title` (order-insensitive, stem-tolerant for design/designer & system/systems). */
 export function termMatches(title: string, term: string): boolean {
+  // A term in quotes needs its words together: "program manager" skips "Engineering Manager, Access Programs".
+  if (/^".+"$/.test(term.trim())) return ` ${tokens(title).join(" ")} `.replace(/s(?= )/g, "").includes(` ${tokens(term).join(" ")} `.replace(/s(?= )/g, ""));
   const tt = new Set(tokens(title).flatMap((t) => [t, t.replace(/s$/, ""), t.replace(/er$/, "")]));
   return tokens(term).every((k) => tt.has(k) || tt.has(k.replace(/s$/, "")) || tt.has(k.replace(/er$/, "")));
 }

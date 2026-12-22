@@ -23,7 +23,7 @@ export function PageHeader({ title, description, actions, back, children }: { ti
           {description && <p className="max-w-3xl text-sm text-muted-foreground">{description}</p>}
           {children}
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 md:shrink-0">{actions}</div>}
       </div>
     </header>
   );
@@ -56,7 +56,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 const STATUS_LABEL: Record<string, string> = {
   verified: "Verified",
-  verified_no_matches: "Verified · no design roles now",
+  verified_no_matches: "Verified · no matching roles now",
   unverified: "Not checked yet",
   invalid_board: "Invalid board ID",
   feed_error: "Feed failed (temporary?)",

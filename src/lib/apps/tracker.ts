@@ -17,7 +17,7 @@ export const CHECKLIST_LABELS: Record<keyof typeof DEFAULT_CHECKLIST, string> = 
   reviewedPosting: "Read the full posting and match gaps",
   resumeApproved: "Tailored resume approved",
   resumeExported: "PDF/DOCX exported",
-  portfolioLinkReady: "Portfolio link ready (mikeyminskoff.com) and relevant case study chosen",
+  portfolioLinkReady: "Portfolio link and relevant work samples ready (if needed)",
   coverLetterIfRequired: "Cover letter / short answers drafted (if asked)",
   workAuthorizationAnswered: "Work authorization & location questions answered",
   salaryExpectationDecided: "Salary expectation decided",

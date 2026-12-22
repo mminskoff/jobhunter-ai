@@ -13,7 +13,7 @@ export async function JobSources({ s }: { s: AppSettings }) {
     <section id="job-sources" className="scroll-mt-4 space-y-3 rounded-2xl border bg-card p-4 text-sm text-card-foreground shadow-card" aria-label="Job sources">
       <div className="flex items-start justify-between gap-3">
         <h2>Job sources</h2>
-        {(!general || s.track.companyBoards || on) && <SearchNow />}
+        <SearchNow />
       </div>
       {general && (
         <div className="rounded-xl bg-muted/60 px-3 py-2.5 text-[13px]">
@@ -25,7 +25,7 @@ export async function JobSources({ s }: { s: AppSettings }) {
       <ul className="space-y-2">
         <li>
           <b>Company job boards</b> (Greenhouse, Lever, Ashby, Workday and more):{" "}
-          {!general || s.track.companyBoards ? <span className="text-emerald-700">on</span> : <span className="text-muted-foreground">off for this field (few of these jobs are posted there)</span>}
+          <span className="text-emerald-700">on</span>
         </li>
         <li>
           <b>Adzuna job search</b> (local jobs from shops, dealerships, clinics and more):{" "}

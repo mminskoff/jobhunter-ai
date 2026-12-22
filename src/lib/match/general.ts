@@ -4,6 +4,7 @@ import type { AppSettings } from "../settings";
 import { classifyRole, detectSeniority, familyLabel, normalizeTitle } from "../roles";
 import type { MasterProfile, MatchComponent, MatchResult } from "../types";
 import type { ScoreInput } from "./score";
+import { milesAway } from "../geo";
 
 export const GENERAL_WEIGHTS = { role: 30, skills: 25, seniority: 10, domain: 10, compensation: 15, location: 10 };
 
@@ -75,7 +76,9 @@ function locationComponentGeneral(j: ScoreInput, s: AppSettings): { score: numbe
   if (!loc) return { score: null, detail: "Location not listed (unknown).", unknown: "Location" };
   const places = s.location.preferredPlaces.filter(Boolean);
   if (places.some((p) => new RegExp(`\\b${escape(p)}\\b`, "i").test(loc))) return { score: 100, detail: `In your area (${loc}).` };
-  return { score: 15, detail: `Outside your area (${loc}).` };
+  const miles = milesAway(s.track.near, loc);
+  if (miles !== null && miles <= s.track.radiusMiles) return { score: 100, detail: `About ${miles} miles from ${s.track.near} (${loc}).` };
+  return { score: 15, detail: miles === null ? `Outside your area (${loc}).` : `About ${miles} miles from ${s.track.near}, outside your ${s.track.radiusMiles}-mile range (${loc}).` };
 }
 
 export function scoreGeneral(j: ScoreInput, profile: MasterProfile | null, s: AppSettings): MatchResult {
