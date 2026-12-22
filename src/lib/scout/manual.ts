@@ -1,4 +1,5 @@
 /* Manual job entry: public URL extraction (only where permitted) → editable draft. */
+import { publicFetch } from "../public-fetch";
 import { parse } from "node-html-parser";
 import { detectRemote, extractSections, htmlToText, parseSalary } from "../text";
 import type { NormalizedJob } from "../types";
@@ -17,7 +18,7 @@ export interface ExtractResult {
 export async function robotsAllows(url: string): Promise<boolean> {
   try {
     const u = new URL(url);
-    const r = await fetch(`${u.origin}/robots.txt`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) });
+    const r = await publicFetch(`${u.origin}/robots.txt`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return true;
     const lines = (await r.text()).split("\n").map((l) => l.replace(/#.*/, "").trim());
     let applies = false;
@@ -57,7 +58,7 @@ export async function extractFromUrl(url: string, companyHint?: string): Promise
     return { ok: false, method: "none", message: `${u.hostname} disallows automated access to this page (robots.txt). Paste the job description manually.` };
   let html: string;
   try {
-    const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: AbortSignal.timeout(15000), redirect: "follow" });
+    const r = await publicFetch(url, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: AbortSignal.timeout(15000), redirect: "follow" });
     if (r.status === 401 || r.status === 403) return { ok: false, method: "none", message: `The site requires sign-in or blocked the request (HTTP ${r.status}). Paste the description manually.` };
     if (r.status === 429) return { ok: false, method: "none", message: "The site rate-limited the request. Try later or paste the description." };
     if (!r.ok) return { ok: false, method: "none", message: `The page returned HTTP ${r.status}. Paste the description manually.` };
@@ -66,7 +67,7 @@ export async function extractFromUrl(url: string, companyHint?: string): Promise
     return { ok: false, method: "none", message: `Couldn't load the page (${(e as Error).message}). Paste the description manually.` };
   }
   if (/captcha|cf-challenge|are you a robot/i.test(html.slice(0, 20000)))
-    return { ok: false, method: "none", message: "The page shows a bot check. JobHunter won't bypass it — paste the description manually." };
+    return { ok: false, method: "none", message: "The page shows a bot check. Sprung Back won't bypass it — paste the description manually." };
 
   const root = parse(html);
   // 1) schema.org JobPosting (most ATS and career sites publish it)

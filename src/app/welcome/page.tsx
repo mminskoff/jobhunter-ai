@@ -4,7 +4,7 @@ import { llmConfigured } from "@/lib/settings";
 import { Wizard } from "./wizard";
 import { DEFAULT_PROFILE_ID, currentProfileId, hostedMode } from "@/lib/profiles/registry";
 
-export const metadata = { title: "Welcome · JobHunter AI" };
+export const metadata = { title: "Welcome · Sprung Back" };
 
 export default async function WelcomePage() {
   // A tester who already has a profile can go back to it instead of making another.

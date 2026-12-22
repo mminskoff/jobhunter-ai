@@ -36,16 +36,16 @@ export default async function Settings() {
       {!hosted && <section id="fill-button" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Fill button setup">
         <h2>Fill button for Chrome (one-time setup)</h2>
         <p className="text-muted-foreground">
-          Adds a <b>JobHunter ✓</b> button to Chrome. On a job application page, click it to fill your contact details and attach the tailored resume
+          Adds a <b>Sprung Back ✓</b> button to Chrome. On a job application page, click it to fill your contact details and attach the tailored resume
           for that job. It runs only when you click it, talks only to this app on your computer, and never submits.
         </p>
         <ol className="list-decimal space-y-2 pl-5">
           <li>In Chrome, open this address (paste it into the address bar): <CopyText text="chrome://extensions" /></li>
           <li>Turn on <b>Developer mode</b> (top right).</li>
           <li>Click <b>Load unpacked</b> and choose this folder: <CopyText text={path.join(process.cwd(), "extension")} /></li>
-          <li>Click the puzzle-piece icon in Chrome&apos;s toolbar and pin <b>JobHunter Fill</b> so the ✓ button stays visible.</li>
+          <li>Click the puzzle-piece icon in Chrome&apos;s toolbar and pin <b>Sprung Back Fill</b> so the ✓ button stays visible.</li>
         </ol>
-        <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update JobHunter, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
+        <p className="text-xs text-muted-foreground">Keep this app running while you apply. If you update Sprung Back, click the reload icon on the extension&apos;s card in chrome://extensions.</p>
       </section>}
       {!hosted && <section id="job-email" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Job email">
         <h2>Job email (iCloud)</h2>
@@ -56,9 +56,9 @@ export default async function Settings() {
           It opens your inbox read-only and reads only the sender and subject of other mail. Messages that aren&apos;t about a tracked job are never downloaded, stored, or shown to the AI.
         </p>
         <ol className="list-decimal space-y-2 pl-5">
-          <li>Create an app-specific password at <CopyText text="https://account.apple.com" /> → Sign-In and Security → App-Specific Passwords. Name it JobHunter.</li>
+          <li>Create an app-specific password at <CopyText text="https://account.apple.com" /> → Sign-In and Security → App-Specific Passwords. Name it Sprung Back.</li>
           <li>Open <code>.env</code> in the project folder and add two lines yourself: <code>ICLOUD_EMAIL=</code> your iCloud address and <code>ICLOUD_APP_PASSWORD=</code> the password Apple showed you.</li>
-          <li>Restart the app, then click <b>Check email</b> on Applications. macOS asks once to let JobHunter use Calendar.</li>
+          <li>Restart the app, then click <b>Check email</b> on Applications. macOS asks once to let the app use Calendar.</li>
         </ol>
         <CalendarPicker />
         <p className="text-xs text-muted-foreground">With the AI on, each job email costs a fraction of a cent to sort (Haiku). Without it, simple rules sort them for free. You can revoke the password anytime at account.apple.com.</p>

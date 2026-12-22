@@ -15,7 +15,7 @@ export const POST = handle(async (_req: Request, { params }: { params: Promise<{
     start: e.meetingStart,
     end,
     location: e.meetingLocation,
-    notes: `From ${e.fromName || e.fromAddress}: ${e.subject}${e.job ? `\n\nOpen in JobHunter: http://127.0.0.1:3000/jobs/${e.job.id}` : ""}`,
+    notes: `From ${e.fromName || e.fromAddress}: ${e.subject}${e.job ? `\n\nOpen in Sprung Back: http://127.0.0.1:3000/jobs/${e.job.id}` : ""}`,
   }, await getInterviewCalendar());
   await prisma.jobEmail.update({ where: { id }, data: { calendarStatus: "added" } });
   return ok({ message: "Added to Calendar" });

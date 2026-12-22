@@ -28,7 +28,11 @@ async function profileList(active: string) {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "JobHunter AI", description: "Local job search and resume tailoring" };
+export const metadata: Metadata = {
+  title: "Sprung Back",
+  description: "Find your next job after a layoff: jobs that fit, resumes tailored for you, and every application tracked.",
+  openGraph: { title: "Sprung Back", siteName: "Sprung Back", description: "Find your next job after a layoff: jobs that fit, resumes tailored for you, and every application tracked." },
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const followUps = await loadFollowUpFlags().then((f) => f.length).catch(() => 0);
@@ -45,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
                 <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">
-                  Practice copy. Changes here stay in this copy and don&apos;t affect the real JobHunter. Email checks and Add to Calendar are real.
+                  Practice copy. Changes here stay in this copy and don&apos;t affect your real app. Email checks and Add to Calendar are real.
                 </div>
               )}
               <div className="mx-auto w-full max-w-7xl">{children}</div>

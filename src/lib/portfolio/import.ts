@@ -1,5 +1,6 @@
 /* Portfolio import: reads the case studies on the candidate's own site (the website on the original resume).
    Only public pages on that one site are fetched; the text stored here is what picks are allowed to cite. */
+import { publicFetch } from "../public-fetch";
 import { prisma } from "../db";
 
 const UA = "JobHunter (personal portfolio import)";
@@ -58,7 +59,7 @@ export function siteRoot(website: string): string {
 }
 
 async function get(url: string): Promise<string> {
-  const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20_000) });
+  const r = await publicFetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`${url} returned HTTP ${r.status}.`);
   return r.text();
 }

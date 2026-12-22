@@ -1,4 +1,5 @@
 /* Job Scout — public ATS job-board connectors (Greenhouse, Lever, Ashby). */
+import { publicFetch } from "../public-fetch";
 import type { AtsProvider, FeedOutcome, NormalizedJob } from "../types";
 import { isDesignRelated } from "../roles";
 import { normalizeAshbyJob, normalizeGreenhouseJob, normalizeLeverJob } from "./normalize";
@@ -15,7 +16,7 @@ export async function politeFetch(url: string, gapMs = 350, init: RequestInit = 
   const wait = Math.max(0, (lastHit.get(host) ?? 0) + gapMs - now);
   lastHit.set(host, now + wait);
   if (wait) await new Promise((r) => setTimeout(r, wait));
-  return fetch(url, { ...init, headers: { "User-Agent": UA, Accept: "application/json", ...(init.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(20000) });
+  return publicFetch(url, { ...init, headers: { "User-Agent": UA, Accept: "application/json", ...(init.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(20000) });
 }
 
 function classify(res: Response, provider: string, board: string): FeedOutcome | null {

@@ -1,5 +1,6 @@
 /* API spend: every paid Claude call is logged here, totals are shown in Settings, and a monthly cap blocks new paid calls. */
 import { prisma } from "./db";
+import { addTotalSpend, totalAiBlock } from "./hosted-limits";
 import { getSettings } from "./settings";
 
 export type PaidFeature = "tailor" | "judge" | "interviewPrep" | "coverLetter" | "emailTriage" | "casePicks" | "resumeRead";
@@ -39,6 +40,7 @@ export function costOf(model: string, u: UsageLike): number {
 export async function recordUsage(feature: PaidFeature, model: string, u: UsageLike, jobId?: string | null): Promise<number> {
   const costUsd = costOf(model, u);
   console.info(`[llm] ${feature} ${model}: ${u.input_tokens} in / ${u.output_tokens} out${u.server_tool_use?.web_search_requests ? ` / ${u.server_tool_use.web_search_requests} searches` : ""} ≈ $${costUsd.toFixed(4)}`);
+  addTotalSpend(costUsd);
   try {
     await prisma.apiUsage.create({
       data: {
@@ -77,6 +79,8 @@ export async function assertBudget(feature: PaidFeature): Promise<void> {
   if (s.cap > 0 && s.month >= s.cap) {
     throw new BudgetBlocked(`This month's API spend ($${s.month.toFixed(2)}) has reached your $${s.cap} cap. Raise it in Settings → API spend to continue.`);
   }
+  const shared = totalAiBlock();
+  if (shared) throw new BudgetBlocked(shared);
 }
 
 export const usd = (n: number) => (n < 0.01 && n > 0 ? "<$0.01" : `$${n.toFixed(2)}`);

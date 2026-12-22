@@ -1,5 +1,6 @@
 /* Company logos: fetched once from the company's own website (its touch icon or favicon) and cached in
    storage/logos. No third-party logo service sees which companies you look at. Misses are cached too. */
+import { publicFetch } from "../public-fetch";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -32,7 +33,7 @@ export function iconCandidates(html: string, base: string): string[] {
 
 async function fetchImage(url: string): Promise<Logo | null> {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000), redirect: "follow" });
+    const r = await publicFetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000), redirect: "follow" });
     if (!r.ok) return null;
     const type = (r.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
     const bytes = Buffer.from(await r.arrayBuffer());
@@ -50,7 +51,7 @@ async function findLogo(website: string): Promise<Logo | null> {
   const base = `${root.protocol}//${root.host}/`;
   let html = "";
   try {
-    const r = await fetch(base, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000), redirect: "follow" });
+    const r = await publicFetch(base, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000), redirect: "follow" });
     if (r.ok) html = (await r.text()).slice(0, 300_000);
   } catch { /* fall through to well-known paths */ }
   const tried = new Set<string>();

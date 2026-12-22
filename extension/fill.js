@@ -267,7 +267,7 @@
         if (resumeDone || info.filled) continue;
         resumeDone = true;
         if (!data.resume) {
-          report.warnings.push("No approved resume for this job yet, so nothing was attached. Approve and export it in JobHunter, then press Fill again.");
+          report.warnings.push("No approved resume for this job yet, so nothing was attached. Approve and export it in Sprung Back, then press Fill again.");
           continue;
         }
         if ((doc.body?.textContent ?? "").includes(data.resume.filename)) continue;
@@ -568,7 +568,7 @@
     x.setAttribute("aria-label", "Close");
     x.onclick = () => b.remove();
     b.appendChild(x);
-    b.appendChild(el("div", "JobHunter", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
+    b.appendChild(el("div", "Sprung Back", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
     if (job) b.appendChild(el("div", `${job.title} \xB7 ${job.company}`, { color: "#6b6b72", fontSize: "12px", marginBottom: "8px" }));
     else b.appendChild(el("div", "This page isn't one of your saved jobs, so only your contact details were filled.", { color: "#92400e", fontSize: "12px", marginBottom: "8px" }));
     const line = (ok, text) => b.appendChild(el("div", `${ok ? "\u2713" : "!"}  ${text}`, { color: ok ? "#15803d" : "#b45309", margin: "2px 0" }));
@@ -582,7 +582,7 @@
       for (const q of r.needsYou.slice(0, 12)) ul.appendChild(el("li", q));
       b.appendChild(ul);
     }
-    b.appendChild(el("div", "Check everything, then press the site's Submit button yourself. JobHunter never submits.", { marginTop: "10px", color: "#3f3f46" }));
+    b.appendChild(el("div", "Check everything, then press the site's Submit button yourself. Sprung Back never submits.", { marginTop: "10px", color: "#3f3f46" }));
     if (job && onMarkApplied) {
       const btn = el("button", "I submitted it: mark as Applied", {
         marginTop: "10px",
@@ -617,8 +617,8 @@
   var chromeApi = globalThis.chrome;
   function markApplied(jobId) {
     return new Promise((resolve, reject) => {
-      if (!chromeApi?.runtime) return reject(new Error("the JobHunter extension isn't available"));
-      chromeApi.runtime.sendMessage({ type: "markApplied", jobId }, (r) => r?.ok ? resolve("Marked as Applied in JobHunter \u2713") : reject(new Error(r?.error || "no answer from JobHunter")));
+      if (!chromeApi?.runtime) return reject(new Error("the Sprung Back extension isn't available"));
+      chromeApi.runtime.sendMessage({ type: "markApplied", jobId }, (r) => r?.ok ? resolve("Marked as Applied in Sprung Back \u2713") : reject(new Error(r?.error || "no answer from Sprung Back")));
     });
   }
   globalThis.__jobhunterScan = () => formScore(document);
