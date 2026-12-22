@@ -183,7 +183,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create the profile.");
       localStorage.removeItem(DRAFT_KEY);
-      router.push("/?welcome=1");
+      router.push(canLogIn ? "/signup?welcome=1" : "/?welcome=1");
       router.refresh();
     } catch (e) {
       setCreateError((e as Error).message);
@@ -203,7 +203,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
     return () => window.removeEventListener("keydown", onKey);
   }, [next, d.step]);
 
-  const pct = Math.round((d.step / (STEPS.length - 1)) * 100);
+  // The login comes after the profile is made, on its own page (/signup?welcome=1).
+  const shown: string[] = canLogIn ? [...STEPS, "Login"] : [...STEPS];
+  const pct = Math.round((d.step / (shown.length - 1)) * 100);
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
@@ -219,16 +221,16 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
             {canLogIn && !hasProfile && <Link href="/login" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground" data-testid="wizard-login">Already have a login? Log in</Link>}
           </div>
           {d.step > 0 && (
-            <div aria-label={`Step ${d.step + 1} of ${STEPS.length}: ${STEPS[d.step]}`}>
+            <div aria-label={`Step ${d.step + 1} of ${shown.length}: ${shown[d.step]}`}>
               <div className="mb-2 flex items-baseline justify-between text-[12px] sm:hidden">
                 <span className="font-medium text-foreground">{STEPS[d.step]}</span>
-                <span className="text-muted-foreground">Step {d.step + 1} of {STEPS.length}</span>
+                <span className="text-muted-foreground">Step {d.step + 1} of {shown.length}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-stone-200/80 sm:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="bg-brand h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
               </div>
               <ol className="mt-4 hidden sm:flex">
-                {STEPS.map((s, i) => (
+                {shown.map((s, i) => (
                   <li key={s} className="relative flex-1">
                     {i > 0 && <span aria-hidden className={cn("absolute top-3.5 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-stone-200")} />}
                     <button

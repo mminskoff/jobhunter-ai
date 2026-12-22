@@ -161,3 +161,50 @@ test("change what you're looking for from the home page", async ({ browser }) =>
   await page.goto("/");
   await page.screenshot({ path: "test-results/home.png" });
 });
+
+/** The whole welcome setup, by hand, up to the login step. */
+async function setUp(browser: Browser, name: string, size?: { width: number; height: number }) {
+  const page = await (await browser.newContext(size ? { viewport: size } : {})).newPage();
+  await page.goto("/welcome");
+  await expect(page.getByTestId("wizard-login")).toBeVisible();
+  await page.getByTestId("wiz-start").click();
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("wiz-name").fill(name);
+  await page.getByTestId("wiz-near").fill("Austin, TX");
+  await page.getByTestId("wiz-email").fill("casey@example.com");
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("industry-automotive").click();
+  await page.getByTestId("wiz-next").click();
+  await page.getByRole("button", { name: "Diesel Mechanic", exact: true }).click();
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("wiz-next").click();
+  await page.getByTestId("wiz-create").click();
+  await expect(page.getByRole("heading", { name: "Save your profile with a login" })).toBeVisible();
+  return page;
+}
+
+test("the welcome setup ends with adding a login", async ({ browser }) => {
+  const page = await setUp(browser, "Casey Kim");
+  await page.screenshot({ path: "test-results/last-step.png" });
+  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue("casey@example.com");
+  await page.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Add my login" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.screenshot({ path: "test-results/sent.png" });
+  await page.getByRole("link", { name: "See my jobs" }).click();
+  await expect(page.getByTestId("welcome-banner")).toContainText("You're all set");
+  await expect(page.getByTestId("profile-switcher")).toContainText("Casey Kim");
+  await page.goto(await link(page, "confirm", "casey@example.com"));
+  await logIn(page, "casey@example.com", PASSWORD);
+  await expect(page.getByTestId("profile-switcher")).toContainText("Casey Kim");
+});
+
+test("the login step can be skipped and added later", async ({ browser }) => {
+  const page = await setUp(browser, "Drew Fox", { width: 390, height: 800 });
+  await page.screenshot({ path: "test-results/last-step-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "Skip for now" }).click();
+  await expect(page.getByTestId("welcome-banner")).toContainText("You're all set");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByTestId("add-login")).toBeVisible();
+});

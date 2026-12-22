@@ -7,19 +7,19 @@ import { CircleCheck, Eye, EyeOff, MailCheck } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { api, ErrorNote } from "./client";
 import { FormField, type ControlProps } from "./form-field";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
 import { PASSWORD_MIN, emailProblem, focusFirstProblem, needed, passwordProblem } from "@/lib/forms";
 
 const LINK = "font-medium text-primary underline underline-offset-4";
 
-function Shell({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
+function Shell({ title, intro, step, children }: { title: string; intro?: string; /** Shown above the title. */ step?: string; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-10">
         <Link href="/" className="mb-6 flex items-center gap-2.5 self-start"><BrandMark /><span className="text-[15px] font-semibold tracking-[-0.02em]">Sprung Back</span></Link>
         <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-card">
-          <div><h1 className="text-[22px] font-semibold tracking-[-0.02em]">{title}</h1>{intro && <p className="mt-1 text-sm text-muted-foreground">{intro}</p>}</div>
+          <div>{step && <p className="mb-1 text-[13px] font-medium text-primary">{step}</p>}<h1 className="text-[22px] font-semibold tracking-[-0.02em]">{title}</h1>{intro && <p className="mt-1 text-sm text-muted-foreground">{intro}</p>}</div>
           {children}
         </div>
       </div>
@@ -116,33 +116,39 @@ export function LoginForm({ confirmed }: { confirmed: boolean }) {
   );
 }
 
-export function SignupForm({ initialEmail }: { initialEmail: string }) {
+export function SignupForm({ initialEmail, welcome = false }: { initialEmail: string; /** The last step of the welcome setup. */ welcome?: boolean }) {
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
+  const home = welcome ? "/?welcome=1" : "/";
   const f = useAccountForm(() => ({ email: checkEmail(email), password: passwordProblem(password) }), async () => {
     const r = await api<{ next?: string }>("/api/account/signup", "POST", { email, password });
-    if (r.next) return open(r.next);
+    if (r.next) return open(home);
     setSent(true); f.setBusy(false);
   });
   if (sent)
     return (
       <Shell title="Check your email">
         <p className="flex items-start gap-2 text-sm"><MailCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>We sent a link to <strong className="break-all">{email}</strong>. Open it, then log in. You can keep using your profile here in the meantime.</span></p>
+        {welcome && <Link href={home} className={buttonVariants({ className: "w-full" })}>See my jobs</Link>}
         <p className="text-sm text-muted-foreground">Nothing after a few minutes? Check your spam folder. If you already have a login with this email, we won&apos;t send another link: <Link href="/login" className={LINK}>log in instead</Link>.</p>
         <Resend email={email} />
-        <div className="flex flex-wrap gap-4 text-sm"><button type="button" className={LINK} onClick={() => setSent(false)}>Use a different email</button><Link href="/" className={LINK}>Back to my profile</Link></div>
+        <div className="flex flex-wrap gap-4 text-sm"><button type="button" className={LINK} onClick={() => setSent(false)}>Use a different email</button>{!welcome && <Link href="/" className={LINK}>Back to my profile</Link>}</div>
       </Shell>
     );
   return (
-    <Shell title="Add a login" intro="Right now, only this browser can open your profile. With a login, you can open it anywhere.">
+    <Shell step={welcome ? "Last step" : undefined} title={welcome ? "Save your profile with a login" : "Add a login"} intro={welcome ? "Your profile is ready, and your first search is running. Right now, only this browser can open it. With a login, you can open it anywhere." : "Right now, only this browser can open your profile. With a login, you can open it anywhere."}>
       <form ref={f.form} onSubmit={f.submit} noValidate className="space-y-4">
         <EmailField value={email} onChange={(v) => { setEmail(v); f.clear("email"); }} error={f.problems.email} hint="We'll send a link to confirm it's yours." />
         <FormField label="Password" required error={f.problems.password} hint={`At least ${PASSWORD_MIN} characters. A few random words work well.`}>{(c) => <PasswordInput fresh control={c} value={password} onChange={(v) => { setPassword(v); f.clear("password"); }} />}</FormField>
         <ErrorNote text={f.err} />
         <Button type="submit" className="w-full" disabled={f.busy}>{f.busy ? "Adding your login…" : "Add my login"}</Button>
       </form>
-      <div className="space-y-2 text-sm text-muted-foreground"><p>Already have one? <Link href="/login" className={LINK}>Log in</Link></p><p><Link href="/" className={LINK}>Not now</Link></p></div>
+      {welcome ? (
+        <div className="space-y-1 text-center"><Link href={home} className={buttonVariants({ variant: "ghost", className: "w-full" })}>Skip for now</Link><p className="text-[13px] text-muted-foreground">You can add one later from the menu.</p></div>
+      ) : (
+        <div className="space-y-2 text-sm text-muted-foreground"><p>Already have one? <Link href="/login" className={LINK}>Log in</Link></p><p><Link href="/" className={LINK}>Not now</Link></p></div>
+      )}
     </Shell>
   );
 }
