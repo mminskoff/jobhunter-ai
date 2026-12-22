@@ -19,4 +19,5 @@ if [ -L storage ]; then :; elif [ -e storage ]; then echo "storage/ already exis
 export DATABASE_URL="file:$DATA/hosted.db" JOBHUNTER_HOSTED=1
 export JOBHUNTER_PROFILE_CAP_USD="${JOBHUNTER_PROFILE_CAP_USD:-2}"
 npx prisma db push --skip-generate
-exec npx next start -H 0.0.0.0 -p "${PORT:-3000}"
+# Start Next directly: through npx, a normal shutdown exits with an error and Railway reports a crash.
+exec node_modules/.bin/next start -H 0.0.0.0 -p "${PORT:-3000}"
