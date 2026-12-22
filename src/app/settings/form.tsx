@@ -55,7 +55,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           ))}
         </div>
       </section>
-      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section id="search-terms" className="scroll-mt-4 rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Search terms (role families)</h2>
         <p className="text-xs text-stone-500">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
         {s.roles.families.map((f, i) => (

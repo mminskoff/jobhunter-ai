@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { ArrowRight, Briefcase, Building2, Send, Sparkles, MessagesSquare } from "lucide-react";
+import { ArrowRight, Briefcase, Building2, Send, SlidersHorizontal, Sparkles, MessagesSquare } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { ContactsBadge, FundingBadge } from "@/components/signals";
 import { SearchBox } from "@/components/search-box";
 import { Mail } from "lucide-react";
 import { getSettings } from "@/lib/settings";
+import { searchSummary } from "@/lib/profiles/search";
 import { jobNoun } from "@/lib/profiles/track";
 import { SearchNow } from "@/components/search-now";
 import { currentProfileId, hostedMode } from "@/lib/profiles/registry";
@@ -41,6 +42,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const settings = await getSettings();
   const noun = jobNoun(settings);
+  const looking = searchSummary(settings);
   const general = settings.track.kind === "general";
   // Job email is only for your own profile on this Mac (never the tester copy).
   const showMail = !hostedMode() && (await currentProfileId()) === "default";
@@ -92,11 +94,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         description={<>Find a strong match, tailor your resume from real facts, then apply. {meta?.sourceFile ? <>Resume: <span className="text-foreground">{meta.sourceFile}</span></> : <Link className="text-primary underline" href="/studio">Import your resume to start</Link>}</>}
         actions={<Link href="/jobs?minScore=75" className={buttonVariants()}><Sparkles /> Browse high matches</Link>}
       />
-      <SearchBox size="lg" className="mb-5" />
-      {(sp.welcome || (general && jobs === 0)) && (
+      <SearchBox size="lg" className="mb-4" />
+      <section aria-label="What you're looking for" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="looking-for">
+        <SlidersHorizontal className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
+        <p className="min-w-0 flex-1 text-[14px]"><span className="text-muted-foreground">Looking for </span><span className="font-medium">{looking.roles}</span>{looking.details && <span className="block text-[13px] text-muted-foreground">{looking.details}</span>}</p>
+        <Link href={general ? "/search" : "/settings#search-terms"} className={buttonVariants({ variant: "outline", size: "sm" })}>Change<span className="sr-only"> what you&apos;re looking for</span></Link>
+      </section>
+      {(sp.welcome || sp.updated || (general && jobs === 0)) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3.5" data-testid="welcome-banner">
           <div>
-            <div className="text-[15px] font-semibold">{sp.welcome ? "You're all set. Your first search is running." : `No ${noun} jobs yet.`}</div>
+            <div className="text-[15px] font-semibold">{sp.welcome ? "You're all set. Your first search is running." : sp.updated ? "Saved. We're searching with your new choices." : `No ${noun} jobs yet.`}</div>
             <p className="text-[13px] text-muted-foreground">
               New matches show up here as they&apos;re found and scored. This can take a few minutes.
             </p>

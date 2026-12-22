@@ -124,3 +124,40 @@ test("someone who logs in without a profile gets the one they set up next", asyn
   await expect(page.getByTestId("profile-switcher")).toContainText("Riley Again");
   await expect(page.getByTestId("account-email")).toHaveText("riley@example.com");
 });
+
+test("change what you're looking for from the home page", async ({ browser }) => {
+  const page = await newPerson(browser, "Jordan Lee");
+  await page.goto("/");
+  const bar = page.getByTestId("looking-for");
+  await expect(bar).toContainText("Automotive Technician");
+  await expect(bar).toContainText("Within 25 miles of Austin, TX");
+  await bar.getByRole("link", { name: "Change" }).click();
+  await expect(page.getByRole("heading", { name: "What you're looking for" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save and search again" })).toBeDisabled();
+
+  // Problems show beside the question.
+  const role = page.getByRole("button", { name: "Automotive Technician", exact: true });
+  await expect(role).toHaveAttribute("aria-pressed", "true");
+  await role.click();
+  await page.getByRole("button", { name: "Save and search again" }).click();
+  await expect(page.getByText("Pick at least one role, or type your own.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Diesel Mechanic", exact: true }).click();
+  await page.getByRole("radio", { name: "50 mi" }).click();
+  await page.getByRole("button", { name: "Hybrid", exact: true }).click();
+  await page.getByRole("button", { name: "Save and search again" }).click();
+  await expect(page.getByTestId("welcome-banner")).toContainText("searching with your new choices");
+  await expect(bar).toContainText("Diesel Mechanic");
+  await expect(bar).toContainText("Within 50 miles of Austin, TX · On-site, Hybrid");
+  await expect(page.getByTestId("profile-switcher")).toContainText("Diesel Mechanic");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.screenshot({ path: "test-results/home-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/search");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: "test-results/search-phone.png" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: "test-results/search.png", fullPage: true });
+  await page.goto("/");
+  await page.screenshot({ path: "test-results/home.png" });
+});
