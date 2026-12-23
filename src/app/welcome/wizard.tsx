@@ -303,7 +303,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
                 {[
                   { icon: FileUp, title: "Share your resume", body: "We read it so you don't have to type it all in." },
-                  { icon: Search, title: "Pick the jobs you want", body: "Your field, roles, level, location and pay." },
+                  { icon: Search, title: "Job details", body: "Your field, roles, level, location and pay." },
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
                   <div key={title} className="relative rounded-2xl border border-stone-200/80 bg-white p-5 pt-7 shadow-card">
