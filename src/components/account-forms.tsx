@@ -31,7 +31,7 @@ function Note({ children }: { children: React.ReactNode }) {
   return <p role="status" className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{children}</span></p>;
 }
 
-function PasswordInput({ control, value, onChange, fresh }: { control: ControlProps; value: string; onChange: (v: string) => void; fresh?: boolean }) {
+export function PasswordInput({ control, value, onChange, fresh }: { control: ControlProps; value: string; onChange: (v: string) => void; fresh?: boolean }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">

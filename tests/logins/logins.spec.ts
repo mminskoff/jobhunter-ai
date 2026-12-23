@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import JSZip from "jszip";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 const person = (name: string) => ({ name, email: "", phone: "", near: "Austin, TX", industry: "automotive", industries: ["automotive"], roles: ["Automotive Technician"], specifics: [], avoid: [], workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "year" } });
@@ -123,6 +125,60 @@ test("someone who logs in without a profile gets the one they set up next", asyn
   await page.goto("/");
   await expect(page.getByTestId("profile-switcher")).toContainText("Riley Again");
   await expect(page.getByTestId("account-email")).toHaveText("riley@example.com");
+});
+
+test("download everything, then delete the profile and its login for good", async ({ browser }) => {
+  const page = await newPerson(browser, "Avery Stone");
+  await page.request.post("/api/account/signup", { data: { email: "avery@example.com", password: PASSWORD } });
+  await page.goto(await link(page, "confirm", "avery@example.com"));
+  await logIn(page, "avery@example.com", PASSWORD);
+  await expect(page.getByTestId("account-email")).toBeVisible();
+  const { id } = await (await page.request.post("/api/jobs", { data: { title: "Brake Technician", companyName: "=Stone Auto", location: "Austin, TX", description: "Repair brakes in our Austin shop, working with a team of technicians on cars and light trucks." } })).json();
+  expect((await page.request.post(`/api/applications/${id}`, { data: { status: "Applied" } })).ok()).toBe(true);
+  const folder = fs.readdirSync("storage/profiles/logins-e2e").find((f) => f.startsWith("avery-stone"))!;
+
+  await page.goto("/settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download my data" }).click();
+  const zip = await JSZip.loadAsync(fs.readFileSync(await (await download).path()));
+  expect(await zip.file("applications.csv")!.async("string")).toContain("'=Stone Auto,Brake Technician,Applied");
+  const all = await zip.file("everything.json")!.async("string");
+  expect(all).toContain("Avery Stone");
+  expect(all).not.toContain("Sam Ortiz");
+
+  // A missing or wrong password deletes nothing.
+  await page.getByRole("button", { name: "Delete everything…" }).click();
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByText("Enter your password.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Your password" }).fill("not the password");
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByText("Nothing was deleted.")).toBeVisible();
+  expect(fs.existsSync(`storage/profiles/logins-e2e/${folder}`)).toBe(true);
+  await page.getByTestId("your-data").screenshot({ path: "test-results/delete.png" });
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByTestId("your-data").screenshot({ path: "test-results/delete-phone.png" });
+
+  await page.getByRole("textbox", { name: "Your password" }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByText("Your profile and everything in it are deleted.")).toBeVisible();
+  await page.screenshot({ path: "test-results/deleted.png" });
+  await page.waitForTimeout(3000); // The search that was running must not bring anything back.
+  expect(fs.existsSync(`storage/profiles/logins-e2e/${folder}`)).toBe(false);
+  expect(fs.readFileSync("storage/profiles/logins-e2e.json", "utf8")).not.toContain("Avery Stone");
+  await logIn(page, "avery@example.com", PASSWORD);
+  await expect(page.getByText("don't match")).toBeVisible();
+
+  // Other people are untouched, and someone without a login can delete theirs too.
+  const guest = await newPerson(browser, "Quinn Reyes");
+  expect((await guest.request.delete("/api/my-data", { data: {} })).ok()).toBe(false);
+  await guest.goto("/settings");
+  await guest.getByRole("button", { name: "Delete everything…" }).click();
+  await guest.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(guest).toHaveURL(/\/welcome/);
+  const left = fs.readFileSync("storage/profiles/logins-e2e.json", "utf8");
+  expect(left).not.toContain("Quinn Reyes");
+  expect(left).toContain("Sam Ortiz");
 });
 
 test("change what you're looking for from the home page", async ({ browser }) => {

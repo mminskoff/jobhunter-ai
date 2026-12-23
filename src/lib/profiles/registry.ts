@@ -190,6 +190,13 @@ export function archiveProfile(id: string) {
   write({ active: reg.active === id ? DEFAULT_PROFILE_ID : reg.active, profiles: reg.profiles.filter((p) => p.id !== id) });
 }
 
+/** Takes a profile off the list so nobody can open it. Its files are deleted by eraseProfile. */
+export function forgetProfile(id: string) {
+  if (id === DEFAULT_PROFILE_ID) throw new Error("The original profile can't be removed.");
+  const reg = read();
+  write({ active: reg.active === id ? DEFAULT_PROFILE_ID : reg.active, profiles: reg.profiles.filter((p) => p.id !== id) });
+}
+
 /** Hosted ids double as the browser's key to the profile, so they're long and random. */
 export function newProfileId(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "profile";

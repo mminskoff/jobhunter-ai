@@ -1,6 +1,6 @@
 /* Refresh many company feeds in the background, one at a time (polite to each site).
    Used by the "Refresh feeds" button and by the daily automatic refresh. */
-import { prisma } from "../db";
+import { forgetClient, prisma } from "../db";
 import { refreshCompany } from "./refresh";
 import { getSettings } from "../settings";
 import { adzunaConfigured, refreshAdzuna } from "./adzuna";
@@ -30,10 +30,19 @@ async function setState(v: BulkState) {
 
 /* Profiles with a refresh running in this server process. A saved "running" state that isn't here
    was cut off by a restart, so it shows as finished instead of blocking the button for 45 minutes. */
-const g = globalThis as unknown as { __bulkRunning?: Set<string>; __bulkAgain?: Set<string> };
+const g = globalThis as unknown as { __bulkRunning?: Set<string>; __bulkAgain?: Set<string>; __bulkStopped?: Set<string> };
 const runningHere = (g.__bulkRunning ??= new Set<string>());
 /** Profiles that changed what they're looking for during a search, so it has to run once more. */
 const runAgain = (g.__bulkAgain ??= new Set<string>());
+
+/** Profiles deleted during a search, so it ends early. */
+const stopped = (g.__bulkStopped ??= new Set<string>());
+
+/** Ends a deleted profile's search. A site already being read finishes first, and its jobs have nowhere to go. */
+export function stopSearch(id: string) {
+  runAgain.delete(id);
+  if (runningHere.has(id)) stopped.add(id);
+}
 
 export async function bulkState(): Promise<BulkState | null> {
   const cur = await prisma.setting.findUnique({ where: { key: KEY } });
@@ -98,7 +107,7 @@ async function launch(profileId: string, opts: { tierMax?: number; trigger?: "ma
       const queue = [...companies];
       const inFlight = new Set<string>();
       const worker = async () => {
-        for (let c = queue.shift(); c; c = queue.shift()) {
+        for (let c = queue.shift(); c && !stopped.has(profileId); c = queue.shift()) {
           inFlight.add(c.name);
           state.current = [...inFlight].join(", ");
           try {
@@ -120,9 +129,12 @@ async function launch(profileId: string, opts: { tierMax?: number; trigger?: "ma
       state.finishedAt = Date.now();
       await setState(state);
       console.info(`[refresh] ${state.trigger} refresh finished: ${state.done} feeds, ${state.newJobs} new jobs, ${state.errors} errors`);
+    } catch (e) {
+      if (!stopped.has(profileId)) console.error("[refresh]", (e as Error).message);
     } finally {
       runningHere.delete(profileId);
-      if (runAgain.delete(profileId)) await startBulkRefresh({ trigger: "manual" }).catch((e) => console.error("[refresh]", (e as Error).message));
+      if (stopped.delete(profileId)) await forgetClient(profileId);
+      else if (runAgain.delete(profileId)) await startBulkRefresh({ trigger: "manual" }).catch((e) => console.error("[refresh]", (e as Error).message));
     }
   });
   return state;

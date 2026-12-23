@@ -33,7 +33,7 @@ const LINK_EXPIRED = "This link has expired or was already used. Ask for a new o
 async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${base()}/auth/v1/${path}`, {
+    res = await fetch(`${base()}/${path.startsWith("rest/") ? path : `auth/v1/${path}`}`, {
       method: init.method ?? "POST",
       headers: { apikey: key(), "Content-Type": "application/json", ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -69,6 +69,23 @@ export async function checkPassword(email: string, password: string): Promise<Au
   const r = await call<Session>("token?grant_type=password", { body: { email, password } });
   await endSession(r.access_token);
   return pick(r.user);
+}
+
+/** Deletes the login itself, after checking its password. The database function it calls only ever deletes the caller. */
+export async function deleteLogin(email: string, password: string): Promise<void> {
+  let token: string;
+  try {
+    token = (await call<Session>("token?grant_type=password", { body: { email, password } })).access_token;
+  } catch (e) {
+    if ((e as AccountError).code === "invalid_credentials") throw new AccountError("That password isn't right. Nothing was deleted.", "invalid_credentials");
+    throw e;
+  }
+  try {
+    await call("rest/v1/rpc/delete_my_login", { token, body: {} });
+  } catch {
+    await endSession(token);
+    throw new AccountError("We couldn't delete your login, so nothing was deleted. Please try again in a few minutes.", "delete_failed");
+  }
 }
 
 async function endSession(token: string) {

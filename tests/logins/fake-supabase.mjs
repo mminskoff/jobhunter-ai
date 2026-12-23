@@ -40,6 +40,7 @@ http.createServer(async (req, res) => {
   if (path === "/resend") return send(res, 200, {});
   if (!tokens.has(token)) return send(res, 403, { code: 403, error_code: "bad_jwt", msg: "invalid JWT" });
   if (path === "/user" && req.method === "PUT") { const me = users.get(tokens.get(token)); me.password = b.password; return send(res, 200, { id: me.id, email: tokens.get(token) }); }
+  if (path === "/rest/v1/rpc/delete_my_login") { users.delete(tokens.get(token)); tokens.delete(token); return send(res, 204); }
   if (path === "/logout") { tokens.delete(token); return send(res, 204); }
   send(res, 404, {});
 }).listen(3111);
