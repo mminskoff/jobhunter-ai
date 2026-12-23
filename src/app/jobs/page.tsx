@@ -6,13 +6,13 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { SORT_DEFAULT_DIR, buildJobOrder, buildJobWhere, parseFilters, sortByStatus, type SortKey } from "@/lib/jobs/filter";
+import { SORT_DEFAULT_DIR, buildJobOrder, buildJobWhere, parseFilters, sortByStatus, withMyLevels, type SortKey } from "@/lib/jobs/filter";
 import { getSettings } from "@/lib/settings";
-import { SENIORITY_LEVELS, familyLabel } from "@/lib/roles";
+import { LEVEL_LABELS, SENIORITY_LEVELS, familyLabel, type Seniority } from "@/lib/roles";
 import { APPLICATION_STATUSES } from "@/lib/types";
 import { AppStatusBadge, CompanyAvatar, Empty, FollowUpChip, PageHeader, ScoreBadge, daysSince, fmtDate, money } from "@/components/common";
 import { followUpFlagMap } from "@/lib/apps/flags";
-import { ChevronDown, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
 import { fundingByCompany } from "@/lib/companies/funding";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
 import { ContactsBadge, FundingBadge } from "@/components/signals";
@@ -28,8 +28,9 @@ const APPLIED_OR_LATER = new Set(["Applied", "Recruiter Screen", "Interviewing",
 
 export default async function Jobs({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const f = parseFilters(sp);
+  const asked = parseFilters(sp);
   const settings = await getSettings();
+  const f = withMyLevels(asked, settings.track.levels);
   const dir = f.dir ?? SORT_DEFAULT_DIR[f.sort ?? "score"];
   const [funding, knownCompanies, refresh] = await Promise.all([fundingByCompany(), companiesWithContacts(), bulkState()]);
   const lastRun = refresh?.finishedAt ?? (refresh?.running ? undefined : refresh?.startedAt);
@@ -39,7 +40,13 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     known: knownCompanies,
   };
   const where = buildJobWhere(f, lists);
-  const count = await prisma.job.count({ where });
+  const [count, byLevel] = await Promise.all([
+    prisma.job.count({ where }),
+    // How many jobs each level would show with the other filters on.
+    prisma.job.groupBy({ by: ["seniority"], where: buildJobWhere({ ...f, seniority: undefined }, lists), _count: true }),
+  ]);
+  const levelCount = (l: Seniority) => byLevel.find((x) => x.seniority === l)?._count ?? 0;
+  const levels = SENIORITY_LEVELS.filter((l) => levelCount(l) > 0 || f.seniority?.includes(l));
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const pageNo = Math.min(Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1), pages);
   const skip = (pageNo - 1) * PAGE_SIZE;
@@ -97,18 +104,25 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     const q = p.toString();
     return q ? `/jobs?${q}` : "/jobs";
   };
+  const chip = (active: boolean) => `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`;
+  // Levels add up: Senior and Principal shows both.
+  const anyLevel = settings.track.levels?.length ? chipHref({ seniority: "any" }, false) : chipHref({ seniority: "" }, true);
+  const levelHref = (l: Seniority) => {
+    const on = f.seniority ?? [];
+    const next = SENIORITY_LEVELS.filter((x) => (x === l ? !on.includes(x) : on.includes(x)));
+    return next.length ? chipHref({ seniority: next.join(",") }, false) : anyLevel;
+  };
   const CHIPS: [string, Record<string, string>][] = [
     ["High matches 75+", { minScore: "75" }],
     ["Remote", { remote: "remote" }],
     ["Hybrid", { remote: "hybrid" }],
-    ["Senior IC+", { seniority: "senior,staff,principal,lead" }],
     ["Salary listed", { hideUnknownSalary: "1" }],
     ["Applied", { status: "Applied" }],
     ["Recently funded", { funding: "recent" }],
     ["Funded startups", { funding: "any" }],
     ["Know someone", { known: "1" }],
   ];
-  const advancedSet = Boolean(f.company || f.seniority || f.location || f.minSalary || f.since || f.status || f.ats || f.hideUnknownSalary || !f.targetOnly || f.anyLocation || f.includeClosed);
+  const advancedSet = Boolean(f.company || f.location || f.minSalary || f.since || f.status || f.ats || f.hideUnknownSalary || !f.targetOnly || f.anyLocation || f.includeClosed);
   const field = "mb-1.5 text-xs font-medium text-muted-foreground";
   return (
     <div className="max-w-7xl">
@@ -123,6 +137,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         }
       />
       <form method="get" className="rounded-2xl border bg-card p-3 shadow-card" aria-label="Job filters">
+        {asked.seniority && <input type="hidden" name="seniority" value={asked.seniority.join(",")} />}
         <div className="flex flex-wrap items-end gap-2">
           <div className="relative min-w-64 flex-1">
             <Label htmlFor="q" className={field}>Search title, company or description</Label>
@@ -157,14 +172,6 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
           </summary>
           <div className="mt-2 grid grid-cols-2 gap-3 border-t pt-3 md:grid-cols-4">
             <div><Label htmlFor="company" className={field}>Company</Label><Input id="company" name="company" defaultValue={f.company} /></div>
-            <div>
-              <Label htmlFor="seniority" className={field}>Seniority</Label>
-              <NativeSelect id="seniority" name="seniority" defaultValue={f.seniority?.join(",") ?? ""}>
-                <option value="">Any</option>
-                <option value="senior,staff,principal,lead">Senior IC+ (senior/staff/principal/lead)</option>
-                {SENIORITY_LEVELS.map((x) => <option key={x} value={x}>{x}</option>)}
-              </NativeSelect>
-            </div>
             <div><Label htmlFor="location" className={field}>City or state</Label><Input id="location" name="location" defaultValue={f.location} /></div>
             <div><Label htmlFor="minSalary" className={field}>Lowest top pay ($ per year)</Label><Input id="minSalary" name="minSalary" type="number" step="10000" defaultValue={f.minSalary} /></div>
             <div><Label htmlFor="since" className={field}>Found since</Label><Input id="since" name="since" type="date" defaultValue={f.since} /></div>
@@ -185,11 +192,21 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
           </div>
         </details>
       </form>
+      {levels.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Level" data-testid="levels">
+          <span className="mr-1 text-[13px] font-medium">Level</span>
+          {levels.map((l) => {
+            const active = Boolean(f.seniority?.includes(l));
+            return <Link key={l} href={levelHref(l)} scroll={false} aria-current={active ? "true" : undefined} data-level={l} className={chip(active)}>{active && <Check className="size-3" aria-hidden />}{LEVEL_LABELS[l]} <span className={active ? "tabular-nums opacity-80" : "text-muted-foreground tabular-nums"}>{levelCount(l)}</span></Link>;
+          })}
+          {levels.some((l) => f.seniority?.includes(l)) && <Link href={anyLevel} scroll={false} className="px-1.5 py-1 text-xs font-medium text-primary hover:underline">Any level</Link>}
+        </div>
+      )}
       <div className="mt-3 mb-3 flex flex-wrap gap-1.5" aria-label="Quick filters">
         {CHIPS.map(([label, params]) => {
           const active = Object.entries(params).every(([k, v]) => (Array.isArray(sp[k]) ? (sp[k] as string[]).join(",") : sp[k]) === v);
           return (
-            <Link key={label} href={chipHref(params, active)} aria-pressed={active} className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`}>
+            <Link key={label} href={chipHref(params, active)} aria-pressed={active} className={chip(active)}>
               {label}
             </Link>
           );
@@ -208,7 +225,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
                   <TableCell className="py-3 align-top"><ScoreBadge score={j.matchScore} /></TableCell>
                   <TableCell className="max-w-96 py-3 align-top whitespace-normal">
                     <Link href={`/jobs/${j.id}`} className="font-medium text-foreground hover:text-primary">{j.title}</Link>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{familyLabel(j.roleFamily, settings.roles)} · {j.seniority}{j.listingStatus === "closed" && " · closed"}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{familyLabel(j.roleFamily, settings.roles)}{j.seniority && j.seniority !== "unknown" && ` · ${LEVEL_LABELS[j.seniority as Seniority] ?? j.seniority}`}{j.listingStatus === "closed" && " · closed"}</div>
                   </TableCell>
                   <TableCell className="py-3 align-top whitespace-normal">
                     <div className="flex items-center gap-2.5"><CompanyAvatar name={j.companyName} /><div><div className="text-sm">{j.companyName}</div><div className="text-xs text-muted-foreground">{j.atsProvider}</div>{(funding.has(j.companyName) || contacts.has(j.companyName)) && <div className="mt-1 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} names={contacts.get(j.companyName)!.map((c) => `${c.firstName} ${c.lastName}`.trim())} />}</div>}</div></div>

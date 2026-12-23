@@ -129,18 +129,35 @@ export function familyLabel(id: string | null, cfg: RoleConfig = DEFAULT_ROLE_CO
   return cfg.families.find((f) => f.id === id)?.label ?? "Other design";
 }
 
-export const SENIORITY_LEVELS = ["junior", "mid", "senior", "lead", "staff", "principal", "manager", "director", "unknown"] as const;
+export const SENIORITY_LEVELS = ["intern", "junior", "mid", "senior", "lead", "staff", "principal", "manager", "director", "vp", "executive", "unknown"] as const;
 export type Seniority = (typeof SENIORITY_LEVELS)[number];
+/** Level names as people read them. */
+export const LEVEL_LABELS: Record<Seniority, string> = { intern: "Internship", junior: "Entry level or junior", mid: "Mid-level", senior: "Senior", lead: "Lead or supervisor", staff: "Staff", principal: "Principal", manager: "Manager", director: "Director or head of", vp: "VP", executive: "Executive (CEO, COO…)", unknown: "Not in the title" };
+
+/** Levels someone can ask for (every one a title can state). */
+export const PICKABLE_LEVELS = SENIORITY_LEVELS.filter((l) => l !== "unknown");
+
+/* Words that look like a level but are part of the job's name: a Program Manager runs programs, not people,
+   a Staff Nurse isn't a Staff-level nurse, and a Sales Associate isn't a junior. */
+const NOT_LEVELS = [
+  /\b(product|program|programme|project|account) (manager|mgr)\b/g,
+  /\bchief of staff\b/g,
+  /\bstaff (nurse|rn|accountant|attorney|assistant|pharmacist|therapist|physician)\b/g,
+  /\b(sales|retail|store|warehouse|service|fulfillment|floor|team) associate\b/g,
+];
 
 export function detectSeniority(title: string): Seniority {
-  const t = normalizeTitle(title);
-  if (/\b(vp|vice president|head of|director|chief)\b/.test(t)) return "director";
-  if (/\b(manager|mgr)\b/.test(t) && !/\bproduct manager\b/.test(t)) return "manager";
+  const t = NOT_LEVELS.reduce((x, re) => x.replace(re, " "), normalizeTitle(title));
+  if (/\b(intern|interns|internship|co op)\b/.test(t)) return "intern";
+  if (/\b(chief|ceo|cto|cfo|coo|cmo|cpo|cio)\b/.test(t)) return "executive";
+  if (/\b(vp|svp|evp|vice president)\b/.test(t)) return "vp";
+  if (/\b(head of|director)\b/.test(t)) return "director";
+  if (/\b(manager|mgr)\b/.test(t)) return "manager";
   if (/\bprincipal\b/.test(t)) return "principal";
   if (/\bstaff\b/.test(t)) return "staff";
-  if (/\blead\b/.test(t)) return "lead";
+  if (/\b(lead|supervisor|foreman|superintendent)\b/.test(t)) return "lead";
   if (/\bsenior\b/.test(t)) return "senior";
-  if (/\b(junior|associate|entry|intern|new grad|apprentice)\b/.test(t)) return "junior";
+  if (/\b(junior|associate|entry|new grad|apprentice)\b/.test(t)) return "junior";
   if (/\b(iii|iv|3|4)\b/.test(t)) return "senior";
   if (/\b(ii|2)\b/.test(t)) return "mid";
   return "unknown";

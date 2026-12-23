@@ -10,6 +10,14 @@ export function emailProblem(v: string): string | undefined {
   return t.includes("@") ? "Check the part after the @. It should look like name@example.com." : "Add the @ and the rest of the address, like name@example.com.";
 }
 
+export const PASSWORD_MIN = 8;
+export function passwordProblem(v: string): string | undefined {
+  if (!v) return "Enter a password.";
+  if (v.length < PASSWORD_MIN) return `Add ${PASSWORD_MIN - v.length} more character${PASSWORD_MIN - v.length === 1 ? "" : "s"}. It needs at least ${PASSWORD_MIN}.`;
+  // Longer ones are cut off when they're stored.
+  return new TextEncoder().encode(v).length > 72 ? "That's too long. Use 72 characters or fewer." : undefined;
+}
+
 /** Any punctuation is accepted; only the number of digits matters. */
 export function phoneProblem(v: string): string | undefined {
   const digits = v.replace(/\D/g, "").length;
@@ -43,6 +51,11 @@ export function linkedInProfileUrl(v: string): string | null {
 /** Empty is fine: the link is optional. */
 export function linkedInUrlProblem(v: string): string | undefined {
   return !v.trim() || linkedInProfileUrl(v) ? undefined : "This isn't a LinkedIn profile link. Open their profile and copy the address, like linkedin.com/in/their-name.";
+}
+
+/** "me.com" and "https://me.com" are both fine. */
+export function websiteProblem(v: string): string | undefined {
+  return !v.trim() || /^(https?:\/\/)?[^\s/@]+\.[^\s/@.]{2,}(\/\S*)?$/i.test(v.trim()) ? undefined : "Check the address. It should look like yourname.com.";
 }
 
 export function payRangeProblem(min: string, max: string): string | undefined {

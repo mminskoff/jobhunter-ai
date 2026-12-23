@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, Users, X } from "lucide-react";
+import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { SearchBox } from "./search-box";
 import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
+import { AccountLine } from "./account-line";
 import { cn } from "cn";
 
 const GROUPS: { label: string; items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[] }[] = [
@@ -35,7 +36,7 @@ function isActive(path: string, href: string) {
   return path === href || path.startsWith(href + "/");
 }
 
-export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false }: { llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean }) {
+export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false, account = null }: { llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean; account?: { email: string | null } | null }) {
   // Job email (Inbox) only works for your own profile on this Mac.
   const showInbox = !hosted && activeProfile === "default";
   const path = usePathname();
@@ -78,6 +79,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
       </div>
       <div id="main-menu" className={cn("min-h-0 flex-1 flex-col md:flex", open ? "mt-3 flex" : "hidden")} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
       <ProfileSwitcher profiles={profiles} activeId={activeProfile} locked={hosted} />
+      {account && profiles.length > 0 && <AccountLine email={account.email} />}
       <Link
         href="/jobs/new"
         className="mb-2 flex items-center gap-2 rounded-xl border border-sidebar-border bg-card px-3 py-2 text-[14px] font-medium text-foreground shadow-card transition-colors hover:bg-accent hover:text-accent-foreground"
@@ -94,6 +96,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         ))}
       </div>
       <div className="space-y-2 pt-3">
+        {item("/profile", "My profile", UserRound)}
         {item("/settings", "Settings", Settings)}
         <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground ring-1 ring-black/[0.04]">
           <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-emerald-500" : "bg-stone-300")} />

@@ -36,8 +36,15 @@ export async function extractDocxText(buf: Buffer): Promise<string[]> {
   return [paras.filter(Boolean).join("\n")];
 }
 
+/** A newly read resume with what you entered yourself kept: your contact details and the facts you added. */
+export function keepMine(fresh: MasterProfile, before: MasterProfile | null): MasterProfile {
+  if (!before) return fresh;
+  const mine = Object.fromEntries(Object.entries(before.contact).filter(([, v]) => v.trim()));
+  return { ...fresh, contact: { ...fresh.contact, ...mine }, additions: before.additions };
+}
+
 /** Import a resume file into the master profile. Copies the original into storage/ read-only; never writes to the source. */
-export async function importResume(filePath: string, opts: { overwrite?: boolean } = {}): Promise<{ profile: MasterProfile; replaced: boolean }> {
+export async function importResume(filePath: string, opts: { overwrite?: boolean; keepMine?: boolean } = {}): Promise<{ profile: MasterProfile; replaced: boolean }> {
   const buf = fs.readFileSync(filePath);
   const hash = crypto.createHash("sha256").update(buf).digest("hex");
   const name = path.basename(filePath);
@@ -48,7 +55,7 @@ export async function importResume(filePath: string, opts: { overwrite?: boolean
     throw new Error(`Resume extraction failed: ${(e as Error).message}`);
   }
   if (!pages.join("").trim()) throw new Error("Resume extraction failed: no text layer found in the file.");
-  const profile = parseResumeText(pages, name);
+  const read = parseResumeText(pages, name);
 
   fs.mkdirSync(path.join(STORAGE_DIR, "originals"), { recursive: true });
   const copy = path.join(STORAGE_DIR, "originals", `${hash.slice(0, 12)}-${name}`);
@@ -60,6 +67,7 @@ export async function importResume(filePath: string, opts: { overwrite?: boolean
 
   const existing = await prisma.profile.findUnique({ where: { id: "master" } });
   if (existing && !opts.overwrite) return { profile: JSON.parse(existing.data), replaced: false };
+  const profile = opts.keepMine && existing ? keepMine(read, JSON.parse(existing.data) as MasterProfile) : read;
   await prisma.profile.upsert({
     where: { id: "master" },
     create: { id: "master", data: JSON.stringify(profile), sourceFile: name, sourceHash: hash },
@@ -107,4 +115,15 @@ export async function findResumePdf(): Promise<string | null> {
   if (hostedMode()) return null;
   const files = fs.readdirSync(PROJECT_ROOT).filter((f) => /resume|minskoff/i.test(f) && /\.(pdf|docx)$/i.test(f));
   return files.length ? path.join(PROJECT_ROOT, files[0]) : null;
+}
+
+/** The file the current resume came from: the copy of the last one imported, else the one found above. */
+export async function currentResumeFile(): Promise<string | null> {
+  if ((await currentProfileId()) === DEFAULT_PROFILE_ID && !hostedMode()) {
+    const meta = await getProfileMeta();
+    const dir = path.join(STORAGE_DIR, "originals");
+    const copy = meta?.sourceHash && meta.sourceFile ? path.join(dir, `${meta.sourceHash.slice(0, 12)}-${meta.sourceFile}`) : null;
+    if (copy && fs.existsSync(copy)) return copy;
+  }
+  return findResumePdf();
 }

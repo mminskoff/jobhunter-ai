@@ -52,6 +52,13 @@ function underRate(key: string, max: number, windowMs: number, now: number): boo
   return true;
 }
 
+/** Slows down password guessing and email flooding. Counts per email address and for everyone together. */
+export function claimLoginTry(action: string, email: string, now = Date.now()) {
+  // Forget old addresses, so a flood of made-up ones can't fill the memory.
+  for (const k of Object.keys(recent)) if (k.startsWith("login:") && !recent[k].some((t) => now - t < 900_000)) delete recent[k];
+  if (!underRate(`login:${action}:${email}`, 8, 900_000, now) || !underRate(`login:${action}`, 200, 900_000, now)) throw new Error("Too many tries. Wait 15 minutes, then try again.");
+}
+
 /** Why a paid AI call can't start right now, or null when it can. */
 export function totalAiBlock(now = new Date()): string | null {
   if (!hostedMode()) return null;

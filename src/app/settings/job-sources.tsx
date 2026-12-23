@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CopyText } from "./copy";
 import { SearchNow } from "@/components/search-now";
 import { adzunaConfigured, adzunaState } from "@/lib/scout/adzuna";
@@ -19,7 +20,8 @@ export async function JobSources({ s }: { s: AppSettings }) {
         <div className="rounded-xl bg-muted/60 px-3 py-2.5 text-[13px]">
           <b className="font-medium">Searching for:</b> {s.track.roles.join(", ")} · {(s.track.industries?.length ? s.track.industries : [s.track.industry]).map((id) => industryById(id).label).join(", ")}
           {s.track.near && <> · within {s.track.radiusMiles} mi of {s.track.near}</>}
-          {s.track.specifics.length > 0 && <> · has {s.track.specifics.join(", ")}</>}
+          {s.track.specifics.length > 0 && <> · has {s.track.specifics.join(", ")}</>}{" "}
+          <Link href="/looking-for" className="font-medium text-primary hover:underline">Change</Link>
         </div>
       )}
       <ul className="space-y-2">

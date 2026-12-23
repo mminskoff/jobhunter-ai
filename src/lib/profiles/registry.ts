@@ -4,6 +4,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { SESSION_COOKIE, findSession, type AccountSession } from "../accounts/sessions";
 
 export interface ProfileEntry {
   id: string;
@@ -11,6 +12,10 @@ export interface ProfileEntry {
   /** Short line under the name, e.g. "Automotive Technician". */
   headline?: string;
   createdAt: string;
+  /** The login that owns this profile. Once set, only that login opens it. */
+  userId?: string;
+  /** Signed up, but hasn't confirmed the email yet. The browser that made the profile still opens it. */
+  pendingUserId?: string;
 }
 
 interface RegistryFile {
@@ -30,6 +35,9 @@ function baseDbName(): string {
 
 /** Shared limits for the hosted copy; one file per base database, like the registry. */
 export const limitsFile = () => path.join(STORAGE, "profiles", `${baseDbName()}-limits.json`);
+
+/** Who is logged in on the hosted copy. */
+export const sessionsFile = () => path.join(STORAGE, "profiles", `${baseDbName()}-sessions.json`);
 
 function registryPath(): string {
   return path.join(STORAGE, "profiles", `${baseDbName()}.json`);
@@ -77,8 +85,25 @@ export const PROFILE_COOKIE = "jh_profile";
 /** Pins a profile for work that runs outside a request (background refreshes, the daily timer). */
 export const profileContext = new AsyncLocalStorage<string>();
 
-export function knownProfile(id: string | undefined | null): id is string {
-  return Boolean(id) && read().profiles.some((p) => p.id === id);
+/** Which profile a browser may open: the login's own one, or the one this browser made without a login. */
+export function pickProfile(profiles: ProfileEntry[], session: Pick<AccountSession, "userId"> | null, guestId: string | undefined | null): string | null {
+  if (session) return profiles.find((p) => p.userId === session.userId)?.id ?? null;
+  return profiles.find((p) => p.id === guestId && !p.userId)?.id ?? null;
+}
+
+export function profileForCookies(get: (name: string) => string | undefined): string | null {
+  return pickProfile(read().profiles, findSession(sessionsFile(), get(SESSION_COOKIE)), get(PROFILE_COOKIE));
+}
+
+/** The profile this login owns. One that was waiting for its email to be confirmed becomes theirs now. */
+export function claimProfile(userId: string): string | null {
+  const { profiles } = read();
+  const own = profiles.find((p) => p.userId === userId);
+  if (own) return own.id;
+  const waiting = profiles.find((p) => p.pendingUserId === userId && !p.userId);
+  if (!waiting) return null;
+  updateProfileEntry(waiting.id, { userId, pendingUserId: undefined });
+  return waiting.id;
 }
 
 /** The profile for code that can't wait (local app only; hosted code uses currentProfileId). */
@@ -95,10 +120,21 @@ export async function currentProfileId(): Promise<string> {
   if (!hostedMode()) return read().active;
   try {
     const { cookies } = await import("next/headers");
-    const id = (await cookies()).get(PROFILE_COOKIE)?.value;
-    return knownProfile(id) ? id : DEFAULT_PROFILE_ID;
+    const jar = await cookies();
+    return profileForCookies((name) => jar.get(name)?.value) ?? DEFAULT_PROFILE_ID;
   } catch {
     return DEFAULT_PROFILE_ID;
+  }
+}
+
+/** The login this browser is using, if any. */
+export async function currentAccount(): Promise<AccountSession | null> {
+  if (disabled() || !hostedMode()) return null;
+  try {
+    const { cookies } = await import("next/headers");
+    return findSession(sessionsFile(), (await cookies()).get(SESSION_COOKIE)?.value);
+  } catch {
+    return null;
   }
 }
 

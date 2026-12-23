@@ -24,7 +24,14 @@ describe("role search terms (semantic title matching)", () => {
     expect(detectSeniority("Staff UX Designer")).toBe("staff");
     expect(detectSeniority("Design Manager")).toBe("manager");
     expect(detectSeniority("Product Designer II")).toBe("mid");
+    expect(detectSeniority("Principal Product Designer")).toBe("principal");
   });
+  it.each([
+    ["Senior Program Manager", "senior"], ["Principal Product Manager", "principal"], ["Project Manager", "unknown"], ["Director, Program Management", "director"], ["Manager, Product Design", "manager"],
+    ["Store Manager", "manager"], ["Staff Nurse", "unknown"], ["Senior Staff Accountant", "senior"], ["Staff Software Engineer", "staff"], ["Sales Associate", "unknown"], ["Associate Product Designer", "junior"],
+    ["Product Design Intern (2027)", "intern"], ["VP, Experience Design", "vp"], ["Chief Design Officer", "executive"], ["Chief of Staff", "unknown"], ["Head of Design", "director"], ["Senior Director, Design", "director"],
+    ["Warehouse Supervisor", "lead"], ["Construction Foreman", "lead"], ["Product Designer, New Grad", "junior"], ["Apprentice Electrician", "junior"],
+  ])("doesn't mistake the job's name for its level: %s is %s", (title, level) => expect(detectSeniority(title)).toBe(level));
 });
 
 describe("match scoring", () => {

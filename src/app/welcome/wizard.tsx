@@ -7,11 +7,16 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Briefcase, Check, Code, FileUp, GraduationCap, HardHat, HeartPulse, Loader2, Lock, Palette, Pencil,
-  Plus, Search, ShoppingBag, Sparkles, Truck, UtensilsCrossed, Wrench, X,
+  Search, ShoppingBag, Sparkles, Truck, UtensilsCrossed, Wrench,
 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LEVEL_LABELS, PICKABLE_LEVELS } from "@/lib/roles";
+import { LevelQuestion, LimitsQuestion, PayQuestion, YearsQuestion } from "@/components/search-questions";
+import { LIMITS } from "@/lib/profiles/limits";
+import { payProblem, payText, type Pay } from "@/lib/profiles/pay";
+import { AddTag, Chip, Segmented, toggle } from "@/components/pickers";
 import { FieldError, FieldGroup, FormField, RequiredTag } from "@/components/form-field";
 import { emailProblem, focusFirstProblem, needed, phoneProblem } from "@/lib/forms";
 import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
@@ -46,84 +51,38 @@ interface Draft {
   near: string;
   /** Every field picked, in the order picked. */
   industries: string[];
+  /** The field we picked for them from their resume. They can change it. */
+  guessed: string | null;
+  /** Roles that match their resume. The ones in a field they pick start picked. */
+  suggested: string[];
   roles: string[];
+  /** Levels they want. None means any. */
+  levels: string[];
   specifics: string[];
   avoid: string[];
   workTypes: WorkType[];
   schedule: Schedule[];
   radiusMiles: number;
-  pay: { min: number; period: "hour" | "year" };
+  pay: Pay;
+  years: number;
+  /** The years came from their resume. */
+  yearsGuessed: boolean;
+  limits: string[];
 }
 
 const EMPTY: Draft = {
-  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], roles: [], specifics: [], avoid: [],
-  workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" },
+  step: 0, resume: null, name: "", email: "", phone: "", near: "", industries: [], guessed: null, suggested: [], roles: [], levels: [], specifics: [], avoid: [],
+  workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "hour" }, years: 0, yearsGuessed: false, limits: [],
 };
 
-/* ---------------- Small building blocks ---------------- */
-
-function Chip({ on, onClick, children, removable }: { on: boolean; onClick: () => void; children: React.ReactNode; removable?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all",
-        on ? "border-primary bg-primary text-primary-foreground shadow-[0_1px_6px_-1px_rgb(107_78_255/0.45)]" : "border-stone-200 bg-white text-foreground hover:border-stone-300 hover:bg-stone-50",
-      )}
-    >
-      {on && !removable && <Check className="size-3.5" />}
-      {children}
-      {removable && <X className="size-3.5 opacity-80" />}
-    </button>
-  );
+/** Says an answer was filled in from the resume, so nobody wonders why it's already picked. */
+function FromResume({ testId, className, children }: { testId: string; className?: string; children: React.ReactNode }) {
+  return <p className={cn("flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[14px]", className)} data-testid={testId}><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>{children}</span></p>;
 }
-
-function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-stone-100 p-1">
-      {options.map((o) => (
-        <button
-          key={String(o.value)}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all", value === o.value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function AddTag({ label, hint, onAdd }: { label: string; hint?: string; /** Return a message to explain why it wasn't added. */ onAdd: (v: string) => string | void }) {
-  const [v, setV] = useState("");
-  const [error, setError] = useState<string>();
-  const add = () => {
-    const problem = v.trim() ? onAdd(v.trim()) : "Type something first, then press Add.";
-    setError(problem || undefined);
-    if (!problem) setV("");
-  };
-  return (
-    <FormField label={label} hint={hint} error={error} className="max-w-sm">
-      {(c) => (
-        <div className="flex items-center gap-2">
-          <Input {...c} value={v} onChange={(e) => { setV(e.target.value); setError(undefined); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); add(); } }} className="h-9 rounded-full bg-white" />
-          <Button type="button" variant="outline" size="sm" onClick={add}><Plus /> Add</Button>
-        </div>
-      )}
-    </FormField>
-  );
-}
-
-const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
 /* ---------------- The wizard ---------------- */
 
-export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean }) {
+export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false, canLogIn = false, loggedIn = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean; canLogIn?: boolean; loggedIn?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState<Draft>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -159,6 +118,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
   }, [d, loaded]);
 
   const picked = d.industries.map((id) => industries.find((i) => i.id === id)).filter((i): i is IndustryPreset => Boolean(i));
+  const guess = d.resume ? picked.find((i) => i.id === d.guessed) : undefined;
+  const guessedRoles = d.resume ? d.roles.filter((r) => d.suggested.includes(r)) : [];
   const presetRoles = picked.flatMap((i) => i.roles.map((r) => r.label));
   const presetSpecifics = [...new Set(picked.flatMap((i) => i.specifics))];
   const roleLimit = maxRoles(picked.length);
@@ -166,7 +127,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
   const [roleNote, setRoleNote] = useState<string>();
   /** Pick or unpick a field. Unpicking drops that field's suggested roles and skills you'd chosen. */
   const toggleIndustry = (ind: IndustryPreset) => {
-    if (!d.industries.includes(ind.id)) return set({ industries: [...d.industries, ind.id] });
+    if (!d.industries.includes(ind.id)) {
+      const add = d.suggested.filter((r) => ind.roles.some((x) => x.label === r) && !d.roles.includes(r));
+      return set({ industries: [...d.industries, ind.id], roles: [...d.roles, ...add].slice(0, Math.max(d.roles.length, maxRoles(d.industries.length + 1))) });
+    }
     const rest = picked.filter((i) => i.id !== ind.id);
     const keepRole = (r: string) => !ind.roles.some((x) => x.label === r) || rest.some((i) => i.roles.some((x) => x.label === r));
     const keepSpec = (s: string) => !ind.specifics.includes(s) || rest.some((i) => i.specifics.includes(s));
@@ -187,7 +151,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       case 4:
         return { roles: d.roles.length ? undefined : "Pick at least one role, or type your own." };
       case 5:
-        return { workTypes: d.workTypes.length ? undefined : "Pick at least one work type.", schedule: d.schedule.length ? undefined : "Pick at least one schedule." };
+        return { workTypes: d.workTypes.length ? undefined : "Pick at least one work type.", schedule: d.schedule.length ? undefined : "Pick at least one schedule.", pay: payProblem(d.pay) };
       default:
         return {};
     }
@@ -207,6 +171,18 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
     requestAnimationFrame(() => focusFirstProblem());
   }, [valid, uploading, go, d.step]);
 
+  const rolesIn = (ids: string[], roles: string[]) => {
+    const inFields = industries.filter((i) => ids.includes(i.id)).flatMap((i) => i.roles.map((r) => r.label));
+    return roles.filter((r) => inFields.includes(r));
+  };
+  /** The field and roles a resume points to. Never replaces anything they picked themselves. */
+  const fromResume = (x: Draft, field: string | null, suggested: string[]): Partial<Draft> => {
+    const same = (a: string[], b: string[]) => a.join("|") === b.join("|");
+    const untouched = x.guessed ? same(x.industries, [x.guessed]) && same(x.roles, rolesIn([x.guessed], x.suggested)) : !x.industries.length && !x.roles.length;
+    if (untouched) return { industries: field ? [field] : [], guessed: field, suggested, roles: rolesIn(field ? [field] : [], suggested) };
+    return { suggested, roles: x.roles.length ? x.roles : rolesIn(x.industries, suggested) };
+  };
+
   async function upload(file: File) {
     setUploading(true);
     setUploadError(null);
@@ -218,6 +194,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       if (!res.ok) throw new Error(data.error ?? "Couldn't read that file.");
       setD((x) => ({
         ...x,
+        ...(!x.years || x.yearsGuessed ? { years: data.years ?? 0, yearsGuessed: Boolean(data.years) } : {}),
+        ...fromResume(x, data.field ?? null, data.roles ?? []),
         resume: { token: data.token, file: data.file, costUsd: data.costUsd, note: data.note, jobs: data.jobs, skills: data.skills, unverified: data.unverified },
         name: x.name || data.contact?.name || "",
         email: x.email || data.contact?.email || "",
@@ -243,7 +221,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't create the profile.");
       localStorage.removeItem(DRAFT_KEY);
-      router.push("/?welcome=1");
+      router.push(canLogIn ? "/signup?welcome=1" : "/?welcome=1");
       router.refresh();
     } catch (e) {
       setCreateError((e as Error).message);
@@ -263,7 +241,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
     return () => window.removeEventListener("keydown", onKey);
   }, [next, d.step]);
 
-  const pct = Math.round((d.step / (STEPS.length - 1)) * 100);
+  // The login comes after the profile is made, on its own page (/signup?welcome=1).
+  const shown: string[] = canLogIn ? [...STEPS, "Login"] : [...STEPS];
+  const pct = Math.round((d.step / (shown.length - 1)) * 100);
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
@@ -276,18 +256,19 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <span className="text-[15px] font-semibold tracking-[-0.02em]">Sprung Back</span>
             </div>
             {(!hosted || hasProfile) && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">{hosted ? "Back to my profile" : "Exit setup"}</Link>}
+            {canLogIn && !hasProfile && <Link href="/login" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground" data-testid="wizard-login">Already have a login? Log in</Link>}
           </div>
           {d.step > 0 && (
-            <div aria-label={`Step ${d.step + 1} of ${STEPS.length}: ${STEPS[d.step]}`}>
+            <div aria-label={`Step ${d.step + 1} of ${shown.length}: ${shown[d.step]}`}>
               <div className="mb-2 flex items-baseline justify-between text-[12px] sm:hidden">
                 <span className="font-medium text-foreground">{STEPS[d.step]}</span>
-                <span className="text-muted-foreground">Step {d.step + 1} of {STEPS.length}</span>
+                <span className="text-muted-foreground">Step {d.step + 1} of {shown.length}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-stone-200/80 sm:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="bg-brand h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
               </div>
               <ol className="mt-4 hidden sm:flex">
-                {STEPS.map((s, i) => (
+                {shown.map((s, i) => (
                   <li key={s} className="relative flex-1">
                     {i > 0 && <span aria-hidden className={cn("absolute top-3.5 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-stone-200")} />}
                     <button
@@ -322,7 +303,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
                 {[
                   { icon: FileUp, title: "Share your resume", body: "We read it so you don't have to type it all in." },
-                  { icon: Search, title: "Say what you want", body: "Your field, the roles, where, and your must-haves." },
+                  { icon: Search, title: "Pick the jobs you want", body: "Your field, roles, level, location and pay." },
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
                   <div key={title} className="relative rounded-2xl border border-stone-200/80 bg-white p-5 pt-7 shadow-card">
@@ -333,7 +314,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                 ))}
               </div>
-              <p className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? "Beta. Your profile is private: only this browser can open it." : "Your profile is private and stays on this Mac."}</p>
+              <p className="mt-8 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3" /> {hosted ? loggedIn ? "Beta. Your profile is private: only your login can open it." : canLogIn ? "Beta. Your profile is private: only this browser can open it, until you add a login." : "Beta. Your profile is private: only this browser can open it." : "Your profile is private and stays on this Mac."}</p>
             </div>
           )}
 
@@ -429,6 +410,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div>
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">What field are you in?<RequiredTag required /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">Pick one or more. This sets up the roles and skills we look for.</p>
+                {guess && <FromResume testId="field-guess" className="mt-3">We picked <span className="font-medium">{guess.label}</span> from your resume. Not right? Tap it to remove it, then pick another.</FromResume>}
               </div>
               <FieldError text={problem("industries")} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
@@ -466,6 +448,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">Which roles are you after?<RequiredTag required /></h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">Pick at least one, up to {roleLimit === 8 ? "eight" : "five"}. We also catch common other names for each (like &quot;auto mechanic&quot; for Automotive Technician).</p>
               </div>
+              {guessedRoles.length > 0 && <FromResume testId="role-guess">We picked <span className="font-medium">{guessedRoles.join(", ")}</span> from your resume. Tap {guessedRoles.length > 1 ? "one" : "it"} to remove it, or add more.</FromResume>}
               <FieldError text={problem("roles") ?? roleNote} />
               <div role="group" aria-label="Roles" data-problem={problem("roles") ? "true" : undefined} className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
                 {picked.filter((i) => i.roles.length > 0).map((ind) => (
@@ -497,6 +480,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">{d.roles.length} of {roleLimit} picked</p>
+              <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card" data-testid="wiz-levels">
+                <LevelQuestion value={d.levels} onChange={(levels) => set({ levels })} />
+                <div className="mt-6"><YearsQuestion value={d.years} fromResume={Boolean(d.resume) && d.yearsGuessed} onChange={(years) => set({ years, yearsGuessed: false })} /></div>
+              </div>
             </div>
           )}
 
@@ -522,15 +509,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     </div>
                   </FieldGroup>
                 </div>
-                <FieldGroup title="Lowest pay you'd take" required={false} hint={`Numbers only, before tax. For example, ${d.pay.period === "hour" ? "25" : "60000"}. Jobs that don't list pay aren't marked down.`}>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-36">
-                      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">$</span>
-                      <Input type="number" min={0} inputMode="decimal" value={d.pay.min || ""} onChange={(e) => set({ pay: { ...d.pay, min: Number(e.target.value) || 0 } })} aria-label="Lowest pay in dollars" className="pl-6" data-testid="wiz-pay" />
-                    </div>
-                    <Segmented label="Pay period" value={d.pay.period} onChange={(v) => set({ pay: { ...d.pay, period: v } })} options={[{ value: "hour", label: "per hour" }, { value: "year", label: "per year" }]} />
-                  </div>
-                </FieldGroup>
+                <PayQuestion value={d.pay} onChange={(pay) => set({ pay })} error={problem("pay")} />
                 <FieldGroup title="Anything specific?" required={false} hint="Certifications, tools or skills you have. Jobs that ask for them rank higher.">
                   <div className="flex flex-wrap gap-2">
                     {presetSpecifics.map((s) => <Chip key={s} on={d.specifics.includes(s)} onClick={() => set({ specifics: toggle(d.specifics, s) })}>{s}</Chip>)}
@@ -538,6 +517,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                   <AddTag label="Add your own" onAdd={(v) => { if (d.specifics.includes(v)) return `${v} is already on your list.`; set({ specifics: [...d.specifics, v] }); }} />
                 </FieldGroup>
+                <LimitsQuestion value={d.limits} onChange={(limits) => set({ limits })} />
                 <FieldGroup title="Deal-breakers" required={false} hint="Words in a job title you never want to see.">
                   {d.avoid.length > 0 && <div className="flex flex-wrap gap-2">{d.avoid.map((s) => <Chip key={s} on removable onClick={() => set({ avoid: d.avoid.filter((x) => x !== s) })}>{s}</Chip>)}</div>}
                   <AddTag label="Add a word or phrase" hint="For example, Night shift." onAdd={(v) => { if (d.avoid.includes(v)) return `${v} is already on your list.`; set({ avoid: [...d.avoid, v] }); }} />
@@ -558,6 +538,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   { step: 2, label: "You", value: [d.name, d.near, d.email, d.phone].filter(Boolean).join(" · ") },
                   { step: 3, label: picked.length > 1 ? "Fields" : "Field", value: picked.map((i) => i.label).join(", ") },
                   { step: 4, label: "Roles", value: d.roles.join(", ") },
+                  { step: 4, label: "Level", value: PICKABLE_LEVELS.filter((l) => d.levels.includes(l)).map((l) => LEVEL_LABELS[l]).join(", ") || "Any" },
+                  { step: 4, label: "Experience", value: d.years ? `${d.years} ${d.years === 1 ? "year" : "years"}` : "" },
                   {
                     step: 5,
                     label: "Preferences",
@@ -565,8 +547,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                       `Within ${d.radiusMiles} mi`,
                       d.workTypes.map((w) => ({ onsite: "On-site", hybrid: "Hybrid", remote: "Remote" })[w]).join("/"),
                       d.schedule.map((s) => ({ full_time: "Full-time", part_time: "Part-time", contract: "Contract" })[s]).join("/"),
-                      d.pay.min ? `$${d.pay.min.toLocaleString()}${d.pay.period === "hour" ? "/hr" : "/yr"}+` : null,
+                      payText(d.pay) || null,
                       d.specifics.length ? `Has ${d.specifics.join(", ")}` : null,
+                      d.limits.length ? `Can't do: ${LIMITS.filter((l) => d.limits.includes(l.id)).map((l) => l.label.toLowerCase()).join(", ")}` : null,
                       d.avoid.length ? `Skip ${d.avoid.join(", ")}` : null,
                     ].filter(Boolean).join(" · "),
                   },

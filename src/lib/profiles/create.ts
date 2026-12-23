@@ -78,12 +78,16 @@ export interface OnboardingInput {
   /** Every field picked in the wizard (several allowed). Falls back to `industry`. */
   industries?: string[];
   roles: string[];
+  /** Levels they want. None means any. */
+  levels?: string[];
   specifics: string[];
   avoid: string[];
   workTypes: TrackPrefs["workTypes"];
   schedule: TrackPrefs["schedule"];
   radiusMiles: number;
   pay: TrackPrefs["pay"];
+  years?: number;
+  limits?: string[];
 }
 
 const STATES: Record<string, string> = {
@@ -109,13 +113,14 @@ export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
   const ids = [...new Set((i.industries?.length ? i.industries : [i.industry]).map((x) => industryById(x).id))];
   const roles = cleanRoles(i.roles);
   const { city, state } = splitPlace(i.near);
-  const yearly = i.pay.min * (i.pay.period === "hour" ? 2080 : 1);
+  const perYear = i.pay.period === "hour" ? 2080 : 1;
+  const yearly = i.pay.min * perYear;
   return {
     ...DEFAULT_SETTINGS,
     roles: { families: roleFamiliesFor(ids, roles), excludeTerms: i.avoid.map((x) => x.toLowerCase()) },
     seniorityFit: { senior: 90, staff: 90, principal: 90, lead: 90, unknown: 85, mid: 85, manager: 70, director: 60, junior: 75 },
     priorityDomains: [],
-    compensation: { reference: yearly || 0, floor: yearly || 0 },
+    compensation: { reference: (i.pay.max ?? 0) * perYear || yearly, floor: yearly || 0 },
     location: { acceptUsRemote: i.workTypes.includes("remote"), homeState: state, preferredPlaces: [city].filter(Boolean) },
     applicant: { ...DEFAULT_SETTINGS.applicant, location: i.near },
     budget: { ...DEFAULT_SETTINGS.budget, monthlyCapUsd: profileCapUsd() },
@@ -124,12 +129,15 @@ export function settingsFromOnboarding(i: OnboardingInput): AppSettings {
       industry: ids[0],
       industries: ids,
       roles,
+      levels: i.levels ?? [],
       specifics: i.specifics,
       near: i.near,
       radiusMiles: i.radiusMiles,
       workTypes: i.workTypes,
       schedule: i.schedule,
       pay: i.pay,
+      years: i.years ?? 0,
+      limits: i.limits ?? [],
     },
   };
 }

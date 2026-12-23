@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "../db";
-import { findResumePdf, getProfile } from "../profile/store";
+import { currentResumeFile, getProfile, getProfileMeta } from "../profile/store";
 import { getSettings } from "../settings";
 import type { Applicant, FillData, FillReport, WorkEntry } from "./fill-dom";
 
@@ -116,9 +116,9 @@ export async function fillDataForUrl(url: string, appUrl: string): Promise<FillD
 
 /** Your own resume file, unchanged, for jobs with no approved tailored version (or pages that aren't a saved job). */
 async function masterResume(): Promise<FillData["resume"]> {
-  const p = await findResumePdf();
+  const [p, meta] = await Promise.all([currentResumeFile(), getProfileMeta()]);
   if (!p || !/\.pdf$/i.test(p) || !fs.existsSync(p)) return null;
-  return { filename: path.basename(p), base64: fs.readFileSync(p).toString("base64"), kind: "master" };
+  return { filename: meta?.sourceFile || path.basename(p), base64: fs.readFileSync(p).toString("base64"), kind: "master" };
 }
 
 /** Logs a fill in the job's history without changing its status: submitting and marking Applied are yours. */

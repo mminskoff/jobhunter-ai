@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ErrorNote } from "@/components/client";
-import { RequiredTag } from "@/components/form-field";
 import type { AppSettings, SelfIdAnswers } from "@/lib/settings";
 
 const SELF_ID: [keyof SelfIdAnswers, string, [string, string][]][] = [
@@ -55,7 +55,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           ))}
         </div>
       </section>
-      <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
+      <section id="search-terms" className="scroll-mt-4 rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Search terms (role families)</h2>
         <p className="text-xs text-stone-500">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
         {s.roles.families.map((f, i) => (
@@ -81,19 +81,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Application pre-fill</h2>
-        <p className="text-xs text-stone-500">Name, email, phone and website come from your resume. These optional extras are filled in too when a form asks for them. Leave blank to skip. Work authorization, sponsorship, salary and consent questions are never filled; you answer those.</p>
-        <div className="max-w-md space-y-4">
-          {([
-            ["linkedin", "LinkedIn link", "Starts with https://www.linkedin.com/in/"],
-            ["github", "GitHub link", "Starts with https://github.com/"],
-            ["location", "Your location", "City and state. For example, Austin, TX."],
-            ["currentCompany", "Current or most recent company", ""],
-            ["address", "Street address", "Workday applications ask for this."],
-            ["postalCode", "ZIP code", ""],
-          ] as const).map(([k, label, ph]) => (
-            <div key={k}><Label htmlFor={`ap-${k}`} className="mb-1.5 text-[13px] text-foreground">{label}<RequiredTag required={false} /></Label>{ph && <p id={`ap-${k}-hint`} className="mb-1.5 text-xs text-muted-foreground">{ph}</p>}<Input id={`ap-${k}`} aria-describedby={ph ? `ap-${k}-hint` : undefined} value={s.applicant[k] ?? ""} onChange={(e) => setS({ ...s, applicant: { ...s.applicant, [k]: e.target.value } })} /></div>
-          ))}
-        </div>
+        <p className="text-xs text-stone-500">Your name, contact details, links and address are in <Link href="/profile" className="text-primary hover:underline">My profile</Link>. Work authorization, sponsorship, salary and consent questions are never filled; you answer those.</p>
         <div className="border-t pt-3">
           <h3 className="text-sm font-medium">Voluntary self-identification</h3>
           <p className="mb-2 text-xs text-stone-500">Optional. Fill answers these questions with what you choose here; anything left on &ldquo;Leave for me&rdquo; stays for you. Stored only on this computer. You still review every form before you submit.</p>

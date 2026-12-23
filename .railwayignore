@@ -12,6 +12,7 @@ node_modules/
 .next/
 .next-app/
 .next-e2e/
+.next-logins/
 test-results/
 playwright-report/
 .git/

@@ -177,3 +177,100 @@ test("company CSV import shows a preview before committing", async ({ page }) =>
   await page.goto("/companies?q=E2E");
   await expect(page.getByTestId("company-row").filter({ hasText: "E2E Board Co" })).toContainText("Not checked yet");
 });
+
+test("My profile saves your info and feeds the cover letter", async ({ page }) => {
+  await page.goto("/profile");
+  await settle(page);
+  await expect(page.getByTestId("pdf-page").first()).toBeVisible({ timeout: 60_000 });
+
+  // Problems show beside the field and nothing is saved.
+  const details = page.getByRole("region", { name: "Your details" });
+  const email = await details.getByLabel("Email").inputValue();
+  await details.getByLabel("Email").fill("nope");
+  await details.getByRole("button", { name: "Save details" }).click();
+  await expect(details.getByLabel("Email")).toBeFocused();
+  await expect(details.getByText("Saved")).toHaveCount(0);
+  await details.getByLabel("Email").fill(email);
+  await details.getByLabel("Where you live").fill("Austin, TX");
+  await details.getByRole("button", { name: "Save details" }).click();
+  await expect(details.getByText("Saved")).toBeVisible();
+
+  const about = page.getByRole("region", { name: "About me" });
+  await about.getByLabel("Bio").fill("I mentor new designers.");
+  await about.getByRole("button", { name: "Save about me" }).click();
+  await expect(about.getByText("Saved")).toBeVisible();
+
+  const letter = page.getByRole("region", { name: "General cover letter" });
+  await letter.getByLabel("Your letter").fill("Dear [Company], I'd love the [Role] role. [Add a story]");
+  await letter.getByRole("button", { name: "Save letter" }).click();
+  await expect(page.getByRole("link", { name: "General cover letter (added)" })).toBeVisible();
+
+  await page.reload();
+  await settle(page);
+  await expect(about.getByLabel("Bio")).toHaveValue("I mentor new designers.");
+  await expect(details.getByLabel("Where you live")).toHaveValue("Austin, TX");
+
+  // Saving Settings doesn't undo it.
+  await page.goto("/settings");
+  await settle(page);
+  await page.getByRole("button", { name: /^Save/ }).last().click();
+  await settle(page);
+  await page.goto("/profile");
+  await expect(details.getByLabel("Where you live")).toHaveValue("Austin, TX");
+
+  await page.goto("/jobs/new");
+  await settle(page);
+  await page.fill("#companyName", "Letter Test Co");
+  await page.fill("#title", "Product Designer");
+  await page.fill("#description", JD);
+  await page.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByTestId("job-title")).toHaveText("Product Designer", { timeout: 90_000 });
+  await settle(page);
+  await page.getByTestId("use-general-letter").click();
+  await expect(page.getByRole("textbox", { name: "Cover letter text" })).toHaveValue("Dear Letter Test Co, I'd love the Product Designer role. [Add a story]");
+  await expect(page.getByTestId("letter-general")).toBeVisible();
+});
+
+test("jobs can be filtered to one or more levels", async ({ page, request }) => {
+  const mark = `Levelco ${Date.now()}`;
+  for (const title of ["Senior Product Designer", "Principal Product Designer", "Product Designer"]) {
+    const r = await request.post("/api/jobs", { data: { title, companyName: mark, location: "Remote - US", description: `${title} for our design system. Remote in the United States. Work with product and engineering on Figma components.` } });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+  await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
+  const rows = page.getByTestId("job-row");
+  const levels = page.getByTestId("levels");
+  await expect(rows).toHaveCount(3);
+  await levels.getByRole("link", { name: /^Senior/ }).click();
+  await expect(rows).toHaveCount(1);
+  await levels.getByRole("link", { name: /^Principal/ }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page).toHaveURL(/seniority=senior(%2C|,)principal/);
+  // The search box keeps the levels.
+  await page.getByRole("button", { name: "Search", exact: true }).last().click();
+  await expect(rows).toHaveCount(2);
+  await levels.getByRole("link", { name: /^Senior/ }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Principal Product Designer");
+  await page.screenshot({ path: "test-results/levels-jobs.png" });
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await levels.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/levels-jobs-phone.png" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await levels.getByRole("link", { name: "Any level" }).click();
+  await expect(rows).toHaveCount(3);
+});
+
+test("the sidebar search finds jobs and companies", async ({ page, request }) => {
+  const res = await request.post("/api/jobs", { data: { title: "Lighthouse Keeper", companyName: "Findable Test Co", location: "Portland, ME", description: "Keep the light on. ".repeat(20) } });
+  expect(res.ok()).toBe(true);
+  await page.goto("/");
+  await page.getByTestId("search-sidebar").fill("Findable");
+  await page.getByTestId("search-sidebar").press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=Findable/);
+  await expect(page.getByRole("heading", { name: "Search", exact: true })).toBeVisible();
+  await expect(page.getByTestId("search-jobs")).toContainText("Lighthouse Keeper");
+  await page.getByTestId("search-large").fill("Anthropic");
+  await page.getByTestId("search-large").press("Enter");
+  await expect(page.getByTestId("search-companies")).toContainText("Anthropic");
+});

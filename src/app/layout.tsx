@@ -11,7 +11,8 @@ import { getSettings, llmConfigured } from "@/lib/settings";
 import { Celebrations } from "@/components/celebrations";
 import { spendSummary, usd } from "@/lib/spend";
 import { clientFor } from "@/lib/db";
-import { DEFAULT_PROFILE_ID, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
+import { DEFAULT_PROFILE_ID, currentAccount, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
+import { accountsOn } from "@/lib/accounts/supabase";
 import type { MasterProfile } from "@/lib/types";
 
 /** The original profile is named by its resume; others by what they entered in onboarding. */
@@ -37,6 +38,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const followUps = await loadFollowUpFlags().then((f) => f.length).catch(() => 0);
   const activeProfile = await currentProfileId();
+  const account = accountsOn() ? { email: (await currentAccount())?.email ?? null } : null;
   const profiles = await profileList(activeProfile);
   const celebrations = await getSettings().then((s) => s.celebrations).catch(() => true);
   const spend = llmConfigured() ? await spendSummary().then((x) => usd(x.month)).catch(() => null) : null;
@@ -45,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <TooltipProvider delayDuration={200}>
           <div className="flex min-h-screen flex-col md:flex-row">
-            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} />
+            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} account={account} />
             <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
                 <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">

@@ -23,6 +23,7 @@
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:e2e": "playwright test",
+    "test:logins": "playwright test --config playwright.logins.config.ts",
     "probe:ats": "tsx scripts/probe-ats.ts",
     "eval:judge": "tsx --env-file=.env scripts/judge-eval.ts",
     "build:extension": "tsx scripts/build-extension.ts",
