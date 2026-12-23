@@ -9,6 +9,7 @@ import { AutoRefreshToggle } from "./auto-refresh";
 import { CelebrationsToggle } from "./celebrations";
 import { bulkState } from "@/lib/scout/bulk";
 import { spendSummary } from "@/lib/spend";
+import { importedOnly } from "@/lib/companies/connections";
 import { ConnectionsPanel } from "./connections";
 import { prisma } from "@/lib/db";
 import { mailConfigured } from "@/lib/mail/scan";
@@ -26,7 +27,7 @@ export default async function Settings() {
   const profileId = await currentProfileId();
   const isOriginal = profileId === "default";
   const hosted = hostedMode();
-  const [s, spend, bulk, connCount, lastConn] = await Promise.all([getSettings(), spendSummary(), bulkState(), prisma.connection.count(), prisma.connection.findFirst({ orderBy: { importedAt: "desc" }, select: { importedAt: true } })]);
+  const [s, spend, bulk, connCount, lastConn] = await Promise.all([getSettings(), spendSummary(), bulkState(), prisma.connection.count({ where: importedOnly }), prisma.connection.findFirst({ where: importedOnly, orderBy: { importedAt: "desc" }, select: { importedAt: true } })]);
   const [cases, results, site] = await Promise.all([prisma.caseStudy.findMany({ where: { active: true }, orderBy: { slug: "asc" } }), caseResults(), portfolioWebsite()]);
   const last = bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total} feeds.` : `Last refresh (${bulk.trigger ?? "manual"}) finished ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString()}: ${bulk.done} feeds, ${bulk.newJobs} new jobs, ${bulk.errors} errors.`) : null;
   return (

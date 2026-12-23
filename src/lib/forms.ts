@@ -28,6 +28,23 @@ export function linkProblem(v: string): string | undefined {
   return "Paste the full link, starting with https://.";
 }
 
+/** The clean address of a LinkedIn profile ("linkedin.com/in/name"), or null when it isn't one. */
+export function linkedInProfileUrl(v: string): string | null {
+  const t = v.trim();
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    const slug = /^\/in\/([^/]+)/i.exec(u.pathname)?.[1];
+    return slug && /(^|\.)linkedin\.com$/i.test(u.hostname) ? `https://www.linkedin.com/in/${slug}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Empty is fine: the link is optional. */
+export function linkedInUrlProblem(v: string): string | undefined {
+  return !v.trim() || linkedInProfileUrl(v) ? undefined : "This isn't a LinkedIn profile link. Open their profile and copy the address, like linkedin.com/in/their-name.";
+}
+
 export function payRangeProblem(min: string, max: string): string | undefined {
   if (Number(min) < 0 || Number(max) < 0) return "Pay can't be below zero.";
   return min && max && Number(max) < Number(min) ? "The highest pay is lower than the lowest pay. Check both numbers." : undefined;

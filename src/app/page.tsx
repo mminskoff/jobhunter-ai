@@ -186,9 +186,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <Card className="gap-0 py-0" aria-label="Referral leads" data-testid="referral-leads">
             <div className="flex items-center gap-2 border-b px-5 py-3"><Users className="size-4 text-primary" /><h2>Referral leads</h2></div>
             {connCount === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">Import your LinkedIn connections to see strong matches where you know someone. <Link className="text-primary underline" href="/settings#connections">Set it up</Link>.</p>
+              <p className="px-5 py-4 text-sm text-muted-foreground">Know someone at one of these companies? Open the job and add them under <b>Who you know here</b>. Strong matches where you know someone show up in this list.</p>
             ) : leads.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">None of your connections work at companies with an open job scoring 75+ that you haven&apos;t applied to.</p>
+              <p className="px-5 py-4 text-sm text-muted-foreground">None of the people you&apos;ve saved work at companies with an open job scoring 75+ that you haven&apos;t applied to.</p>
             ) : (
               <ul className="divide-y">
                 {leads.map((j) => (

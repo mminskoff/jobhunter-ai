@@ -131,6 +131,39 @@ test("full workflow on a pasted job", async ({ page }) => {
   await expect(page.getByTestId("spend-month")).toHaveText("$0.00");
 });
 
+test("adding and removing someone you know from a job", async ({ page }) => {
+  await page.goto("/jobs/new");
+  await settle(page);
+  await page.fill("#companyName", "Know Someone Co");
+  await page.fill("#title", "Product Designer");
+  await page.fill("#description", JD);
+  await page.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByTestId("job-title")).toHaveText("Product Designer", { timeout: 90_000 });
+  await settle(page);
+  const card = page.getByRole("region", { name: "Who you know here" });
+  await expect(card.getByTestId("known-link")).toHaveAttribute("href", /linkedin\.com.*Know\+Someone\+Co.*%22F%22/);
+
+  // Problems show beside the field and nothing is saved.
+  await card.getByRole("button", { name: "Add someone" }).click();
+  await card.getByLabel("LinkedIn profile link").fill("https://example.com/ada");
+  await card.getByRole("button", { name: "Save person" }).click();
+  await expect(card.getByText("Enter their name.")).toBeVisible();
+  await expect(card.getByText(/isn't a LinkedIn profile link/)).toBeVisible();
+  await expect(card.getByLabel("Name", { exact: true })).toBeFocused();
+
+  await card.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
+  await card.getByLabel("LinkedIn profile link").fill("linkedin.com/in/ada-example");
+  await card.getByRole("button", { name: "Save person" }).click();
+  await expect(card.getByText("Saved Ada Lovelace.")).toBeVisible();
+  await expect(card.getByTestId("contact")).toContainText("Ada Lovelace");
+  await card.getByRole("button", { name: "Ask for referral" }).click();
+  await expect(card.getByLabel("Referral message to Ada")).toHaveValue(/Hi Ada[\s\S]*Product Designer role at Know Someone Co/);
+
+  page.on("dialog", (d) => d.accept());
+  await card.getByRole("button", { name: "Remove Ada" }).click();
+  await expect(card.getByTestId("contact")).toHaveCount(0);
+});
+
 test("company CSV import shows a preview before committing", async ({ page }) => {
   await page.goto("/companies");
   await settle(page);
