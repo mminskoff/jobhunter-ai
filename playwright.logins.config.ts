@@ -12,7 +12,7 @@ export default defineConfig({
   webServer: [
     { command: "node tests/logins/fake-supabase.mjs", url: "http://localhost:3111/_links", reuseExistingServer: false },
     {
-      command: "rm -rf prisma/logins-e2e.db prisma/logins-e2e.db-journal storage/profiles/logins-e2e storage/profiles/logins-e2e.json storage/profiles/logins-e2e-limits.json storage/profiles/logins-e2e-sessions.json && npx prisma db push --skip-generate && npx next dev -p 3110",
+      command: "rm -rf prisma/logins-e2e.db prisma/logins-e2e.db-journal storage/profiles/logins-e2e storage/profiles/logins-e2e.json storage/profiles/logins-e2e-limits.json storage/profiles/logins-e2e-sessions.json && npx prisma db push --skip-generate && npx next " + (process.env.LOGINS_BUILT === "1" ? "start" : "dev") + " -p 3110", // LOGINS_BUILT=1 tests a finished build in .next-logins, which is steadier
       url: "http://localhost:3110/api/health",
       timeout: 180_000,
       reuseExistingServer: false,

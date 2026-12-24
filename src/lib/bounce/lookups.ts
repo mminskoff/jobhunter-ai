@@ -83,14 +83,16 @@ function ago(d: Date): string {
 
 const when = (d: Date) => d.toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** A short plan, most pressing first: calls this week, follow-ups, applications that are ready, then new matches. */
-export async function todayPlan(now = new Date()): Promise<TodayItem[]> {
-  const [calls, flags, ready, matches] = await Promise.all([
+/** A short plan, most pressing first: calls this week, follow-ups, applications that are ready, then new matches.
+    `skip` leaves out follow-ups on jobs that are being let go of. */
+export async function todayPlan(now = new Date(), skip?: Set<string>): Promise<TodayItem[]> {
+  const [calls, allFlags, ready, matches] = await Promise.all([
     prisma.jobEmail.findMany({ where: { meetingStart: { gte: now, lte: new Date(now.getTime() + 7 * DAY) }, kind: { not: "canceled" } }, include: { job: { select: { title: true, companyName: true } } }, orderBy: { meetingStart: "asc" } }),
     loadFollowUpFlags(),
     prisma.application.findMany({ where: { status: "Ready to Apply" }, include: { job: { select: { title: true, companyName: true } } }, take: 2 }),
     findJobs({ limit: 2 }),
   ]);
+  const flags = allFlags.filter((f) => !skip?.has(f.jobId));
   const seen = new Set<string>();
   const items: TodayItem[] = [];
   for (const c of calls) {

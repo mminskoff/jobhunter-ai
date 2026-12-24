@@ -410,6 +410,12 @@ test("Bounce only ever sees the jobs of the person asking", async ({ browser }) 
     expect(await (await ask(ana, { action })).text()).not.toContain("Bens Garage");
   }
   expect(await (await ask(ana, { action: "applications" })).text()).toContain("Anas Garage");
+  // The Friday review is theirs alone too.
+  await ana.goto("/review");
+  await expect(ana.getByRole("region", { name: "Sent" })).toContainText("Anas Garage");
+  await ben.goto("/review");
+  await expect(ben.getByTestId("week-line")).toContainText("quiet week");
+  await expect(ben.locator("main")).not.toContainText("Anas Garage");
   // Nor can they change it.
   for (const data of [{ accept: { do: "stage", jobId: anas, stage: "Rejected" } }, { accept: { do: "note", jobId: anas, text: "Hi" } }, { suggest: { do: "resume", jobId: anas } }, { takeBack: { undo: "note", jobId: anas, text: "Hi" } }]) {
     expect((await ask(ben, data)).status()).toBe(400);
