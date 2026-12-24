@@ -1,4 +1,6 @@
 import { ArrowUpRight, MessagesSquare } from "lucide-react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { ActionButton } from "@/components/client";
 import { fmtDate } from "@/components/common";
 import type { StoredPrep } from "@/lib/prep/interview";
@@ -22,7 +24,7 @@ function List({ title, items }: { title: string; items: string[] }) {
 }
 
 /** Researched interview notes for this company: process, what they look for, likely questions, and real links. */
-export function InterviewPrepCard({ jobId, company, prep, llm, paused }: { jobId: string; company: string; prep: StoredPrep | null; llm: boolean; paused: boolean }) {
+export function InterviewPrepCard({ jobId, company, prep, llm, paused, practice }: { jobId: string; company: string; prep: StoredPrep | null; llm: boolean; paused: boolean; practice: boolean }) {
   const cannot = !llm ? "Needs an API key (Settings → LLM)." : paused ? "Paused in Settings → API spend." : null;
   return (
     <section id="prep" className="scroll-mt-6 space-y-4 rounded-2xl border bg-card p-5 shadow-card" aria-label="Interview prep" data-testid="interview-prep">
@@ -36,9 +38,12 @@ export function InterviewPrepCard({ jobId, company, prep, llm, paused }: { jobId
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {practice && <Link href={`/jobs/${jobId}/practice`} className={buttonVariants({ size: "sm" })}>Practice interview</Link>}
         {cannot ? <span className="text-xs text-muted-foreground">{cannot}</span> : (
           <ActionButton url={`/api/jobs/${jobId}/prep`} label={prep ? "Refresh research" : "Research interview prep (about $0.30–0.50)"} busyLabel="Researching… (about a minute)" variant={prep ? "ghost" : "outline"} testId="research-prep" />
         )}
+        </div>
       </div>
       {prep && (
         <>

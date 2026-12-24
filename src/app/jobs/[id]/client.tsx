@@ -59,6 +59,9 @@ export function ApplicationPanel(props: {
 }) {
   const router = useRouter();
   const [notes, setNotes] = useState(props.notes);
+  // Bounce can add a note while this page is open. Pick it up, so the next edit here doesn't erase it.
+  const [savedNotes, setSavedNotes] = useState(props.notes);
+  if (props.notes !== savedNotes) { setSavedNotes(props.notes); if (notes === savedNotes) setNotes(props.notes); }
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const post = async (body: { status?: string; note?: string; notes?: string; flagged?: boolean; appliedAt?: string | null }) => {

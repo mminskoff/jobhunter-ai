@@ -210,3 +210,32 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   .celebrate-motion { display: none; }
   .celebrate-note { animation: none; }
 }
+
+/* Bounce, the helper (src/components/bounce): a small hop while it thinks. */
+@keyframes bounce-hop {
+  0%, 100% { transform: scaleY(1); }
+  25% { transform: scaleY(0.6); }
+  55% { transform: translateY(-6px) scaleY(1.1); }
+  80% { transform: scaleY(0.9); }
+}
+.bounce-hop { animation: bounce-hop 0.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bounce-hop { animation: none; } }
+
+/* Bounce with a face (src/components/bounce/character.tsx). */
+@keyframes bc-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes bc-talk { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1.15); } }
+@keyframes bc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+@keyframes bc-squash { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.93); } }
+@keyframes bc-nod { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(5deg) translateY(3px); } 90% { transform: rotate(1deg); } }
+.bounce-character .bc-eyes, .bounce-character .bc-mouth, .bounce-character .bc-spring, .bounce-character .bc-head { transform-box: fill-box; transform-origin: center; }
+.bounce-character .bc-spring, .bounce-character .bc-head { transform-origin: bottom; }
+.bounce-character .bc-eyes { animation: bc-blink 4.5s infinite; }
+.bounce-character .bc-head { animation: bc-bob 3s ease-in-out infinite; }
+.bounce-character .bc-spring { animation: bc-squash 3s ease-in-out infinite; }
+.bounce-character[data-mood="talking"] .bc-mouth { animation: bc-talk 0.32s ease-in-out infinite; }
+.bounce-character[data-mood="talking"] :is(.bc-head, .bc-spring) { animation-duration: 0.9s; }
+.bounce-character[data-mood="listening"] .bc-head { animation: bc-nod 4s ease-in-out infinite; }
+.bounce-character[data-mood="listening"] .bc-spring { animation: none; }
+.bounce-character[data-mood="thinking"] .bc-pupils { transform: translate(2px, -4px); }
+.bounce-character[data-mood="happy"] :is(.bc-head, .bc-spring) { animation-duration: 0.6s; animation-iteration-count: 3; }
+@media (prefers-reduced-motion: reduce) { .bounce-character * { animation: none !important; } }

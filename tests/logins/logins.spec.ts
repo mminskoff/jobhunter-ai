@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import JSZip from "jszip";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 const person = (name: string) => ({ name, email: "", phone: "", near: "Austin, TX", industry: "automotive", industries: ["automotive"], roles: ["Automotive Technician"], specifics: [], avoid: [], workTypes: ["onsite"], schedule: ["full_time"], radiusMiles: 25, pay: { min: 0, period: "year" } });
@@ -123,6 +125,60 @@ test("someone who logs in without a profile gets the one they set up next", asyn
   await page.goto("/");
   await expect(page.getByTestId("profile-switcher")).toContainText("Riley Again");
   await expect(page.getByTestId("account-email")).toHaveText("riley@example.com");
+});
+
+test("download everything, then delete the profile and its login for good", async ({ browser }) => {
+  const page = await newPerson(browser, "Avery Stone");
+  await page.request.post("/api/account/signup", { data: { email: "avery@example.com", password: PASSWORD } });
+  await page.goto(await link(page, "confirm", "avery@example.com"));
+  await logIn(page, "avery@example.com", PASSWORD);
+  await expect(page.getByTestId("account-email")).toBeVisible();
+  const { id } = await (await page.request.post("/api/jobs", { data: { title: "Brake Technician", companyName: "=Stone Auto", location: "Austin, TX", description: "Repair brakes in our Austin shop, working with a team of technicians on cars and light trucks." } })).json();
+  expect((await page.request.post(`/api/applications/${id}`, { data: { status: "Applied" } })).ok()).toBe(true);
+  const folder = fs.readdirSync("storage/profiles/logins-e2e").find((f) => f.startsWith("avery-stone"))!;
+
+  await page.goto("/settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download my data" }).click();
+  const zip = await JSZip.loadAsync(fs.readFileSync(await (await download).path()));
+  expect(await zip.file("applications.csv")!.async("string")).toContain("'=Stone Auto,Brake Technician,Applied");
+  const all = await zip.file("everything.json")!.async("string");
+  expect(all).toContain("Avery Stone");
+  expect(all).not.toContain("Sam Ortiz");
+
+  // A missing or wrong password deletes nothing.
+  await page.getByRole("button", { name: "Delete everything…" }).click();
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByText("Enter your password.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Your password" }).fill("not the password");
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByText("Nothing was deleted.")).toBeVisible();
+  expect(fs.existsSync(`storage/profiles/logins-e2e/${folder}`)).toBe(true);
+  await page.getByTestId("your-data").screenshot({ path: "test-results/delete.png" });
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByTestId("your-data").screenshot({ path: "test-results/delete-phone.png" });
+
+  await page.getByRole("textbox", { name: "Your password" }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByText("Your profile and everything in it are deleted.")).toBeVisible();
+  await page.screenshot({ path: "test-results/deleted.png" });
+  await page.waitForTimeout(3000); // The search that was running must not bring anything back.
+  expect(fs.existsSync(`storage/profiles/logins-e2e/${folder}`)).toBe(false);
+  expect(fs.readFileSync("storage/profiles/logins-e2e.json", "utf8")).not.toContain("Avery Stone");
+  await logIn(page, "avery@example.com", PASSWORD);
+  await expect(page.getByText("don't match")).toBeVisible();
+
+  // Other people are untouched, and someone without a login can delete theirs too.
+  const guest = await newPerson(browser, "Quinn Reyes");
+  expect((await guest.request.delete("/api/my-data", { data: {} })).ok()).toBe(false);
+  await guest.goto("/settings");
+  await guest.getByRole("button", { name: "Delete everything…" }).click();
+  await guest.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(guest).toHaveURL(/\/welcome/);
+  const left = fs.readFileSync("storage/profiles/logins-e2e.json", "utf8");
+  expect(left).not.toContain("Quinn Reyes");
+  expect(left).toContain("Sam Ortiz");
 });
 
 test("change what you're looking for from the home page", async ({ browser }) => {
@@ -337,4 +393,41 @@ test("levels picked in the setup decide which jobs show", async ({ browser }) =>
   await expect(page.getByTestId("looking-for")).toContainText("Entry level or junior, Senior, Principal");
   await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
   await expect(rows).toHaveCount(4);
+});
+
+test("Bounce only ever sees the jobs of the person asking", async ({ browser }) => {
+  const add = async (page: Page, companyName: string) => (await (await page.request.post("/api/jobs", { data: { title: "Automotive Technician", companyName, location: "Austin, TX", description: "Repair brakes and engines in our Austin shop with a team of technicians. ".repeat(4) } })).json()).id as string;
+  const ask = (page: Page, data: object) => page.request.post("/api/bounce", { data });
+  const [ana, ben] = [await newPerson(browser, "Ana Bounce"), await newPerson(browser, "Ben Bounce")];
+  const [anas, bens] = [await add(ana, "Anas Garage"), await add(ben, "Bens Garage")];
+  await ana.request.post(`/api/applications/${anas}`, { data: { status: "Applied" } });
+
+  expect((await ask(ana, { action: "job", id: anas })).ok()).toBe(true);
+  expect((await ask(ben, { action: "job", id: anas })).ok()).toBe(false);
+  expect((await ask(ana, { action: "job", id: bens })).ok()).toBe(false);
+  for (const action of ["today", "matches", "applications"]) {
+    expect(await (await ask(ben, { action })).text()).not.toContain("Anas Garage");
+    expect(await (await ask(ana, { action })).text()).not.toContain("Bens Garage");
+  }
+  expect(await (await ask(ana, { action: "applications" })).text()).toContain("Anas Garage");
+  // The Friday review is theirs alone too.
+  await ana.goto("/review");
+  await expect(ana.getByRole("region", { name: "Sent" })).toContainText("Anas Garage");
+  await ben.goto("/review");
+  await expect(ben.getByTestId("week-line")).toContainText("quiet week");
+  await expect(ben.locator("main")).not.toContainText("Anas Garage");
+  // Nor can they change it.
+  for (const data of [{ accept: { do: "stage", jobId: anas, stage: "Rejected" } }, { accept: { do: "note", jobId: anas, text: "Hi" } }, { suggest: { do: "resume", jobId: anas } }, { takeBack: { undo: "note", jobId: anas, text: "Hi" } }]) {
+    expect((await ask(ben, data)).status()).toBe(400);
+  }
+  expect((await ask(ana, { accept: { do: "note", jobId: anas, text: "Hi" } })).ok()).toBe(true);
+  // Saving and undoing work on the hosted copy, where the database is reached differently.
+  const moved = await ask(ana, { accept: { do: "stage", jobId: anas, stage: "Rejected" } });
+  expect(await moved.json()).toMatchObject({ text: "Moved Anas Garage to Rejected.", from: "Applied" });
+  const { undo } = (await moved.json()) as { undo: object };
+  expect((await ask(ben, { takeBack: undo })).status()).toBe(400);
+  expect(await (await ask(ana, { takeBack: undo })).json()).toEqual({ text: "Put Anas Garage back to Applied." });
+  expect(await (await ask(ana, { takeBack: { undo: "note", jobId: anas, text: "Hi" } })).json()).toEqual({ text: "Took the note off Anas Garage." });
+  // Someone with no profile gets nothing.
+  expect((await (await browser.newContext()).request.post("http://localhost:3110/api/bounce", { data: { action: "today" } })).status()).toBe(401);
 });

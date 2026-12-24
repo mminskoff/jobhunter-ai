@@ -16,6 +16,9 @@ DATA="${DATA_DIR:-/data}"
 mkdir -p "$DATA/storage"
 # storage/ is never in the image (.dockerignore), so link it to the volume. Never touch an existing folder.
 if [ -L storage ]; then :; elif [ -e storage ]; then echo "storage/ already exists here; this script is for the hosted container only."; exit 1; else ln -s "$DATA/storage" storage; fi
+# Resumes made for a job go on the volume too, so they survive an update.
+mkdir -p "$DATA/exports"
+if [ -L exports ]; then :; elif [ -e exports ]; then echo "exports/ already exists here; this script is for the hosted container only."; exit 1; else ln -s "$DATA/exports" exports; fi
 export DATABASE_URL="file:$DATA/hosted.db" JOBHUNTER_HOSTED=1
 export JOBHUNTER_PROFILE_CAP_USD="${JOBHUNTER_PROFILE_CAP_USD:-2}"
 npx prisma db push --skip-generate

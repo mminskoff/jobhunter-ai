@@ -13,7 +13,7 @@ import { bulkState } from "@/lib/scout/bulk";
 import { localDate } from "@/lib/text";
 import { ActionButton } from "@/components/client";
 import { AppStatusBadge } from "@/components/common";
-import { BellRing, CalendarClock, Users } from "lucide-react";
+import { BellRing, CalendarClock, CalendarHeart, Users } from "lucide-react";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
 import { fundingByCompany } from "@/lib/companies/funding";
 import { ContactsBadge, FundingBadge } from "@/components/signals";
@@ -22,6 +22,7 @@ import { Mail } from "lucide-react";
 import { getSettings } from "@/lib/settings";
 import { searchSummary } from "@/lib/profiles/search";
 import { jobNoun } from "@/lib/profiles/track";
+import { weekLine, weekReview } from "@/lib/review/week";
 import { SearchNow } from "@/components/search-now";
 import { currentProfileId, hostedMode } from "@/lib/profiles/registry";
 
@@ -64,7 +65,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing"] } },
     include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
   });
-  const due = await loadFollowUpFlags();
+  const [due, week] = await Promise.all([loadFollowUpFlags(), weekReview()]);
   const flaggedJobs = new Map((await prisma.job.findMany({ where: { id: { in: due.map((d) => d.jobId) } }, select: { id: true, title: true, companyName: true } })).map((j) => [j.id, j]));
   const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 5, include: { job: { select: { id: true, title: true, companyName: true } } } });
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -109,6 +110,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </div>
       )}
 
+      {byStatus.some((c) => c.status !== "Discovered") && (
+        <section aria-label="Your week" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="week-card">
+          <CalendarHeart className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
+          <p className="min-w-0 flex-1 text-[14px]"><span className="font-medium">{weekLine(week)}</span><span className="block text-[13px] text-muted-foreground">Last 7 days: {week.sent.length} sent, {week.heard.length} heard back{week.letGo.length > 0 && `, ${week.letGo.length} okay to let go`}</span></p>
+          <Link href="/review" className={buttonVariants({ variant: "outline", size: "sm" })}>Friday review</Link>
+        </section>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={`Open ${noun} jobs`} value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
         <Stat label="High matches" value={high} href="/jobs?minScore=75" icon={<Sparkles />} hint="Scoring 75 or more" />
@@ -133,7 +142,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </ol>
       </Card>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid gap-4 *:min-w-0 lg:grid-cols-3">
         <Card className="gap-0 py-0 lg:col-span-2">
           <div className="flex items-center justify-between border-b px-5 py-3">
             <div>

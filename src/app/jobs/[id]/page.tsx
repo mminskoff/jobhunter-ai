@@ -13,6 +13,7 @@ import { applicationUrl, approvedResumePdf } from "@/lib/apps/apply";
 import type { MatchResult } from "@/lib/types";
 import { ApplicationPanel, DescriptionEditor, InterviewNotesCard, TailorButton } from "./client";
 import { ApplyFlow } from "./apply-flow";
+import { previewOn } from "@/lib/preview";
 import { InterviewPrepCard } from "./interview-prep";
 import { EmailThread } from "@/components/email-thread";
 import { getInterviewPrep } from "@/lib/prep/interview";
@@ -111,7 +112,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
           />}
           <EmailThread emails={job.emails} />
           <InterviewNotesCard key={`notes-${job.application?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} questions={job.application?.interviewQuestions ?? ""} notes={job.application?.interviewNotes ?? ""} />
-          <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} />
+          <InterviewPrepCard jobId={job.id} company={job.companyName} prep={prep} llm={llmConfigured()} paused={settings.budget.paused.interviewPrep} practice={previewOn()} />
           <CoverLetterCard key={`letter-${letter?.updatedAt.toISOString() ?? "none"}`} jobId={job.id} letter={letter ? { ...letter, updatedAt: letter.updatedAt.toISOString() } : null} llm={llmConfigured()} paused={settings.budget.paused.coverLetter} hasGeneral={Boolean(about.letter.trim())} />
           {m && (
             <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-5 space-y-4" aria-label="Match explanation">

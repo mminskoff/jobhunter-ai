@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Briefcase, Building2, FileText, Flag, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
+import { Briefcase, Building2, FileText, Flag, HeartHandshake, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { SearchBox } from "./search-box";
 import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
@@ -36,7 +36,7 @@ function isActive(path: string, href: string) {
   return path === href || path.startsWith(href + "/");
 }
 
-export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false, account = null }: { llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean; account?: { email: string | null } | null }) {
+export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false, account = null, coaches = false }: { coaches?: boolean; llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean; account?: { email: string | null } | null }) {
   // Job email (Inbox) only works for your own profile on this Mac.
   const showInbox = !hosted && activeProfile === "default";
   const path = usePathname();
@@ -96,11 +96,12 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         ))}
       </div>
       <div className="space-y-2 pt-3">
+        {coaches && item("/coaches", "Coaches", HeartHandshake)}
         {item("/profile", "My profile", UserRound)}
         {item("/settings", "Settings", Settings)}
         <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground ring-1 ring-black/[0.04]">
           <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-emerald-500" : "bg-stone-300")} />
-          {llm ? "AI on" : "AI off · deterministic"}
+          {llm ? "AI on" : "AI off"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}
         </div>
       </div>

@@ -82,7 +82,7 @@ function FromResume({ testId, className, children }: { testId: string; className
 
 /* ---------------- The wizard ---------------- */
 
-export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false, canLogIn = false, loggedIn = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean; canLogIn?: boolean; loggedIn?: boolean }) {
+export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = false, canLogIn = false, loggedIn = false, deleted = false }: { industries: IndustryPreset[]; ai: boolean; adzuna: boolean; hosted?: boolean; hasProfile?: boolean; canLogIn?: boolean; loggedIn?: boolean; /** They just deleted everything. */ deleted?: boolean }) {
   const router = useRouter();
   const [d, setD] = useState<Draft>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -258,6 +258,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
             {(!hosted || hasProfile) && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">{hosted ? "Back to my profile" : "Exit setup"}</Link>}
             {canLogIn && !hasProfile && <Link href="/login" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground" data-testid="wizard-login">Already have a login? Log in</Link>}
           </div>
+          {deleted && d.step === 0 && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Your profile and everything in it are deleted. You&apos;re welcome back anytime.</p>}
           {d.step > 0 && (
             <div aria-label={`Step ${d.step + 1} of ${shown.length}: ${shown[d.step]}`}>
               <div className="mb-2 flex items-baseline justify-between text-[12px] sm:hidden">

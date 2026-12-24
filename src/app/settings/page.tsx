@@ -18,8 +18,9 @@ import { PortfolioPanel } from "./portfolio";
 import { caseResults, MIN_SENDS_FOR_RESULTS } from "@/lib/portfolio/picks";
 import { portfolioWebsite } from "@/lib/portfolio/import";
 import { JobSources } from "./job-sources";
-import { currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
+import { currentAccount, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
 import { RemoveProfile } from "./remove-profile";
+import { MyData } from "./my-data";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +80,8 @@ export default async function Settings() {
         <p className="text-stone-600">To enable LLM rewriting and semantic claim checks, add <code>ANTHROPIC_API_KEY=…</code> to <code>.env</code> in the project folder and restart the app. Optional: <code>LLM_MODEL</code> (default <code>claude-opus-5-5</code>). Without a key the app still scores jobs and drafts resumes by selecting and reordering verified bullets.</p>
       </section>}
       <SettingsForm initial={s} />
-      {!isOriginal && <RemoveProfile id={profileId} name={otherProfiles().find((p) => p.id === profileId)?.name ?? "this profile"} />}
+      {hosted && !isOriginal && <MyData email={(await currentAccount())?.email ?? null} />}
+      {!hosted && !isOriginal && <RemoveProfile id={profileId} name={otherProfiles().find((p) => p.id === profileId)?.name ?? "this profile"} />}
     </div>
   );
 }

@@ -15,6 +15,13 @@ export function clientFor(id: string): PrismaClient {
   return c;
 }
 
+/** Closes a profile's database so its files can be deleted. */
+export async function forgetClient(id: string) {
+  const c = clients.get(id);
+  clients.delete(id);
+  await c?.$disconnect();
+}
+
 /** Hosted: the profile comes from the request's cookie, which can only be read asynchronously,
     so every call resolves the client first. (Batch $transaction([...]) isn't supported there; the app doesn't use it.) */
 function hostedProxy(): PrismaClient {

@@ -8,7 +8,9 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { loadFollowUpFlags } from "@/lib/apps/flags";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSettings, llmConfigured } from "@/lib/settings";
+import { Bounce } from "@/components/bounce/bounce";
 import { Celebrations } from "@/components/celebrations";
+import { previewOn } from "@/lib/preview";
 import { spendSummary, usd } from "@/lib/spend";
 import { clientFor } from "@/lib/db";
 import { DEFAULT_PROFILE_ID, currentAccount, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
@@ -42,21 +44,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const profiles = await profileList(activeProfile);
   const celebrations = await getSettings().then((s) => s.celebrations).catch(() => true);
   const spend = llmConfigured() ? await spendSummary().then((x) => usd(x.month)).catch(() => null) : null;
+  const bounce = previewOn();
   return (
     <html lang="en">
       <body className="min-h-screen">
         <TooltipProvider delayDuration={200}>
           <div className="flex min-h-screen flex-col md:flex-row">
-            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} account={account} />
+            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} account={account} coaches={previewOn()} />
             <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
                 <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">
                   Practice copy. Changes here stay in this copy and don&apos;t affect your real app. Email checks and Add to Calendar are real.
                 </div>
               )}
-              <div className="mx-auto w-full max-w-7xl">{children}</div>
+              <div className={bounce ? "mx-auto w-full max-w-7xl pb-20" : "mx-auto w-full max-w-7xl"}>{children}</div>
             </main>
           </div>
+          {bounce && <Bounce key={activeProfile} />}
           <Celebrations enabled={celebrations} />
         </TooltipProvider>
       </body>
