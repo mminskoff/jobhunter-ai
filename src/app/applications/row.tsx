@@ -11,6 +11,9 @@ import { celebrate, celebrationFor } from "@/lib/celebrate";
 export function AppRow({ jobId, status, appliedAt, notes }: { jobId: string; status: string; appliedAt: string; notes: string }) {
   const router = useRouter();
   const [n, setN] = useState(notes);
+  // Same as the job page: pick up a note Bounce added while this list is open.
+  const [savedNotes, setSavedNotes] = useState(notes);
+  if (notes !== savedNotes) { setSavedNotes(notes); if (n === savedNotes) setN(notes); }
   const [err, setErr] = useState<string | null>(null);
   const post = async (b: { status?: string; appliedAt?: string | null; notes?: string }) => { setErr(null); try { await api(`/api/applications/${jobId}`, "POST", b); if (b.status) celebrate(celebrationFor(status, b.status)); router.refresh(); } catch (e) { setErr((e as Error).message); } };
   return (

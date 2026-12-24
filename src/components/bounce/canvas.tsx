@@ -6,7 +6,7 @@ import { ActionButton } from "@/components/client";
 import { CompanyAvatar, ScoreBadge, money } from "@/components/common";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
-import { canvasTitle, type CanvasView, type JobCard, type JobFull, type TodayItem } from "@/lib/bounce/types";
+import { canvasTitle, type CanvasView, type Change, type JobCard, type JobFull, type TodayItem } from "@/lib/bounce/types";
 
 const REMOTE: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" };
 /** "Remote - US" already says remote, so it isn't said twice. */
@@ -24,10 +24,12 @@ interface Props {
   onAsk: (question: string) => void;
   /** Something changed, so look it up again. */
   onChanged: () => void;
+  /** Saves something, or shows a card first when it costs money. */
+  onOffer: (change: Change) => void;
 }
 
 /** What Bounce looked up, shown next to the chat. Every card opens the job or does the next step. */
-export function Canvas({ view, busy, onBack, backLabel, onClose, onJob, onAsk, onChanged }: Props) {
+export function Canvas({ view, busy, onBack, backLabel, onClose, onJob, onAsk, onChanged, onOffer }: Props) {
   return (
     <section aria-label={`Canvas: ${canvasTitle(view)}`} data-testid="bounce-canvas" className="flex min-w-0 flex-1 flex-col bg-background">
       <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
@@ -62,7 +64,7 @@ export function Canvas({ view, busy, onBack, backLabel, onClose, onJob, onAsk, o
               </ul>
             </div>
           ))}
-          {view.kind === "job" && <Job job={view.job} busy={busy} onAsk={onAsk} />}
+          {view.kind === "job" && <Job job={view.job} busy={busy} onAsk={onAsk} onOffer={onOffer} />}
         </div>
       </div>
     </section>
@@ -107,7 +109,10 @@ function Match({ job: j, onOpen }: { job: JobCard; onOpen: () => void }) {
   );
 }
 
-function Job({ job, busy, onAsk }: { job: JobFull; busy: boolean; onAsk: (q: string) => void }) {
+function Job({ job, busy, onAsk, onOffer }: { job: JobFull; busy: boolean } & Pick<Props, "onAsk" | "onOffer">) {
+  const jobId = job.id;
+  const fresh = !job.status || job.status === "Discovered";
+  const before = fresh || ["Interested", "Resume Drafted", "Ready to Apply"].includes(job.status!);
   const talking = job.status === "Recruiter Screen" || job.status === "Interviewing";
   return (
     <div className="space-y-6">
@@ -125,6 +130,10 @@ function Job({ job, busy, onAsk }: { job: JobFull; busy: boolean; onAsk: (q: str
         <Button size="sm" variant="outline" disabled={busy} onClick={() => onAsk(talking ? `Help me get ready for my next call with ${job.company} about ${job.title}.` : `Is ${job.title} at ${job.company} a good fit for me?`)}>
           {talking ? "Help me get ready" : "Is it a good fit?"}
         </Button>
+        {fresh && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "stage", jobId, stage: "Interested" })}>Save job</Button>}
+        {before && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "resume", jobId })}>Tailor my resume</Button>}
+        {before && !fresh && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "stage", jobId, stage: "Applied" })}>I applied</Button>}
+        {talking && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "prep", jobId })}>Research interviews</Button>}
       </div>
       <Points title="On your resume" items={job.have} icon={<Check className="mt-0.5 size-4 shrink-0 text-emerald-700" />} />
       <Points title="Not found on your resume" items={job.missing} icon={<CircleHelp className="mt-0.5 size-4 shrink-0 text-amber-700" />} />

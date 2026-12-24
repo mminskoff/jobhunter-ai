@@ -33,7 +33,18 @@ export type CanvasView =
 
 /** Free look-ups the buttons use. No AI. */
 export type Action = "today" | "matches" | "applications" | "job";
-export interface Reply { text: string; canvas?: CanvasView; next: Action[] }
+/** Something Bounce can offer to do. It happens only after the person presses the button. */
+export type Change =
+  | { do: "stage"; jobId: string; stage: string }
+  | { do: "note"; jobId: string; text: string }
+  | { do: "prep"; jobId: string }
+  | { do: "resume"; jobId: string }
+  | { do: "filter"; filter: { q?: string; remote?: string; location?: string; minPay?: number; minScore?: number; sort?: string } };
+export interface Suggestion { change: Change; title: string; detail: string; /** The exact note to be saved. */ quote?: string; cost?: string; yes: string; /** Just opens a page. */ href?: string }
+export type Undo = { undo: "stage"; jobId: string; historyId: string; appliedAt: string | null } | { undo: "note"; jobId: string; text: string };
+export interface Done { text: string; from?: string; undo?: Undo; link?: { href: string; label: string } }
+
+export interface Reply { text: string; canvas?: CanvasView; next: Action[]; suggestions?: Suggestion[] }
 export interface Turn { from: "you" | "bounce"; text: string }
 
 export const ACTION_LABELS: Record<Exclude<Action, "job">, string> = {

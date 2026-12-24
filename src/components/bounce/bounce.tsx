@@ -1,37 +1,42 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, PanelRight, X } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { api } from "@/components/client";
-import { ACTION_LABELS, STARTERS, canvasNote, canvasTitle, describeCanvas, type Action, type CanvasView, type Reply } from "@/lib/bounce/types";
+import { ACTION_LABELS, STARTERS, canvasNote, canvasTitle, describeCanvas, type Action, type CanvasView, type Change, type Done, type Reply, type Suggestion } from "@/lib/bounce/types";
+import { celebrate, celebrationFor } from "@/lib/celebrate";
 import { Canvas } from "./canvas";
 import { Spring } from "./spring";
+import { SuggestionCard, type Answer } from "./suggestion";
 
-interface Message { id: number; from: "you" | "bounce"; text: string; canvas?: CanvasView; next?: Action[]; /** The question to send again. */ retry?: string }
+interface Message { id: number; from: "you" | "bounce"; text: string; canvas?: CanvasView; next?: Action[]; suggestions?: Suggestion[]; /** The question to send again. */ retry?: string }
 
 const HIDDEN_ON = ["/welcome", "/login", "/signup", "/forgot-password", "/reset-password"];
 
 /** The helper: a button on every page, a chat, and a canvas beside it for what it looked up.
-    The suggested buttons are free look-ups; typed questions use AI. Chats aren't saved. */
+    The suggested buttons are free look-ups; typed questions use AI. Chats aren't saved.
+    Bounce can offer to change something, and only a button press here makes it happen. */
 export function Bounce() {
   const path = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [canvas, setCanvas] = useState<CanvasView | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [back, setBack] = useState<CanvasView | null>(null); // the list a job was opened from
   const [thinking, setThinking] = useState(false);
   const [text, setText] = useState("");
+  const [answers, setAnswers] = useState<Record<string, Answer>>({}); // what was said to each card, by message and position
   const input = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const nextId = useRef(0);
 
-  // Going to another page puts the canvas away, so the page can be seen. The chat stays open.
+  // Going to another page puts the canvas away, so the page can be seen. The chat stays open, except on a phone, where it covers the page.
   const [lastPath, setLastPath] = useState(path);
-  if (path !== lastPath) { setLastPath(path); setCanvas(null); setBack(null); }
+  if (path !== lastPath) { setLastPath(path); setCanvas(null); setBack(null); if (!window.matchMedia("(min-width: 768px)").matches) setOpen(false); }
 
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages, thinking, canvas]);
@@ -55,7 +60,11 @@ export function Bounce() {
     setCanvas(null);
     requestAnimationFrame(() => input.current?.focus());
   }
-  const say = (m: Omit<Message, "id">) => setMessages((all) => [...all, { id: nextId.current++, ...m }]);
+  function say(m: Omit<Message, "id">) {
+    const id = nextId.current++;
+    setMessages((all) => [...all, { id, ...m }]);
+    return id;
+  }
   function show(view: CanvasView, from: CanvasView | null = null) {
     setCanvas(view);
     setBack(from);
@@ -85,7 +94,7 @@ export function Bounce() {
     if (canvas && !window.matchMedia("(min-width: 1024px)").matches) setCanvas(null);
     const history = messages.filter((m) => m.text).slice(-8).map((m) => ({ from: m.from, text: m.text.slice(0, 4000) }));
     const seen = canvas ?? messages.findLast((m) => m.canvas)?.canvas;
-    void send(q, { question: q, history, showing: seen && describeCanvas(seen) }, q);
+    void send(q, { question: q, history, showing: seen && describeCanvas(seen), cards: cardsSoFar() }, q);
   }
   /** Opens a job in the canvas without adding to the chat. */
   async function openJob(id: string) {
@@ -96,9 +105,71 @@ export function Bounce() {
       say({ from: "bounce", text: (e as Error).message, next: STARTERS });
     }
   }
-  async function reloadToday() {
-    const r = await api<Reply>("/api/bounce", "POST", { action: "today" }).catch(() => null);
-    if (r) setCanvas(r.canvas ?? null);
+  /** Looks up what's in the canvas again after something changed. */
+  async function reloadCanvas() {
+    const view = canvas;
+    if (!view || (view.kind === "matches" && view.title !== "Best matches")) return;
+    const r = await api<Reply>("/api/bounce", "POST", { action: view.kind, id: view.kind === "job" ? view.job.id : undefined }).catch(() => null);
+    if (r) setCanvas((now) => (now === view ? r.canvas ?? null : now));
+  }
+
+  /** What was said to each card, so the AI knows what really happened. */
+  function cardsSoFar(): string | undefined {
+    const lines = messages.flatMap((m) => (m.suggestions ?? []).map((s, i) => {
+      const a = answers[`${m.id}-${i}`];
+      return `${s.title}: ${!a || a.state === "failed" ? "not answered yet" : { saving: "in progress", no: "they said no", done: "done", undone: "done, then undone" }[a.state]}`;
+    }));
+    return lines.length ? lines.slice(-10).join("\n").slice(-1500) : undefined;
+  }
+  const answer = (key: string, a: Answer) => setAnswers((all) => ({ ...all, [key]: a }));
+  async function accept(key: string, s: Suggestion) {
+    const c = s.change;
+    if (s.href) {
+      answer(key, { state: "done", done: { text: "Opened your job list.", link: { href: s.href, label: "Open it again" } } });
+      router.push(s.href);
+      return;
+    }
+    answer(key, { state: "saving" });
+    try {
+      let done: Done;
+      if (c.do === "prep") {
+        await api(`/api/jobs/${c.jobId}/prep`);
+        done = { text: "The interview research is ready.", link: { href: `/jobs/${c.jobId}#prep`, label: "Read it" } };
+      } else if (c.do === "resume") {
+        const r = await api<{ versionId: string }>(`/api/jobs/${c.jobId}/tailor`);
+        done = { text: "Your draft is ready to review.", link: { href: `/studio/${r.versionId}`, label: "Review it" } };
+      } else {
+        done = await api<Done>("/api/bounce", "POST", { accept: c });
+        if (c.do === "stage" && done.from) celebrate(celebrationFor(done.from, c.stage));
+      }
+      answer(key, { state: "done", done });
+      void reloadCanvas();
+      router.refresh();
+    } catch (e) {
+      answer(key, { state: "failed", error: (e as Error).message });
+    }
+  }
+  async function takeBack(key: string, done: Done) {
+    if (!done.undo) return;
+    answer(key, { state: "saving" });
+    try {
+      answer(key, { state: "undone", done: await api<Done>("/api/bounce", "POST", { takeBack: done.undo }) });
+      void reloadCanvas();
+      router.refresh();
+    } catch (e) {
+      answer(key, { state: "undone", done: { text: (e as Error).message } });
+    }
+  }
+  /** A button in the canvas. Free ones happen right away, with an undo. Ones that use AI show the card first. */
+  async function offer(change: Change) {
+    try {
+      const s = await api<Suggestion>("/api/bounce", "POST", { suggest: change });
+      if (canvas && !window.matchMedia("(min-width: 1024px)").matches) setCanvas(null);
+      const key = `${say({ from: "bounce", text: "", suggestions: [s] })}-0`;
+      if (change.do === "stage") await accept(key, s);
+    } catch (e) {
+      say({ from: "bounce", text: (e as Error).message });
+    }
   }
 
   if (!open) {
@@ -133,7 +204,7 @@ export function Bounce() {
           {messages.length === 0 && (
             <div className="space-y-1.5">
               <p className="text-lg font-semibold tracking-tight">Hi, I&apos;m Bounce.</p>
-              <p className="text-sm text-muted-foreground">I can look through your jobs and applications, and help you decide what to do next. I can&apos;t change anything or apply for you.</p>
+              <p className="text-sm text-muted-foreground">I can look through your jobs and applications, help you decide what to do next, and keep your list up to date. I always ask before I change anything, and I never apply for you.</p>
               <p className="text-sm text-muted-foreground">The buttons below are free. Questions you type use AI.</p>
             </div>
           )}
@@ -141,8 +212,13 @@ export function Bounce() {
             {messages.map((m) => (
               <li key={m.id} className={m.from === "you" ? "flex justify-end" : "space-y-3"}>
                 <span className="sr-only">{m.from === "you" ? "You: " : "Bounce: "}</span>
-                <p className={cn("text-[15px] leading-relaxed whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-foreground")}>{m.text}</p>
+                {m.text && <p className={cn("text-[15px] leading-relaxed whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-foreground")}>{m.text}</p>}
                 {m.canvas && <CanvasCard view={m.canvas} showing={canvas === m.canvas} onOpen={() => show(m.canvas!)} />}
+                {m.suggestions?.map((s, i) => {
+                  const key = `${m.id}-${i}`;
+                  const a = answers[key];
+                  return <SuggestionCard key={key} s={s} answer={a} onYes={() => void accept(key, s)} onNo={() => answer(key, { state: "no" })} onUndo={() => { if (a?.state === "done") void takeBack(key, a.done); }} />;
+                })}
                 {m.retry && <Button variant="outline" size="sm" onClick={() => ask(m.retry!)} disabled={thinking}>Try again</Button>}
               </li>
             ))}
@@ -171,7 +247,7 @@ export function Bounce() {
       </section>
       {canvas && (
         <Canvas
-          view={canvas} busy={thinking} onClose={closeCanvas} onJob={(id) => void openJob(id)} onAsk={ask} onChanged={() => void reloadToday()}
+          view={canvas} busy={thinking} onClose={closeCanvas} onJob={(id) => void openJob(id)} onAsk={ask} onChanged={() => void reloadCanvas()} onOffer={(c) => void offer(c)}
           onBack={back ? () => show(back) : undefined} backLabel={back ? canvasTitle(back) : undefined}
         />
       )}

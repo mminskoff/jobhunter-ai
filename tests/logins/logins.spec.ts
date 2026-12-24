@@ -410,6 +410,11 @@ test("Bounce only ever sees the jobs of the person asking", async ({ browser }) 
     expect(await (await ask(ana, { action })).text()).not.toContain("Bens Garage");
   }
   expect(await (await ask(ana, { action: "applications" })).text()).toContain("Anas Garage");
+  // Nor can they change it.
+  for (const data of [{ accept: { do: "stage", jobId: anas, stage: "Rejected" } }, { accept: { do: "note", jobId: anas, text: "Hi" } }, { suggest: { do: "resume", jobId: anas } }, { takeBack: { undo: "note", jobId: anas, text: "Hi" } }]) {
+    expect((await ask(ben, data)).status()).toBe(400);
+  }
+  expect((await ask(ana, { accept: { do: "note", jobId: anas, text: "Hi" } })).ok()).toBe(true);
   // Someone with no profile gets nothing.
   expect((await (await browser.newContext()).request.post("http://localhost:3110/api/bounce", { data: { action: "today" } })).status()).toBe(401);
 });
