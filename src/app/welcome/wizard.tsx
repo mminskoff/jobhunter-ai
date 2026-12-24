@@ -568,7 +568,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   "company job boards (Greenhouse, Lever, Workday and more)",
                   adzuna ? `Adzuna's job search near ${d.near || "you"}` : null,
                 ].filter(Boolean).join(" and ")}
-                {!adzuna ? ". Connect Adzuna in Settings for local jobs too" : ""}.
+                {!adzuna && !hosted ? ". Connect Adzuna in Settings for local jobs too" : ""}.
               </div>
               {createError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{createError}</p>}
             </div>
