@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { api, ErrorNote } from "@/components/client";
 
-type Feature = "tailor" | "judge" | "interviewPrep" | "coverLetter" | "emailTriage" | "casePicks" | "resumeRead" | "bounce";
+type Feature = "tailor" | "judge" | "interviewPrep" | "coverLetter" | "emailTriage" | "casePicks" | "resumeRead" | "bounce" | "practice";
 type Summary = { month: number; allTime: number; byFeature: { feature: Feature; usd: number; calls: number }[]; cap: number; paused: Record<Feature, boolean> };
 
 const LABELS: Record<Feature, string> = {
@@ -19,6 +19,7 @@ const LABELS: Record<Feature, string> = {
   casePicks: "Case-study picks",
   resumeRead: "Reading resumes (new profiles)",
   bounce: "Bounce, the helper",
+  practice: "Interview practice pointers",
 };
 const usd = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : `$${n.toFixed(2)}`);
 

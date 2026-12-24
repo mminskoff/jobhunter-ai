@@ -49,7 +49,8 @@ export function Bounce() {
     return () => main?.removeAttribute("inert");
   }, [covering]);
 
-  if (HIDDEN_ON.some((p) => path === p || path.startsWith(`${p}/`))) return null;
+  // The practice page has its own Bounce, and the button would cover the camera controls.
+  if (path.endsWith("/practice") || HIDDEN_ON.some((p) => path === p || path.startsWith(`${p}/`))) return null;
 
   function close() {
     setOpen(false);

@@ -130,6 +130,7 @@ function Job({ job, busy, onAsk, onOffer }: { job: JobFull; busy: boolean } & Pi
         <Button size="sm" variant="outline" disabled={busy} onClick={() => onAsk(talking ? `Help me get ready for my next call with ${job.company} about ${job.title}.` : `Is ${job.title} at ${job.company} a good fit for me?`)}>
           {talking ? "Help me get ready" : "Is it a good fit?"}
         </Button>
+        <Link href={`/jobs/${jobId}/practice`} className={buttonVariants({ size: "sm", variant: "outline" })}>Practice interview</Link>
         {fresh && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "stage", jobId, stage: "Interested" })}>Save job</Button>}
         {before && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "resume", jobId })}>Tailor my resume</Button>}
         {before && !fresh && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "stage", jobId, stage: "Applied" })}>I applied</Button>}
