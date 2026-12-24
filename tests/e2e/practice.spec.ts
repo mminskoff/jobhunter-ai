@@ -26,6 +26,20 @@ test("practice on camera: record, play back, check, and nothing is uploaded", as
   await expect(camera).toBeVisible();
   await expect.poll(() => camera.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
   await expect(page.getByTestId("bounce-open")).toBeHidden();
+  // It fills the screen, fits without scrolling, and the menu behind can't be reached.
+  expect(await page.getByTestId("practice-call").boundingBox()).toMatchObject({ x: 0, y: 0, width: 1440 });
+  expect(await page.getByTestId("practice-call").evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  await expect(page.locator("nav").first()).toHaveAttribute("inert", "");
+  const track = (kind: "Audio" | "Video") => camera.evaluate((v: HTMLVideoElement, k) => (v.srcObject as MediaStream)[k === "Audio" ? "getAudioTracks" : "getVideoTracks"]()[0].enabled, kind);
+  await page.getByRole("button", { name: "Mute", exact: true }).click();
+  await expect(page.getByText("You're muted")).toBeVisible();
+  expect(await track("Audio")).toBe(false);
+  await page.getByRole("button", { name: "Unmute" }).click();
+  expect(await track("Audio")).toBe(true);
+  await page.getByRole("button", { name: "Stop camera" }).click();
+  await expect(page.getByText("Your camera is off")).toBeVisible();
+  expect(await track("Video")).toBe(false);
+  await page.getByRole("button", { name: "Start camera" }).click();
   await page.getByRole("button", { name: "Record my answer" }).click();
   await expect(page.getByText(/Recording 0:0[1-9]/)).toBeVisible();
   await expect(page.getByTestId("bounce-character")).toHaveAttribute("data-mood", "listening");
@@ -51,10 +65,26 @@ test("practice on camera: record, play back, check, and nothing is uploaded", as
   await expect(take).toBeHidden();
 
   await page.evaluate(() => { (window as unknown as { cam: MediaStream }).cam = document.querySelector("video")!.srcObject as MediaStream; });
-  await page.getByRole("button", { name: "Finish now" }).click();
+  await page.getByRole("button", { name: "End practice" }).click();
   await expect(page.getByText("You practiced 1 answer")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { cam: MediaStream }).cam.getTracks().every((t) => t.readyState === "ended"))).toBe(true);
+  await expect(page.locator("nav").first()).not.toHaveAttribute("inert", "");
   expect(posts).toEqual([]);
+});
+
+test("the call fits small laptops and phones", async ({ page }) => {
+  for (const [width, height] of [[1280, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/jobs/${id}/practice`);
+    await page.getByRole("button", { name: "Start practice" }).click();
+    await expect(page.getByTestId("practice-camera")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record my answer" })).toBeInViewport();
+    const question = (await page.getByTestId("practice-question").boundingBox())!;
+    const bar = (await page.getByRole("group", { name: "Call controls" }).boundingBox())!;
+    expect(question.y + question.height).toBeLessThan(bar.y); // the controls never cover the question
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await shot(page, `call-${width}`);
+  }
 });
 
 test("no camera: a clear message, and typing works on a phone", async ({ page }) => {
@@ -64,7 +94,11 @@ test("no camera: a clear message, and typing works on a phone", async ({ page })
   await page.getByRole("button", { name: "Start practice" }).click();
   await expect(page.getByText(/didn't let us use the camera/)).toBeVisible();
   await page.getByText("By typing", { exact: true }).click();
+  const pick = page.getByLabel("What would you like to practice?");
+  await pick.selectOption({ label: "Tell me about a time you pushed back because you thought your boss was making the wrong call." });
   await page.getByRole("button", { name: "Start practice" }).click();
+  await expect(page.getByText("Question 1 of 1")).toBeVisible();
+  await expect(page.getByTestId("practice-question")).toContainText("pushed back");
   await page.getByLabel("Your answer in words").fill("We shipped it.");
   await page.getByRole("button", { name: "Quick check" }).click();
   await expect(page.getByTestId("practice-results")).toContainText("no number");

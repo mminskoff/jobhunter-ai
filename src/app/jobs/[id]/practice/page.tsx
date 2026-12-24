@@ -18,6 +18,7 @@ export default async function PracticePage({ params }: { params: Promise<{ id: s
   if (!job) notFound();
   const [prep, settings] = await Promise.all([getInterviewPrep(job.companyName), getSettings()]);
   const matching = job.matchJson ? (JSON.parse(job.matchJson) as MatchResult).matching : [];
+  const fields = settings.track.industries.length ? settings.track.industries : [settings.track.industry];
   const note = methodNote(job.companyName);
   return (
     <div className="space-y-2">
@@ -26,7 +27,7 @@ export default async function PracticePage({ params }: { params: Promise<{ id: s
         title="Practice interview"
         description={<>{job.title} at {job.companyName}. {note.text} {note.source && <a className="text-primary underline" href={note.source.url} target="_blank" rel="noreferrer">{note.source.label}</a>}</>}
       />
-      <Practice jobId={job.id} company={job.companyName} questions={buildQuestions({ likely: prep?.prep.likelyQuestions, matching })} ai={llmConfigured() && !settings.budget.paused.practice} />
+      <Practice jobId={job.id} company={job.companyName} mix={buildQuestions({ likely: prep?.prep.likelyQuestions, matching, fields })} ai={llmConfigured() && !settings.budget.paused.practice} />
     </div>
   );
 }

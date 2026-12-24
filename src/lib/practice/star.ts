@@ -1,11 +1,12 @@
 /* Interview practice with STAR: which questions to ask, and a free check of an answer. Plain code, no AI. */
+import { BY_FIELD, COMMON, type BankQuestion } from "./questions";
 
 export interface PracticeQuestion {
   text: string;
   /** What a good answer shows. */
   shows: string;
   /** Where the question comes from, so nothing looks more official than it is. */
-  from: "research" | "job" | "common";
+  from: "research" | "job" | "field" | "common";
 }
 
 export const STAR = [
@@ -15,29 +16,29 @@ export const STAR = [
   { key: "result", label: "Result", hint: "What changed because of it?" },
 ] as const;
 
-const COMMON: PracticeQuestion[] = [
-  { text: "Tell me about a piece of work you're proud of.", shows: "What good work looks like to you", from: "common" },
-  { text: "Tell me about a time you disagreed with someone at work. What did you do?", shows: "How you handle disagreement", from: "common" },
-  { text: "Tell me about a time something went wrong. What did you learn?", shows: "Owning a mistake and learning from it", from: "common" },
-  { text: "Tell me about a time you had to get something done without having everything you needed.", shows: "Working through a hard spot", from: "common" },
-  { text: "Tell me about a time you had too much to do. How did you decide what came first?", shows: "How you set priorities", from: "common" },
-  { text: "Tell me about a time you helped someone else do better work.", shows: "Helping the people around you", from: "common" },
-];
 /** Asks for a real story, so STAR fits. */
 const STORY = /\b(tell me about a time|describe a (time|situation|project)|give (me )?an example|walk (me|us) through a (time|project|decision)|a time (when|you))\b/i;
 
-/** Six at most: ones found in company research first, then one about this job, then common ones. */
-export function buildQuestions({ likely = [], matching = [] }: { likely?: string[]; matching?: string[] }): PracticeQuestion[] {
+const label = (qs: BankQuestion[], from: "field" | "common"): PracticeQuestion[] => qs.map(({ text, shows }) => ({ text, shows, from }));
+export const commonQuestions = () => label(COMMON, "common");
+
+/** Six for one job: from company research first, then this job, then the person's field, then the common ones on topics not covered yet. */
+export function buildQuestions({ likely = [], matching = [], fields = [] }: { likely?: string[]; matching?: string[]; fields?: string[] }): PracticeQuestion[] {
   const researched = likely
     .filter((q) => STORY.test(q))
-    .slice(0, 3)
+    .slice(0, 2)
     .map((q): PracticeQuestion => {
       const general = /^general:\s*/i.test(q);
       return { text: q.replace(/^general:\s*/i, ""), shows: "A real example from your work", from: general ? "common" : "research" };
     });
   const skill = matching.find((m) => !m.includes(": ") && m.length < 60);
   const job: PracticeQuestion[] = skill ? [{ text: `Tell me about a time this mattered in your work: ${skill}.`, shows: `${skill}, which this job asks for`, from: "job" }] : [];
-  return [...researched, ...job, ...COMMON].slice(0, 6);
+  const lists = fields.map((f) => BY_FIELD[f] ?? []);
+  const seen = new Set<string>();
+  // One from each field in turn, so someone with two fields hears both.
+  const field = [0, 1, 2].flatMap((n) => lists.flatMap((l) => l[n] ?? [])).filter((b) => !seen.has(b.theme) && seen.add(b.theme)).slice(0, 2);
+  const covered = new Set(field.map((b) => b.theme));
+  return [...researched, ...job, ...label(field, "field"), ...label(COMMON.filter((b) => !covered.has(b.theme)), "common")].slice(0, 6);
 }
 
 /** A company's own words about how to answer, only where we have the page to point to. */

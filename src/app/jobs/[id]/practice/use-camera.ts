@@ -26,6 +26,8 @@ function cameraProblem(e: unknown): string {
 /** Camera, recording and optional speech-to-text. The recording is kept in this tab's memory and is never uploaded. */
 export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWords: (text: string) => void }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [take, setTake] = useState<{ url: string; type: string } | null>(null);
@@ -85,6 +87,8 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
       if (gone.current) { s.getTracks().forEach((t) => t.stop()); return false; }
       live.current = s;
       setStream(s);
+      setMuted(false);
+      setHidden(false);
       return true;
     } catch (e) {
       setProblem(cameraProblem(e));
@@ -108,7 +112,19 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
     recorder.current = r;
     r.start();
     setRecording(true);
-    if (transcribe) listen();
+    if (transcribe && !muted) listen();
+  }
+
+  /** Muting also stops speech-to-text, which listens to the microphone on its own. */
+  function toggleMic() {
+    const next = !muted;
+    live.current?.getAudioTracks().forEach((t) => { t.enabled = !next; });
+    setMuted(next);
+    if (next) { const s = speech.current; speech.current = null; s?.abort(); } else if (recording && transcribe) listen();
+  }
+  function toggleCamera() {
+    live.current?.getVideoTracks().forEach((t) => { t.enabled = hidden; });
+    setHidden(!hidden);
   }
 
   function listen() {
@@ -136,5 +152,5 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
     s.start();
   }
 
-  return { stream, recording, seconds, take, problem, turnOn, turnOff, record, stop, deleteTake };
+  return { stream, muted, hidden, toggleMic, toggleCamera, recording, seconds, take, problem, turnOn, turnOff, record, stop, deleteTake };
 }

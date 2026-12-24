@@ -4,6 +4,7 @@ import { COACHES, chooseCoaches, filterCoaches, openDays } from "@/lib/coaches/e
 import { prisma } from "@/lib/db";
 import { upsertJob } from "@/lib/jobs/store";
 import { practiceFeedback } from "@/lib/practice/feedback";
+import { BY_FIELD, COMMON } from "@/lib/practice/questions";
 import { buildQuestions, methodNote, quickCheck } from "@/lib/practice/star";
 import { INDUSTRIES } from "@/lib/profiles/industries";
 import { DEFAULT_SETTINGS, getSettings, saveSettings } from "@/lib/settings";
@@ -18,6 +19,20 @@ describe("practice questions", () => {
     expect(qs.some((q) => q.text.includes("favorite tool"))).toBe(false);
   });
   it("still has six questions with nothing to go on", () => expect(buildQuestions({})).toHaveLength(6));
+  it("adds two from the person's field, and doesn't repeat a topic", () => {
+    const qs = buildQuestions({ fields: ["design"] });
+    expect(qs.filter((x) => x.from === "field").map((x) => x.text)).toEqual(BY_FIELD.design.slice(0, 2).map((x) => x.text));
+    expect(qs.some((x) => x.text === COMMON.find((c) => c.theme === "mistake")!.text)).toBe(false);
+    expect(buildQuestions({ fields: ["trades", "retail"] }).filter((x) => x.from === "field").map((x) => x.text)).toEqual([BY_FIELD.trades[0].text, BY_FIELD.retail[0].text]);
+    expect(buildQuestions({ fields: ["other"] })).toHaveLength(6);
+  });
+  it("has 15 common questions and three for every field the app knows", () => {
+    expect(COMMON).toHaveLength(15);
+    for (const i of INDUSTRIES) expect(BY_FIELD[i.id], i.id).toHaveLength(3);
+    const all = [...COMMON, ...Object.values(BY_FIELD).flat()].map((x) => x.text);
+    expect(new Set(all).size).toBe(all.length);
+    expect(COMMON.at(-1)!.text).toContain("pushed back");
+  });
   it("only names a company's method when there's a page to point to", () => {
     expect(methodNote("Amazon").source?.url).toContain("amazon.com");
     expect(methodNote("Amazonia Foods").source).toBeUndefined();
