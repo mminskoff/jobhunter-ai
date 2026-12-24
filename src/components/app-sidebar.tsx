@@ -100,7 +100,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         {item("/settings", "Settings", Settings)}
         <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground ring-1 ring-black/[0.04]">
           <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-emerald-500" : "bg-stone-300")} />
-          {llm ? "AI on" : "AI off · deterministic"}
+          {llm ? "AI on" : "AI off"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}
         </div>
       </div>

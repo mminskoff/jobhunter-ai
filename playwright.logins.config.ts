@@ -17,7 +17,7 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: false,
       stderr: "pipe",
-      env: { DATABASE_URL: "file:./logins-e2e.db", NEXT_DIST_DIR: ".next-logins", JOBHUNTER_HOSTED: "1", JOBHUNTER_PASSWORD: "", ANTHROPIC_API_KEY: "", ADZUNA_APP_ID: "", ADZUNA_APP_KEY: "", SUPABASE_URL: "http://localhost:3111", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" },
+      env: { DATABASE_URL: "file:./logins-e2e.db", NEXT_DIST_DIR: ".next-logins", JOBHUNTER_HOSTED: "1", JOBHUNTER_PASSWORD: "", ANTHROPIC_API_KEY: "", JOBHUNTER_BOUNCE: "1", ADZUNA_APP_ID: "", ADZUNA_APP_KEY: "", SUPABASE_URL: "http://localhost:3111", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test" },
     },
   ],
 });

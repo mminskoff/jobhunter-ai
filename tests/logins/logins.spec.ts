@@ -394,3 +394,22 @@ test("levels picked in the setup decide which jobs show", async ({ browser }) =>
   await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
   await expect(rows).toHaveCount(4);
 });
+
+test("Bounce only ever sees the jobs of the person asking", async ({ browser }) => {
+  const add = async (page: Page, companyName: string) => (await (await page.request.post("/api/jobs", { data: { title: "Automotive Technician", companyName, location: "Austin, TX", description: "Repair brakes and engines in our Austin shop with a team of technicians. ".repeat(4) } })).json()).id as string;
+  const ask = (page: Page, data: object) => page.request.post("/api/bounce", { data });
+  const [ana, ben] = [await newPerson(browser, "Ana Bounce"), await newPerson(browser, "Ben Bounce")];
+  const [anas, bens] = [await add(ana, "Anas Garage"), await add(ben, "Bens Garage")];
+  await ana.request.post(`/api/applications/${anas}`, { data: { status: "Applied" } });
+
+  expect((await ask(ana, { action: "job", id: anas })).ok()).toBe(true);
+  expect((await ask(ben, { action: "job", id: anas })).ok()).toBe(false);
+  expect((await ask(ana, { action: "job", id: bens })).ok()).toBe(false);
+  for (const action of ["today", "matches", "applications"]) {
+    expect(await (await ask(ben, { action })).text()).not.toContain("Anas Garage");
+    expect(await (await ask(ana, { action })).text()).not.toContain("Bens Garage");
+  }
+  expect(await (await ask(ana, { action: "applications" })).text()).toContain("Anas Garage");
+  // Someone with no profile gets nothing.
+  expect((await (await browser.newContext()).request.post("http://localhost:3110/api/bounce", { data: { action: "today" } })).status()).toBe(401);
+});

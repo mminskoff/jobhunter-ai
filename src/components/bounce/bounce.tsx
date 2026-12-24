@@ -5,35 +5,34 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, PanelRight, X } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { STARTERS, canvasNote, canvasTitle, sampleReply, type CanvasView } from "@/lib/bounce/sample";
-import { Canvas, SampleTag } from "./canvas";
+import { api } from "@/components/client";
+import { ACTION_LABELS, STARTERS, canvasNote, canvasTitle, describeCanvas, type Action, type CanvasView, type Reply } from "@/lib/bounce/types";
+import { Canvas } from "./canvas";
 import { Spring } from "./spring";
 
-interface Message { id: number; from: "you" | "bounce"; text: string; canvas?: CanvasView; next?: string[] }
+interface Message { id: number; from: "you" | "bounce"; text: string; canvas?: CanvasView; next?: Action[]; /** The question to send again. */ retry?: string }
 
-const THINK_MS = 900;
 const HIDDEN_ON = ["/welcome", "/login", "/signup", "/forgot-password", "/reset-password"];
 
-/** The helper: a button on every page, a chat, and a canvas beside it for whatever it makes.
-    Preview only: every answer is made up (src/lib/bounce/sample.ts). */
+/** The helper: a button on every page, a chat, and a canvas beside it for what it looked up.
+    The suggested buttons are free look-ups; typed questions use AI. Chats aren't saved. */
 export function Bounce() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [canvas, setCanvas] = useState<CanvasView | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [back, setBack] = useState<CanvasView | null>(null); // the list a job was opened from
   const [thinking, setThinking] = useState(false);
   const [text, setText] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const nextId = useRef(0);
 
   // Going to another page puts the canvas away, so the page can be seen. The chat stays open.
   const [lastPath, setLastPath] = useState(path);
-  if (path !== lastPath) { setLastPath(path); setCanvas(null); }
+  if (path !== lastPath) { setLastPath(path); setCanvas(null); setBack(null); }
 
-  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages, thinking, canvas]);
 
@@ -56,19 +55,50 @@ export function Bounce() {
     setCanvas(null);
     requestAnimationFrame(() => input.current?.focus());
   }
+  const say = (m: Omit<Message, "id">) => setMessages((all) => [...all, { id: nextId.current++, ...m }]);
+  function show(view: CanvasView, from: CanvasView | null = null) {
+    setCanvas(view);
+    setBack(from);
+  }
+
+  async function send(shown: string, body: object, retry?: string) {
+    if (thinking) return;
+    say({ from: "you", text: shown });
+    setThinking(true);
+    try {
+      const r = await api<Reply>("/api/bounce", "POST", body);
+      say({ from: "bounce", ...r });
+      // On a phone there's room for one at a time, so the answer stays up and its card opens the canvas.
+      if (r.canvas && window.matchMedia("(min-width: 1024px)").matches) show(r.canvas);
+    } catch (e) {
+      say({ from: "bounce", text: (e as Error).message, next: STARTERS, retry });
+    } finally {
+      setThinking(false);
+    }
+  }
+  const press = (a: Exclude<Action, "job">) => send(ACTION_LABELS[a], { action: a });
   function ask(question: string) {
     const q = question.trim();
     if (!q || thinking) return;
     setText("");
-    setMessages((m) => [...m, { id: nextId.current++, from: "you", text: q }]);
-    setThinking(true);
-    timer.current = setTimeout(() => {
-      const r = sampleReply(q);
-      setMessages((m) => [...m, { id: nextId.current++, from: "bounce", ...r }]);
-      setThinking(false);
-      // On a phone there's room for one at a time, so the answer stays up and its card opens the canvas.
-      if (r.canvas && window.matchMedia("(min-width: 1024px)").matches) setCanvas(r.canvas);
-    }, THINK_MS);
+    // On a phone, go back to the chat to see the answer.
+    if (canvas && !window.matchMedia("(min-width: 1024px)").matches) setCanvas(null);
+    const history = messages.filter((m) => m.text).slice(-8).map((m) => ({ from: m.from, text: m.text.slice(0, 4000) }));
+    const seen = canvas ?? messages.findLast((m) => m.canvas)?.canvas;
+    void send(q, { question: q, history, showing: seen && describeCanvas(seen) }, q);
+  }
+  /** Opens a job in the canvas without adding to the chat. */
+  async function openJob(id: string) {
+    try {
+      const r = await api<Reply>("/api/bounce", "POST", { action: "job", id });
+      if (r.canvas) show(r.canvas, canvas);
+    } catch (e) {
+      say({ from: "bounce", text: (e as Error).message, next: STARTERS });
+    }
+  }
+  async function reloadToday() {
+    const r = await api<Reply>("/api/bounce", "POST", { action: "today" }).catch(() => null);
+    if (r) setCanvas(r.canvas ?? null);
   }
 
   if (!open) {
@@ -80,7 +110,7 @@ export function Bounce() {
   }
 
   const last = messages.at(-1);
-  const choices = thinking ? [] : last ? last.next ?? [] : STARTERS;
+  const choices = (thinking ? [] : last ? last.next ?? [] : STARTERS).filter((a) => a !== "job");
   return (
     <aside
       aria-label="Bounce"
@@ -95,7 +125,7 @@ export function Bounce() {
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
           <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary"><Spring className="size-5" /></span>
           <h2>Bounce</h2>
-          <SampleTag />
+          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">Beta</span>
           <Button variant="ghost" size="icon" className="ml-auto size-11 md:size-9" aria-label="Close Bounce" onClick={close}><X /></Button>
         </header>
 
@@ -103,7 +133,8 @@ export function Bounce() {
           {messages.length === 0 && (
             <div className="space-y-1.5">
               <p className="text-lg font-semibold tracking-tight">Hi, I&apos;m Bounce.</p>
-              <p className="text-sm text-muted-foreground">I can help with your job search. This is a sample chat with made-up jobs, so nothing here is yours yet.</p>
+              <p className="text-sm text-muted-foreground">I can look through your jobs and applications, and help you decide what to do next. I can&apos;t change anything or apply for you.</p>
+              <p className="text-sm text-muted-foreground">The buttons below are free. Questions you type use AI.</p>
             </div>
           )}
           <ul className="space-y-5">
@@ -111,7 +142,8 @@ export function Bounce() {
               <li key={m.id} className={m.from === "you" ? "flex justify-end" : "space-y-3"}>
                 <span className="sr-only">{m.from === "you" ? "You: " : "Bounce: "}</span>
                 <p className={cn("text-[15px] leading-relaxed whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-foreground")}>{m.text}</p>
-                {m.canvas && <CanvasCard view={m.canvas} showing={canvas?.kind === m.canvas.kind} onOpen={() => setCanvas(m.canvas!)} />}
+                {m.canvas && <CanvasCard view={m.canvas} showing={canvas === m.canvas} onOpen={() => show(m.canvas!)} />}
+                {m.retry && <Button variant="outline" size="sm" onClick={() => ask(m.retry!)} disabled={thinking}>Try again</Button>}
               </li>
             ))}
           </ul>
@@ -122,7 +154,7 @@ export function Bounce() {
         <div className="shrink-0 space-y-3 border-t p-4">
           {choices.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Things to ask">
-              {choices.map((c) => <Button key={c} variant="outline" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px] whitespace-normal" onClick={() => ask(c)}>{c}</Button>)}
+              {choices.map((c) => <Button key={c} variant="outline" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px] whitespace-normal" onClick={() => void press(c)}>{ACTION_LABELS[c]}</Button>)}
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
@@ -137,7 +169,12 @@ export function Bounce() {
           </form>
         </div>
       </section>
-      {canvas && <Canvas view={canvas} onView={setCanvas} onClose={closeCanvas} />}
+      {canvas && (
+        <Canvas
+          view={canvas} busy={thinking} onClose={closeCanvas} onJob={(id) => void openJob(id)} onAsk={ask} onChanged={() => void reloadToday()}
+          onBack={back ? () => show(back) : undefined} backLabel={back ? canvasTitle(back) : undefined}
+        />
+      )}
     </aside>
   );
 }

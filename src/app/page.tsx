@@ -133,7 +133,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </ol>
       </Card>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid gap-4 *:min-w-0 lg:grid-cols-3">
         <Card className="gap-0 py-0 lg:col-span-2">
           <div className="flex items-center justify-between border-b px-5 py-3">
             <div>

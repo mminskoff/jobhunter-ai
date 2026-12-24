@@ -82,7 +82,7 @@ export interface TrackPrefs {
 
 export interface BudgetPrefs {
   monthlyCapUsd: number;
-  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean; emailTriage: boolean; casePicks: boolean; resumeRead: boolean };
+  paused: { tailor: boolean; judge: boolean; interviewPrep: boolean; coverLetter: boolean; emailTriage: boolean; casePicks: boolean; resumeRead: boolean; bounce: boolean };
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -101,7 +101,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoRefresh: true,
   celebrations: true,
   track: { kind: "design", industry: "design", industries: [], roles: [], levels: [], specifics: [], near: "", radiusMiles: 25, workTypes: [], schedule: [], pay: { min: 0, period: "year" }, years: 0, limits: [] },
-  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false, resumeRead: false } },
+  budget: { monthlyCapUsd: 25, paused: { tailor: false, judge: false, interviewPrep: false, coverLetter: false, emailTriage: false, casePicks: false, resumeRead: false, bounce: false } },
 };
 
 function merge<T>(base: T, over: unknown): T {

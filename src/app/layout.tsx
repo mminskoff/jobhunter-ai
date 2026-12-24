@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const profiles = await profileList(activeProfile);
   const celebrations = await getSettings().then((s) => s.celebrations).catch(() => true);
   const spend = llmConfigured() ? await spendSummary().then((x) => usd(x.month)).catch(() => null) : null;
-  const bounce = process.env.JOBHUNTER_BOUNCE === "1"; // preview with made-up answers: staging only
+  const bounce = process.env.JOBHUNTER_BOUNCE === "1"; // not in the live app yet
   return (
     <html lang="en">
       <body className="min-h-screen">
@@ -59,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className={bounce ? "mx-auto w-full max-w-7xl pb-20" : "mx-auto w-full max-w-7xl"}>{children}</div>
             </main>
           </div>
-          {bounce && <Bounce />}
+          {bounce && <Bounce key={activeProfile} />}
           <Celebrations enabled={celebrations} />
         </TooltipProvider>
       </body>

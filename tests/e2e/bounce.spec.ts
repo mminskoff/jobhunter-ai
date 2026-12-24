@@ -1,32 +1,55 @@
-import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import { expect, test, type Page } from "@playwright/test";
 
+/* AI is off in this copy, so these cover the free buttons, the canvas, and what a typed question says without AI. */
 const SHOTS = process.env.BOUNCE_SHOTS;
+const db = new PrismaClient({ datasources: { db: { url: "file:./e2e.db" } } });
+const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
-test("chat and canvas show side by side, and the page comes back", async ({ page }) => {
+test.beforeAll(async ({ request }) => {
+  await request.get("/api/health");
+  const text = "Lead our design system in Figma with engineers. Accessibility, prototyping and enterprise SaaS experience. 8+ years of experience. ".repeat(4);
+  const add = async (title: string, companyName: string) => (await (await request.post("/api/jobs", { data: { title, companyName, location: "Remote - US", description: text } })).json()).id as string;
+  await add("Staff Product Designer, Design Systems", "Lantern Goods");
+  await add("Senior Product Designer", "Maple Street Works");
+  const quiet = await add("Senior Product Designer, Platform", "Fern and Field");
+  expect((await request.post(`/api/applications/${quiet}`, { data: { status: "Applied" } })).ok()).toBe(true);
+  const long = new Date(Date.now() - 12 * 86_400_000);
+  await db.application.update({ where: { jobId: quiet }, data: { appliedAt: long } });
+  await db.statusHistory.updateMany({ where: { application: { jobId: quiet } }, data: { at: long } });
+});
+test.afterAll(async () => {
+  await db.job.deleteMany({ where: { companyName: { in: ["Lantern Goods", "Maple Street Works", "Fern and Field"] } } });
+  await db.$disconnect();
+});
+
+test("chat and canvas show side by side, cards open, and the page comes back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/jobs");
   await page.getByTestId("bounce-open").click();
   await expect(page.getByLabel("Ask Bounce")).toBeFocused();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/1-chat.png` });
+  await shot(page, "1-chat");
   await page.getByRole("button", { name: "Show my best matches" }).click();
-  await expect(page.getByText("Thinking…")).toBeVisible();
 
   const canvas = page.getByTestId("bounce-canvas");
   await expect(canvas.getByRole("heading", { name: "Best matches" })).toBeVisible();
-  await expect(page.getByLabel("Chat with Bounce")).toBeVisible();
   const chatBox = (await page.getByLabel("Chat with Bounce").boundingBox())!;
   const canvasBox = (await canvas.boundingBox())!;
   expect(chatBox.x + chatBox.width).toBeLessThanOrEqual(canvasBox.x + 1);
-  await expect(canvas.getByText("Sample", { exact: true })).toBeVisible();
   await expect(page.locator("main")).toHaveAttribute("inert", "");
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-canvas.png` });
+  await expect(canvas.getByRole("button", { name: /Fern and Field/ })).toBeHidden(); // already applied
+  await shot(page, "2-matches");
 
-  await canvas.getByRole("button", { name: /Maple Street/ }).click();
-  await expect(canvas.getByText("Worth checking first")).toBeVisible();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-job.png` });
+  await canvas.getByRole("button", { name: /Lantern Goods/ }).click();
+  await expect(canvas.getByText("On your resume", { exact: true })).toBeVisible();
+  await shot(page, "3-job");
+  await canvas.getByRole("button", { name: "Best matches" }).click();
+  await expect(canvas.getByRole("button", { name: /Maple Street Works/ })).toBeVisible();
+  await canvas.getByRole("button", { name: /Lantern Goods/ }).click();
 
-  // The menu still works, and going to a page puts the canvas away.
-  await page.getByRole("link", { name: "Companies", exact: true }).click();
+  // Opening the real page puts the canvas away and keeps the chat.
+  await canvas.getByRole("link", { name: "Open the full job" }).click();
+  await expect(page).toHaveURL(/\/jobs\/\w+/);
   await expect(canvas).toBeHidden();
   await expect(page.getByLabel("Chat with Bounce")).toBeVisible();
   await expect(page.locator("main")).not.toHaveAttribute("inert", "");
@@ -34,13 +57,26 @@ test("chat and canvas show side by side, and the page comes back", async ({ page
   await expect(page.getByTestId("bounce-open")).toBeFocused();
 });
 
-test("it says so when it can't answer, and Enter sends", async ({ page }) => {
+test("today's plan has working buttons, and following up takes it off the list", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByTestId("bounce-open").click();
-  await page.getByLabel("Ask Bounce").fill("Will I get the job?");
-  await page.getByLabel("Ask Bounce").press("Enter");
-  await expect(page.getByText(/This is only a sample/)).toBeVisible();
-  await expect(page.getByTestId("bounce-canvas")).toBeHidden();
+  await page.getByRole("button", { name: "What should I do today?" }).click();
+  const canvas = page.getByTestId("bounce-canvas");
+  const item = canvas.getByRole("listitem").filter({ hasText: "Follow up with Fern and Field" });
+  await expect(item).toBeVisible();
+  await shot(page, "4-today");
+
+  // "Help me write it" asks in the chat. With AI off it says so, and the free buttons are offered.
+  await item.getByRole("button", { name: "Help me write it" }).click();
+  await expect(page.getByText(/Typed questions need AI/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await item.getByRole("button", { name: "I followed up" }).click();
+  await expect(item).toBeHidden();
+
+  await page.getByRole("button", { name: "Where do my applications stand?" }).click();
+  await canvas.getByRole("button", { name: /Fern and Field/ }).click();
+  await expect(canvas.getByText("Stage: Applied")).toBeVisible();
 });
 
 test("on a phone the chat and canvas take turns", async ({ page }) => {
@@ -50,11 +86,10 @@ test("on a phone the chat and canvas take turns", async ({ page }) => {
   await page.getByRole("button", { name: "What should I do today?" }).click();
   const card = page.getByRole("button", { name: /Your plan for today/ });
   await expect(card).toBeVisible();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-phone-chat.png` });
   await card.click();
   await expect(page.getByTestId("bounce-canvas")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/5-phone-canvas.png` });
+  expect(await page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > 391).map((e) => `${e.closest("main") ? "PAGE" : "BOUNCE"} ${e.tagName} ${String(e.className).slice(0, 90)} ${Math.round(e.getBoundingClientRect().right)}`))).toEqual([]);
+  await shot(page, "5-phone");
   await page.getByRole("button", { name: "Chat", exact: true }).click();
   await expect(card).toBeVisible();
 });
