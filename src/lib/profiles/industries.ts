@@ -2,7 +2,7 @@
    (every word of a phrase must appear in the job title). People can add their own roles too. */
 
 /** Headings for the list of fields, in order. */
-export const FIELD_GROUPS = ["Tech and design", "Business and office", "Health, education and community", "Trades, building and driving", "Stores, food and services"] as const;
+export const FIELD_GROUPS = ["Product, design and tech", "Business and office", "Health, education and community", "Trades, building and driving", "Stores, food and services"] as const;
 
 export interface RolePreset {
   label: string;
@@ -45,7 +45,7 @@ export const INDUSTRIES: IndustryPreset[] = [
     id: "design",
     label: "Design & UX",
     blurb: "Product, UX, graphic, brand",
-    group: "Tech and design",
+    group: "Product, design and tech",
     icon: "Palette",
     roles: [
       r("Product Designer", "product design"),
@@ -63,7 +63,7 @@ export const INDUSTRIES: IndustryPreset[] = [
     id: "tech",
     label: "Software development",
     blurb: "Engineers, mobile, testing",
-    group: "Tech and design",
+    group: "Product, design and tech",
     icon: "Code",
     roles: [
       r("Software Engineer", "software developer", "full stack engineer", "backend engineer", "frontend engineer"),
@@ -78,7 +78,7 @@ export const INDUSTRIES: IndustryPreset[] = [
     id: "product",
     label: "Product & program management",
     blurb: "Product, program, project managers",
-    group: "Tech and design",
+    group: "Product, design and tech",
     icon: "Compass",
     roles: [
       together("Product Manager", "product management", "product owner"),
@@ -94,7 +94,7 @@ export const INDUSTRIES: IndustryPreset[] = [
     id: "data",
     label: "Data & AI",
     blurb: "Analysts, data science, AI",
-    group: "Tech and design",
+    group: "Product, design and tech",
     icon: "Database",
     roles: [
       r("Data Analyst", "business analyst", "analytics analyst"),
@@ -109,7 +109,7 @@ export const INDUSTRIES: IndustryPreset[] = [
     id: "it",
     label: "IT & cybersecurity",
     blurb: "Help desk, networks, security",
-    group: "Tech and design",
+    group: "Product, design and tech",
     icon: "Monitor",
     roles: [
       r("IT Support", "help desk", "it technician", "desktop support"),

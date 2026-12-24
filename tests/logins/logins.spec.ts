@@ -336,9 +336,10 @@ test("levels picked in the setup decide which jobs show", async ({ browser }) =>
   await page.getByTestId("wiz-near").fill("Austin, TX");
   await page.getByTestId("wiz-next").click();
   // Design sits right beside software, under the same heading.
-  const techGroup = page.getByRole("region", { name: "Tech and design" });
+  const techGroup = page.getByRole("region", { name: "Product, design and tech" });
   await expect(techGroup.getByRole("button")).toHaveCount(5);
   await expect(page.getByRole("group", { name: "Industry" }).getByRole("heading")).toHaveCount(6);
+  await page.waitForTimeout(600); // the step slides in
   await page.screenshot({ path: "test-results/fields.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "test-results/fields-phone.png", fullPage: true });
