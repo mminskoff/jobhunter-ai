@@ -24,9 +24,9 @@ export function plainFollowUp(answer: string): string | null {
   const [length, mine] = quickCheck(answer);
   if (answer.trim().split(/\s+/).length < 40) return "Can you tell me more about what you did?";
   if (!mine.ok) return "What was your own part in that?";
-  if (!/\b(result|in the end|ended|finally|turned out|because of (that|this)|led to|increased|decreased|saved|improved|learned)\b/i.test(answer)) return "How did it turn out?";
+  if (!/\b(result|in the end|ended|finally|turned out|because of (that|this)|led to|increased|decreased|saved|improved|learned|went from|dropped|grew|shipped|passed)\b/i.test(answer)) return "How did it turn out?";
   return length.ok ? "Looking back, what would you do differently?" : null;
 }
 
 /** Words that mean the interview should stop and be kind instead. */
-export const needsCare = (text: string) => /\b(kill(ing)? myself|suicid(e|al)|end(ing)? my life|hurt(ing)? myself|don'?t want to (live|be alive))\b/i.test(text);
+export const needsCare = (text: string) => /\b(kill(ing)? myself|suicid(e|al)|end(ing)? my life|hurt(ing)? myself|don'?t want to (live|be alive)|no reason to live|better off (without me|dead)|(don'?t|do not) (really )?see the point (of|in) (living|going on|being here any ?more))\b/i.test(text);

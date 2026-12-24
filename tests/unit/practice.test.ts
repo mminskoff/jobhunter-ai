@@ -72,6 +72,8 @@ describe("mock interview", () => {
   });
   it("notices when someone needs care, but not everyday words", () => {
     expect(needsCare("some days I want to end my life")).toBe(true);
+    expect(needsCare("I don't really see the point of being here anymore")).toBe(true);
+    expect(needsCare("I didn't see the point of the meeting, and we were better off without it")).toBe(false);
     expect(needsCare("that deadline was killing us, and it hurt the team")).toBe(false);
   });
 });

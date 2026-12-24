@@ -34,6 +34,13 @@ function card(j: Job): JobCard {
 export interface JobSearch { q?: string; remote?: "remote" | "hybrid" | "onsite"; location?: string; minPay?: number; sort?: "score" | "newest" | "salary"; limit?: number }
 
 /** Open jobs that fit what they're looking for and that they haven't started on, best first. */
+/** Saved jobs by company or title, whatever their stage and even if the Jobs page hides them. For when someone names one. */
+export async function findSaved(q: string, limit = 5): Promise<JobCard[]> {
+  const name = q.trim();
+  if (name.length < 2) return [];
+  return (await prisma.job.findMany({ where: { OR: [{ companyName: { contains: name } }, { title: { contains: name } }] }, orderBy: { discoveredAt: "desc" }, take: limit })).map(card);
+}
+
 export async function findJobs(s: JobSearch = {}): Promise<JobCard[]> {
   const settings = await getSettings();
   const narrowed = Boolean(s.q || s.remote || s.location || s.minPay);

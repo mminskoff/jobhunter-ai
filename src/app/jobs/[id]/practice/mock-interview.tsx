@@ -190,7 +190,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
       <Card className="max-w-2xl gap-4 p-6" role="alert">
         <h2>Let&apos;s stop here. You matter more than this.</h2>
         <p className="text-[15px]">It sounds like things may be very heavy right now. In the US you can call or text <a className="font-semibold text-primary underline" href="tel:988">988</a> any time, for free, and talk with someone. If you&apos;re in danger, call 911.</p>
-        <div><Button variant="outline" onClick={onLeave}>Close practice</Button></div>
+        <div><Button variant="outline" onClick={onLeave}>Close practice</Button> {turns.length > 0 && <Button variant="ghost" onClick={() => setOver("review")}>I&apos;m okay, show my answers</Button>}</div>
       </Card>
     );
   }

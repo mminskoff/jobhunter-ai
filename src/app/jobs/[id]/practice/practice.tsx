@@ -113,7 +113,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: 
         <Card className="gap-6 p-6">
           <fieldset className="space-y-3">
             <legend className="mb-3 text-[15px] font-semibold">What kind of practice?</legend>
-            <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Uses AI, for a few cents." : ""}`} />
+            <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Uses AI, for about 2¢." : ""}`} />
             <Choice name="kind" checked={kind === "drill"} onChange={() => setKind("drill")} label="One question at a time" help="Record an answer, play it back, and try it again." />
           </fieldset>
           {kind === "drill" && <div className="space-y-1.5">

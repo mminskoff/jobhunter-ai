@@ -36,6 +36,7 @@ const REVIEW = `You are Bounce, a kind interview coach. Someone just finished a 
 Rules
 - No scores, grades or predictions about getting the job.
 - If something is missing, ask for the real detail.
+- If anything suggests they may hurt themselves, use "worked" to say kindly that they matter and can call or text 988 in the US right now, and keep the rest gentle.
 ${RULES}`;
 
 type Req = Anthropic.MessageCreateParamsNonStreaming;

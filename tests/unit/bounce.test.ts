@@ -47,6 +47,12 @@ describe("Bounce look-ups", () => {
     expect(found).not.toContain(ids.quiet);
     expect(found).not.toContain(ids.no);
   });
+  it("finds a job by name even if it's outside the usual search or already tracked", async () => {
+    const s = script(reply([use("find_jobs", { q: "Bounce Quiet" })], "tool_use"), reply([{ type: "text", text: "Here it is." }]));
+    const r = await askBounce({ question: "help me get ready for Bounce Quiet", history: [] }, s.create);
+    expect(r.canvas).toMatchObject({ kind: "matches", jobs: [{ id: ids.quiet }] });
+    expect(JSON.stringify(s.sent[1].messages.at(-1))).toContain("already be tracked");
+  });
   it("shows stages and follow-ups that are due", async () => {
     const rows = (await myApplications()).flatMap((s) => s.items);
     expect(rows.find((r) => r.jobId === ids.quiet)).toMatchObject({ status: "Applied", due: true, note: "Quiet for 12 days, time to follow up" });

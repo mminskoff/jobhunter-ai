@@ -8,7 +8,7 @@ import { BudgetBlocked, assertBudget, recordUsage } from "../spend";
 import { describeLlmError } from "../tailor/llm";
 import { localDate } from "../text";
 import { ChangeInput, FilterInput, SETTABLE, suggest } from "./changes";
-import { findJobs, getJob, jobText, myApplications, myProfile, todayPlan } from "./lookups";
+import { findJobs, findSaved, getJob, jobText, myApplications, myProfile, todayPlan } from "./lookups";
 import type { Action, CanvasView, Change, JobFull, Reply, Suggestion, Turn } from "./types";
 
 export const BOUNCE_MODEL = "claude-sonnet-5-6";
@@ -90,7 +90,14 @@ function changeFrom(name: string, raw: unknown): Change | null {
 async function lookUp(name: string, raw: unknown, shown: Shown): Promise<unknown> {
   if (name === "find_jobs") {
     const input = JobSearchInput.parse(raw);
-    const jobs = await findJobs(input);
+    let jobs = await findJobs(input);
+    if (!jobs.length && input.q) {
+      jobs = await findSaved(input.q);
+      if (jobs.length) {
+        shown.view = { kind: "matches", title: "Jobs I found", jobs };
+        return { jobs, note: "None are in their usual search. These are saved jobs with that name, which may not fit their filters or may already be tracked. Check my_applications for the stage." };
+      }
+    }
     if (jobs.length) shown.view = { kind: "matches", title: input.q || input.remote || input.location || input.minPay ? "Jobs I found" : "Best matches", jobs };
     return { jobs };
   }
