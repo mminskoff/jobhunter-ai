@@ -17,7 +17,7 @@ export function cleanSearch(b: Partial<SearchInput>): SearchInput {
   return {
     near: String(b.near ?? "").trim().slice(0, 80),
     industry: String(b.industry ?? "other"),
-    industries: clean(b.industries).slice(0, 5),
+    industries: clean(b.industries),
     roles: clean(b.roles).slice(0, 8),
     levels: PICKABLE_LEVELS.filter((l) => clean(b.levels).includes(l)),
     specifics: clean(b.specifics),

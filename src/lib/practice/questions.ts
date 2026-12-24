@@ -74,4 +74,75 @@ export const BY_FIELD: Record<string, BankQuestion[]> = {
     q("change", "Tell me about a time you changed a lesson to fit a student's needs.", "Adjusting to people"),
     q("persuade", "Tell me about a time you got a parent or guardian involved in their child's learning.", "Bringing people along"),
   ],
+  // Written by us when the fields were split up, on the same topics as the researched ones.
+  product: [
+    q("persuade", "Tell me about a time you got a team to agree on what to build, or what to leave out.", "Bringing people along"),
+    q("deadline", "Tell me about a project that was going to miss its date. What did you do?", "Staying calm when plans change"),
+    q("unclear", "Tell me about a time you had to choose what came first without enough information.", "Judgment when things are unclear"),
+  ],
+  data: [
+    q("problem", "Tell me about a time the numbers didn't look right. How did you find out why?", "Working through a problem step by step"),
+    q("explain", "Tell me about a time you explained a finding to someone who isn't a data person.", "Making things clear"),
+    q("change", "Tell me about a time your work changed a decision.", "That your work made a difference"),
+  ],
+  it: [
+    q("problem", "Tell me about an outage or a tricky problem you tracked down.", "Clear thinking under pressure"),
+    q("upset", "Tell me about a time you helped a frustrated person with their computer or account.", "Patience and care"),
+    q("safety", "Tell me about a security risk you spotted. What did you do about it?", "That people can trust you"),
+  ],
+  marketing: [
+    q("mistake", "Tell me about a campaign or piece of work that fell flat. What did you change?", "Learning from what went wrong"),
+    q("problem", "Tell me about a time you worked out what an audience really cared about.", "Understanding people"),
+    q("feedback", "Tell me about a time someone wanted big changes to your work. What did you do?", "Taking feedback well"),
+  ],
+  sales: [
+    q("persuade", "Tell me about a deal that was hard to win. How did you do it?", "Listening, then helping"),
+    q("mistake", "Tell me about a sale or client you lost. What did you learn?", "Learning from what went wrong"),
+    q("upset", "Tell me about a time you saved a client who was ready to leave.", "Building trust"),
+  ],
+  finance: [
+    q("problem", "Tell me about an error you caught in the numbers. How did you handle it?", "Care with details"),
+    q("deadline", "Tell me about a month end or deadline that was very tight. How did you get through it?", "How you work under pressure"),
+    q("boss", "Tell me about a time someone wanted you to do something that wasn't by the book.", "That people can trust you"),
+  ],
+  hr: [
+    q("upset", "Tell me about a hard conversation you had with an employee.", "Honesty with kindness"),
+    q("safety", "Tell me about a time you had to keep something private at work.", "That people can trust you"),
+    q("persuade", "Tell me about a time you and a hiring manager wanted different people.", "Handling disagreement"),
+  ],
+  legal: [
+    q("problem", "Tell me about a detail you caught that others had missed.", "Care with details"),
+    q("priorities", "Tell me about a time several cases or requests were due at once.", "Good judgment about what matters"),
+    q("explain", "Tell me about a time you explained a rule or contract in plain words.", "Making things clear"),
+  ],
+  social: [
+    q("upset", "Tell me about a time you helped someone in a crisis.", "Staying calm and kind"),
+    q("boss", "Tell me about a time you had to set a limit with someone you were helping.", "Healthy boundaries"),
+    q("persuade", "Tell me about a time you got someone a service that was hard to get.", "Standing up for people"),
+  ],
+  construction: [
+    q("safety", "Tell me about a time you stopped work, or spoke up, because something wasn't safe.", "Putting safety first"),
+    q("change", "Tell me about a time weather, materials or plans changed on you. What did you do?", "Staying calm when plans change"),
+    q("coworker", "Tell me about a time two crews got in each other's way. How was it sorted out?", "Working well with others"),
+  ],
+  manufacturing: [
+    q("problem", "Tell me about a time you noticed a part or product wasn't right.", "Care with quality"),
+    q("safety", "Tell me about a time you had to choose between going faster and doing it safely.", "Safety before speed"),
+    q("initiative", "Tell me about a way you made a job on the line easier or faster.", "Acting when you see a need"),
+  ],
+  engineering: [
+    q("problem", "Tell me about a design or part that failed. How did you find the cause?", "Working through a problem step by step"),
+    q("priorities", "Tell me about a time you had to balance cost, time and quality.", "Good judgment about what matters"),
+    q("coworker", "Tell me about a time the people building your design disagreed with it.", "Handling disagreement"),
+  ],
+  beauty: [
+    q("upset", "Tell me about a client who wasn't happy with the result. What did you do?", "Staying kind under pressure"),
+    q("explain", "Tell me about a time a client wanted something that wouldn't work for them.", "Honest advice"),
+    q("extra", "Tell me about how you turned a first visit into a regular client.", "Building trust"),
+  ],
+  services: [
+    q("safety", "Tell me about a time you noticed something wrong on a site. What did you do?", "That people can trust you"),
+    q("upset", "Tell me about a time you calmed someone down.", "Staying calm and kind"),
+    q("priorities", "Tell me about a shift with too much to do. How did you get through it?", "Good judgment about what matters"),
+  ],
 };

@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Briefcase, Check, Code, FileUp, GraduationCap, HardHat, HeartPulse, Loader2, Lock, Palette, Pencil,
-  Search, ShoppingBag, Sparkles, Truck, UtensilsCrossed, Wrench,
+  ArrowLeft, ArrowRight, Briefcase, Calculator, Check, Code, Cog, Compass, Database, Factory, FileUp, GraduationCap, Hammer, HandHeart, Handshake,
+  HardHat, HeartPulse, Loader2, Lock, Megaphone, Monitor, Palette, Pencil, Scale, Scissors, Search, ShoppingBag, Sparkles, SprayCan, Truck, Users,
+  UtensilsCrossed, Wrench,
 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,12 @@ import { payProblem, payText, type Pay } from "@/lib/profiles/pay";
 import { AddTag, Chip, Segmented, toggle } from "@/components/pickers";
 import { FieldError, FieldGroup, FormField, RequiredTag } from "@/components/form-field";
 import { emailProblem, focusFirstProblem, needed, phoneProblem } from "@/lib/forms";
-import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
+import { groupFields, maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
 import { cleanRole } from "@/lib/profiles/roles";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Wrench, HardHat, Code, Palette, HeartPulse, UtensilsCrossed, Truck, ShoppingBag, Briefcase, GraduationCap, Sparkles,
+  Compass, Database, Monitor, Megaphone, Handshake, Calculator, Users, Scale, HandHeart, Hammer, Factory, Cog, Scissors, SprayCan,
 };
 
 const STEPS = ["Welcome", "Resume", "About you", "Industry", "Role", "Preferences", "Review"] as const;
@@ -414,31 +416,38 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 {guess && <FromResume testId="field-guess" className="mt-3">We picked <span className="font-medium">{guess.label}</span> from your resume. Not right? Tap it to remove it, then pick another.</FromResume>}
               </div>
               <FieldError text={problem("industries")} />
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
-                {industries.map((ind) => {
-                  const Icon = ICONS[ind.icon] ?? Sparkles;
-                  const on = d.industries.includes(ind.id);
-                  return (
-                    <button
-                      key={ind.id}
-                      type="button"
-                      aria-pressed={on}
-                      data-testid={`industry-${ind.id}`}
-                      onClick={() => toggleIndustry(ind)}
-                      className={cn(
-                        "group relative flex items-start gap-3 rounded-2xl border bg-white p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md",
-                        on ? "border-primary ring-2 ring-primary/25" : "border-stone-200/80",
-                      )}
-                    >
-                      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-white" : "bg-stone-100 text-stone-600 group-hover:bg-primary/10 group-hover:text-primary")}><Icon className="size-5" /></span>
-                      <span className="min-w-0">
-                        <span className="block text-[14px] font-semibold leading-snug">{ind.label}</span>
-                        <span className="block text-[12px] text-muted-foreground">{ind.blurb}</span>
-                      </span>
-                      {on && <Check className="absolute top-3 right-3 size-4 text-primary" />}
-                    </button>
-                  );
-                })}
+              <div className="space-y-6" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
+                {groupFields(industries).map(({ group, fields }) => (
+                  <section key={group} aria-label={group}>
+                    <h2 className="mb-2.5 text-[14px] font-semibold text-foreground">{group}</h2>
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {fields.map((ind) => {
+                        const Icon = ICONS[ind.icon] ?? Sparkles;
+                        const on = d.industries.includes(ind.id);
+                        return (
+                          <button
+                            key={ind.id}
+                            type="button"
+                            aria-pressed={on}
+                            data-testid={`industry-${ind.id}`}
+                            onClick={() => toggleIndustry(ind)}
+                            className={cn(
+                              "group relative flex items-start gap-3 rounded-2xl border bg-white p-3 pr-8 text-left shadow-card transition-all hover:-translate-y-0.5 sm:p-4 sm:pr-8 hover:shadow-md",
+                              on ? "border-primary ring-2 ring-primary/25" : "border-stone-200/80",
+                            )}
+                          >
+                            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-white" : "bg-stone-100 text-stone-600 group-hover:bg-primary/10 group-hover:text-primary")}><Icon className="size-5" /></span>
+                            <span className="min-w-0">
+                              <span className="block text-[14px] font-semibold leading-snug">{ind.label}</span>
+                              <span className="block text-[12px] text-muted-foreground">{ind.blurb}</span>
+                            </span>
+                            {on && <Check className="absolute top-3 right-3 size-4 text-primary" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
               </div>
             </div>
           )}

@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { activeProfileId, isDefaultProfile, otherProfiles } from "@/lib/profiles/registry";
 import { schemaStatements, settingsFromOnboarding, splitPlace, type OnboardingInput } from "@/lib/profiles/create";
-import { industryById, maxRoles, roleFamiliesFor } from "@/lib/profiles/industries";
+import { FIELD_GROUPS, INDUSTRIES, OTHER_INDUSTRY, groupFields, industryById, maxRoles, roleFamiliesFor } from "@/lib/profiles/industries";
 import { classifyRole } from "@/lib/roles";
 import { scoreJob } from "@/lib/match/score";
 import { resumeSkillTerms, resumeYears } from "@/lib/match/general";
@@ -88,6 +88,27 @@ describe("several fields", () => {
   it("older single-field input still works", () => {
     const s = settingsFromOnboarding({ ...mechanic, industries: undefined });
     expect(s.track.industries).toEqual(["automotive"]);
+  });
+});
+
+describe("the list of fields", () => {
+  it("puts design beside software, under headings in order", () => {
+    const groups = groupFields([...INDUSTRIES, OTHER_INDUSTRY]);
+    expect(groups.map((g) => g.group)).toEqual([...FIELD_GROUPS, "Anything else"]);
+    expect(groups[0].fields.map((f) => f.id)).toEqual(["design", "tech", "product", "data", "it"]);
+    expect(groups.every((g) => g.fields.length <= 6)).toBe(true);
+  });
+  it("lists each field and each role once", () => {
+    const roles = INDUSTRIES.flatMap((i) => i.roles.map((r) => r.label));
+    expect(new Set(roles).size).toBe(roles.length);
+    expect(new Set(INDUSTRIES.map((i) => i.id)).size).toBe(INDUSTRIES.length);
+    for (const i of INDUSTRIES) { expect(i.roles.length, i.id).toBeGreaterThanOrEqual(5); expect(i.specifics.length, i.id).toBeGreaterThan(3); }
+  });
+  it("still knows every field and role people saved before the list was split up", () => {
+    for (const id of ["automotive", "trades", "tech", "design", "healthcare", "hospitality", "logistics", "retail", "office", "education"]) expect(industryById(id).id).toBe(id);
+    expect(roleFamiliesFor(["tech"], ["Product Manager"])[0].terms).toContain('"product management"');
+    expect(roleFamiliesFor(["office"], ["Accountant"])[0].terms).toContain("bookkeeper");
+    expect(roleFamiliesFor(["trades"], ["Construction Laborer"])[0].terms).toContain("general laborer");
   });
 });
 
