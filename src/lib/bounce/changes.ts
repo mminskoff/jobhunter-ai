@@ -105,9 +105,7 @@ export async function undo(u: Undo): Promise<Done> {
   const entry = await prisma.statusHistory.findFirst({ where: { id: u.historyId, applicationId: app.id } });
   const newer = entry && (await prisma.statusHistory.count({ where: { applicationId: app.id, at: { gt: entry.at } } }));
   if (!entry?.fromStatus || newer || app.status !== entry.toStatus || !APPLICATION_STATUSES.some((s) => s === entry.fromStatus)) throw moved;
-  await prisma.$transaction([
-    prisma.application.update({ where: { id: app.id }, data: { status: entry.fromStatus, appliedAt: u.appliedAt ? new Date(u.appliedAt) : null } }),
-    prisma.statusHistory.delete({ where: { id: entry.id } }),
-  ]);
+  // One nested update, because $transaction([...]) doesn't work on the hosted copy (see db.ts).
+  await prisma.application.update({ where: { id: app.id }, data: { status: entry.fromStatus, appliedAt: u.appliedAt ? new Date(u.appliedAt) : null, history: { delete: { id: entry.id } } } });
   return { text: entry.fromStatus === "Discovered" ? `${job.companyName} isn't saved anymore.` : `Put ${job.companyName} back to ${entry.fromStatus}.` };
 }

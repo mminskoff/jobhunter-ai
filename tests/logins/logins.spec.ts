@@ -415,6 +415,13 @@ test("Bounce only ever sees the jobs of the person asking", async ({ browser }) 
     expect((await ask(ben, data)).status()).toBe(400);
   }
   expect((await ask(ana, { accept: { do: "note", jobId: anas, text: "Hi" } })).ok()).toBe(true);
+  // Saving and undoing work on the hosted copy, where the database is reached differently.
+  const moved = await ask(ana, { accept: { do: "stage", jobId: anas, stage: "Rejected" } });
+  expect(await moved.json()).toMatchObject({ text: "Moved Anas Garage to Rejected.", from: "Applied" });
+  const { undo } = (await moved.json()) as { undo: object };
+  expect((await ask(ben, { takeBack: undo })).status()).toBe(400);
+  expect(await (await ask(ana, { takeBack: undo })).json()).toEqual({ text: "Put Anas Garage back to Applied." });
+  expect(await (await ask(ana, { takeBack: { undo: "note", jobId: anas, text: "Hi" } })).json()).toEqual({ text: "Took the note off Anas Garage." });
   // Someone with no profile gets nothing.
   expect((await (await browser.newContext()).request.post("http://localhost:3110/api/bounce", { data: { action: "today" } })).status()).toBe(401);
 });
