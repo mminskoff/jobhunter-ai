@@ -10,7 +10,7 @@ export function AccountLine({ email }: { email: string | null }) {
   const [failed, setFailed] = useState(false);
   if (!email)
     return (
-      <Link href="/signup" className="mb-3 flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[13px] leading-snug font-medium text-primary hover:bg-primary/15" data-testid="add-login">
+      <Link href="/signup" className="mb-3 flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-[13px] leading-snug font-medium text-primary hover:bg-secondary" data-testid="add-login">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />Add a login so you don&apos;t lose your profile
       </Link>
     );

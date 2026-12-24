@@ -133,10 +133,10 @@ export function Empty({ children, icon }: { children: React.ReactNode; icon?: Re
 export function Stat({ label, value, href, tone, icon, hint }: { label: string; value: number | string; href?: string; tone?: "warn" | "good"; icon?: React.ReactNode; hint?: string }) {
   const color = tone === "warn" && value ? "text-warning" : tone === "good" && value ? "text-success" : "text-foreground";
   const body = (
-    <Card className={`h-full gap-0 py-0 p-4 transition-all ${href ? "hover:-translate-y-px hover:border-primary/25 hover:shadow-md" : ""}`}>
+    <Card className={`h-full gap-0 py-0 p-4 transition-all ${href ? "hover:bg-muted" : ""}`}>
       <div className="flex items-center justify-between text-[13px] font-medium text-muted-foreground">
         <span>{label}</span>
-        {icon && <span className="grid size-7 place-items-center rounded-full bg-accent text-primary [&_svg]:size-3.5">{icon}</span>}
+        {icon && <span className="grid size-7 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-3.5">{icon}</span>}
       </div>
       <div className={`mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums ${color}`}>{value}</div>
       {hint && <div className="mt-1.5 text-xs text-muted-foreground">{hint}</div>}

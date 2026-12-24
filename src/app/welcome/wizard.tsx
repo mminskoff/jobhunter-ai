@@ -79,7 +79,7 @@ const EMPTY: Draft = {
 
 /** Says an answer was filled in from the resume, so nobody wonders why it's already picked. */
 function FromResume({ testId, className, children }: { testId: string; className?: string; children: React.ReactNode }) {
-  return <p className={cn("flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[14px]", className)} data-testid={testId}><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>{children}</span></p>;
+  return <p className={cn("flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-[14px]", className)} data-testid={testId}><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>{children}</span></p>;
 }
 
 /* ---------------- The wizard ---------------- */
@@ -248,7 +248,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
   const pct = Math.round((d.step / (shown.length - 1)) * 100);
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-3xl flex-col px-5 py-6 sm:py-10">
         {/* Header and progress */}
         <header className="mb-8">
@@ -268,7 +268,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <span className="text-muted-foreground">Step {d.step + 1} of {shown.length}</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-secondary-hover sm:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="bg-brand h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-primary rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
               </div>
               <ol className="mt-4 hidden sm:flex">
                 {shown.map((s, i) => (
@@ -283,7 +283,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     >
                       <span className={cn(
                         "grid size-7 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-all",
-                        i < d.step ? "bg-primary text-white" : i === d.step ? "bg-brand text-white shadow-[0_2px_10px_-2px_rgb(107_78_255/0.6)] ring-4 ring-primary/15" : "border border-border bg-card text-muted-foreground",
+                        i < d.step ? "bg-primary text-white" : i === d.step ? "bg-primary text-white ring-4 ring-primary/15" : "border border-border bg-card text-muted-foreground",
                       )}>
                         {i < d.step ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
                       </span>
@@ -300,7 +300,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         <main key={d.step} className="flex-1 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {d.step === 0 && (
             <div className="py-6 text-center sm:py-12">
-              <BrandMark className="mx-auto mb-6 size-16 shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]" />
+              <BrandMark className="mx-auto mb-6 size-16" />
               <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Welcome to Sprung Back</h1>
               <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Let&apos;s find your next job. Setup takes about two minutes, then Sprung Back does the looking for you every day. Have your resume handy if you can. Your answers save as you go.</p>
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
@@ -310,8 +310,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
                   <div key={title} className="relative rounded-2xl border border-border bg-card p-5 pt-7 shadow-card">
-                    <span className="bg-brand absolute -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-white shadow-[0_4px_12px_-2px_rgb(107_78_255/0.55)] ring-4 ring-[#f8f6fb]">{i + 1}</span>
-                    <Icon className="absolute top-5 right-5 size-5 text-primary/70" aria-hidden />
+                    <span className="absolute bg-foreground -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-white ring-4 ring-background">{i + 1}</span>
+                    <Icon className="absolute top-5 right-5 size-5 text-muted-foreground" aria-hidden />
                     <div className="pr-7 text-[15px] font-semibold">{title}</div>
                     <p className="mt-1 text-[13px] text-muted-foreground">{body}</p>
                   </div>
@@ -345,7 +345,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     </>
                   ) : (
                     <>
-                      <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><FileUp className="size-5" /></span>
+                      <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-muted text-foreground"><FileUp className="size-5" /></span>
                       <div className="text-[15px] font-semibold">Drop your resume here</div>
                       <p className="mt-1 text-[13px] text-muted-foreground">PDF or Word, up to 8 MB</p>
                       <Button className="mt-5" onClick={() => fileRef.current?.click()} data-testid="choose-resume">Choose a file</Button>
@@ -585,7 +585,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         </main>
 
         {/* Footer */}
-        <footer className="sticky bottom-0 mt-10 flex items-center justify-between gap-3 border-t border-border bg-[#f5f3f0]/90 py-4 backdrop-blur">
+        <footer className="sticky bottom-0 mt-10 flex items-center justify-between gap-3 border-t border-border bg-background/90 py-4 backdrop-blur">
           {d.step > 0 ? <Button variant="tertiary" onClick={() => go(d.step - 1)} disabled={creating}><ArrowLeft /> <span>Back<span className="hidden sm:inline"> to {STEPS[d.step - 1].toLowerCase()}</span></span></Button> : <span />}
           <div className="flex items-center gap-3">
             {d.step === 0 && <Button size="lg" onClick={() => go(1)} data-testid="wiz-start">Get started <ArrowRight /></Button>}

@@ -30,7 +30,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<Re
   }
   const lastScan = mailConfigured() ? await lastScanAt() : null;
   const chip = (href: string, label: string, n: number, on: boolean) => (
-    <Link key={label} href={href} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${on ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border hover:bg-accent"}`}>
+    <Link key={label} href={href} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${on ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>
       {label}<span className={on ? "opacity-80" : "text-muted-foreground"}>{n}</span>
     </Link>
   );

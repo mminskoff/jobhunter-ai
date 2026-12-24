@@ -19,7 +19,7 @@ export function EmailThread({ emails }: { emails: JobEmail[] }) {
   return (
     <section id="emails" data-testid="email-thread" className="rounded-2xl border bg-card p-5 text-sm scroll-mt-4">
       <div className="mb-3 flex items-center gap-2">
-        <Mail className="size-4 text-primary" />
+        <Mail className="size-4 text-muted-foreground" />
         <h2>Emails</h2>
         <span className="text-xs text-muted-foreground">{emails.length}</span>
       </div>

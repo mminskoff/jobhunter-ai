@@ -54,7 +54,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   return (
     <div className="max-w-7xl space-y-5">
       <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← Jobs</Link>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row">
         <div className="flex min-w-0 items-start gap-4">
           <CompanyAvatar name={job.companyName} size="lg" />
           <div className="min-w-0 space-y-2">
@@ -78,7 +78,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
             </div>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {job.applyUrl && <a href={job.applyUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "tertiary", size: "sm" })}>View posting <ArrowUpRight /></a>}
           {job.resumes.length > 0 && <TailorButton jobId={job.id} llm={llmConfigured()} disabled={job.description.length < 80} again />}
         </div>
@@ -165,7 +165,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
               <div key={r.id} className="text-sm border-t border-border pt-2">
                 <Link className="font-medium underline" href={`/studio/${r.id}`}>{r.status === "approved" ? "Approved" : "Draft"} · {r.method}</Link>
                 <span className="text-xs text-muted-foreground"> · {fmtDate(r.createdAt)}</span>
-                {r.exports.slice(0, 2).map((e) => <div key={e.id}><a className="text-xs text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a></div>)}
+                {r.exports.slice(0, 2).map((e) => <div key={e.id}><a className="text-xs break-all text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a></div>)}
               </div>
             ))}
           </section>

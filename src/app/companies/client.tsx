@@ -70,9 +70,9 @@ export function RefreshAll() {
   }, [router]);
   return (
     <span className="inline-flex items-center gap-2">
-      <NativeSelect aria-label="Tiers to refresh" className="w-32" value={tier} onChange={(e) => setTier(e.target.value)}>
+      <div className="w-32"><NativeSelect aria-label="Tiers to refresh" value={tier} onChange={(e) => setTier(e.target.value)}>
         <option value="1">Tier 1</option><option value="2">Tiers 1–2</option><option value="3">All tiers</option>
-      </NativeSelect>
+      </NativeSelect></div>
       <Button disabled={s.running} onClick={async () => {
  const st = await api<State>("/api/companies/refresh-all", "POST", { tierMax: Number(tier) });
  setS(st);

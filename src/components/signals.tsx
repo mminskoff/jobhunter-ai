@@ -13,7 +13,7 @@ const pill = "inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[11p
 export function FundingBadge({ f }: { f: FundingInfo }) {
   const recent = f.status === "recent";
   return (
-    <span title={`From their job posting: “${f.quote}”`} data-testid="funding-badge" className={`${pill} ${recent ? "bg-accent text-accent-foreground ring-primary/20" : "bg-muted text-muted-foreground ring-border"}`}>
+    <span title={`From their job posting: “${f.quote}”`} data-testid="funding-badge" className={`${pill} ${recent ? "bg-accent text-accent-foreground ring-border" : "bg-muted text-muted-foreground ring-border"}`}>
       <Rocket className="size-3" />{fundingLabel(f)}
     </span>
   );

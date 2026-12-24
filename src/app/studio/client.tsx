@@ -21,8 +21,8 @@ export function ResumeImport({ hasProfile }: { hasProfile: boolean }) {
   };
   const overwrite = () => !hasProfile || window.confirm("Re-importing replaces your master profile (including your edits and confirmations). Tailored versions already created keep their own snapshot. Continue?");
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex gap-2">
+    <div className="flex flex-col gap-2 md:items-end">
+      <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={() => overwrite() && run(() => api("/api/profile/import", "POST", { overwrite: true }))}>{hasProfile ? "Re-import project resume" : "Import project resume"}</Button>
         <label className={buttonVariants({ variant: "secondary", className: "cursor-pointer" })}>Upload PDF/DOCX…
           <input type="file" accept=".pdf,.docx" className="hidden" onChange={async (e) => {
@@ -49,7 +49,7 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
   };
   return (
     <div className={`py-2 border-t border-border ${fact.ambiguous ? "bg-warning-soft" : ""}`} data-testid="fact">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
         <code className="text-[11px] text-muted-foreground w-20 shrink-0 pt-0.5">{fact.id}</code>
         <div className="flex-1 text-sm">
           {label && <span className="font-semibold mr-1">{label}</span>}
@@ -63,7 +63,7 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
           <div className="text-[11px] text-muted-foreground mt-0.5">{fact.sourceRef}{fact.reviewNote ? ` · ⚠ ${fact.reviewNote}` : ""}</div>
           <ErrorNote text={err} />
         </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1">
           <FactBadge status={fact.status} />
           <select aria-label={`Status of ${fact.id}`} className="text-xs border rounded px-1 py-0.5" value={fact.status} onChange={(e) => patch({ status: e.target.value })}>
             <option value="verified">verified (resume)</option><option value="user_confirmed">confirmed by you</option><option value="unverified">unverified</option><option value="ai_suggestion">AI suggestion</option>

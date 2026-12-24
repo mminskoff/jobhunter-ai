@@ -73,7 +73,7 @@ export function CasePicksCard({ jobId, picks, caseCount, sent: initialSent, llm,
             {picks.picks.map((c, i) => (
               <li key={c.slug} className="rounded-xl border bg-background/60 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-foreground">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium hover:underline">{c.title}<ArrowUpRight className="size-3.5" /></a>

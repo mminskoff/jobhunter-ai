@@ -6,6 +6,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { bulkState } from "@/lib/scout/bulk";
 import { CompanyAvatar, FeedStatus, PageHeader, fmtDate } from "@/components/common";
 import { ArrowUpRight, Search } from "lucide-react";
 import { ActionButton } from "@/components/client";
@@ -26,12 +27,17 @@ export default async function Companies({ searchParams }: { searchParams: Promis
     orderBy: [{ tier: "asc" }, { name: "asc" }],
     include: { _count: { select: { jobs: { where: { listingStatus: { not: "closed" }, roleFamily: { not: null } } } } } },
   });
-  const total = await prisma.company.count();
+  const [total, errors, bulk] = await Promise.all([
+    prisma.company.count(),
+    prisma.company.count({ where: { verificationStatus: { in: ["invalid_board", "feed_error", "rate_limited"] } } }),
+    bulkState(),
+  ]);
+  const lastRefresh = !bulk ? "Not refreshed yet." : bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total}.` : `Last refreshed ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, ${bulk.newJobs} new jobs.`;
   return (
     <div className="space-y-4 max-w-7xl">
       <PageHeader
         title="Companies"
-        description={<>{total} companies. A feed is only marked verified after a successful retrieval. A failure never means “no jobs.”</>}
+        description={<>{total} companies. A feed is only marked verified after a successful retrieval. A failure never means “no jobs.” <span data-testid="last-refresh">{lastRefresh}</span>{errors > 0 && <> <Link className="text-primary underline" href="/companies?status=errors">{errors} {errors === 1 ? "feed has" : "feeds have"} errors</Link></>}</>}
         actions={<>
           <a className={buttonVariants({ variant: "tertiary", size: "sm" })} href="/api/companies/sample">Sample CSV</a>
           <a className={buttonVariants({ variant: "tertiary", size: "sm" })} href="/api/companies/export">Export CSV</a>

@@ -15,7 +15,7 @@ export function Chip({ on, onClick, children, removable }: { on: boolean; onClic
       aria-pressed={on}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all",
-        on ? "border-primary bg-primary text-primary-foreground shadow-[0_1px_6px_-1px_rgb(107_78_255/0.45)]" : "border-border bg-card text-foreground hover:border-border hover:bg-muted",
+        on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-border hover:bg-muted",
       )}
     >
       {on && !removable && <Check className="size-3.5" />}

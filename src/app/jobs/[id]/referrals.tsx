@@ -12,7 +12,7 @@ import { connectionsSearchUrl, mutualsSearchUrl } from "@/lib/companies/linkedin
 
 type Contact = { id: string; firstName: string; lastName: string; url: string | null; position: string | null; connectedOn: string | null; group?: string };
 const GROUP: Record<string, { label: string; tone: string }> = {
-  hiring: { label: "Design leadership", tone: "bg-accent text-accent-foreground ring-primary/20" },
+  hiring: { label: "Design leadership", tone: "bg-accent text-accent-foreground ring-border" },
   design: { label: "Design team", tone: "bg-info-soft text-info ring-info/20" },
   recruiting: { label: "Recruiting", tone: "bg-success-soft text-success ring-success/20" },
 };

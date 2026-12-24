@@ -15,7 +15,7 @@ const LINK = "font-medium text-primary underline underline-offset-4";
 
 function Shell({ title, intro, step, children }: { title: string; intro?: string; /** Shown above the title. */ step?: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-10">
         <Link href="/" className="mb-6 flex items-center gap-2.5 self-start"><BrandMark /><span className="text-[15px] font-semibold tracking-[-0.02em]">Sprung Back</span></Link>
         <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-card">

@@ -132,5 +132,5 @@ function Step({ title, text, children }: { title: string; text: string; children
 }
 
 const Num = ({ n }: { n: number }) => (
-  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{n}</span>
+  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-foreground">{n}</span>
 );

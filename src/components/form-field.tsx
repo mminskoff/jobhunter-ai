@@ -7,7 +7,7 @@ import { CircleAlert } from "lucide-react";
 import { cn } from "cn";
 
 export function RequiredTag({ required }: { required: boolean }) {
-  return <span className={cn("ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] leading-4 font-medium tracking-normal normal-case", required ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{required ? "Required" : "Optional"}</span>;
+  return <span className={cn("ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] leading-4 font-medium tracking-normal normal-case", required ? "bg-secondary text-foreground" : "bg-muted text-muted-foreground")}>{required ? "Required" : "Optional"}</span>;
 }
 
 export function FieldError({ id, text }: { id?: string; text?: string }) {

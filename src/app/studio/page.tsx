@@ -30,8 +30,8 @@ export default async function Studio() {
               <TableRow key={v.id}>
                 <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={v.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/studio/${v.id}`}>{v.job.title}</Link><div className="text-xs text-muted-foreground">{v.job.companyName}</div></div></div></TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{v.status === "approved" ? <Badge variant="outline" className="border-transparent bg-success-soft text-success">approved</Badge> : <Badge variant="outline" className="border-transparent bg-warning-soft text-warning">draft</Badge>}</TableCell>
-                <TableCell className="align-top whitespace-normal text-xs">{v.method}</TableCell>
-                <TableCell className="align-top whitespace-normal text-xs">{v.exports.length ? `${v.exports.length} files` : "—"}</TableCell>
+                <TableCell className="hidden align-top whitespace-normal text-xs sm:table-cell">{v.method}</TableCell>
+                <TableCell className="hidden align-top whitespace-normal text-xs sm:table-cell">{v.exports.length ? `${v.exports.length} files` : "—"}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{fmtDate(v.createdAt)}</TableCell>
               </TableRow>
             ))}

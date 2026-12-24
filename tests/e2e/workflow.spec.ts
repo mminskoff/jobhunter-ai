@@ -125,8 +125,10 @@ test("full workflow on a pasted job", async ({ page }) => {
 
   // 9. Overview shows follow-ups and the pipeline; Settings shows spend with no API calls.
   await page.goto("/");
-  await expect(page.getByTestId("followups")).toContainText("Nothing to follow up");
-  await expect(page.getByRole("region", { name: "Pipeline" }).or(page.getByLabel("Pipeline"))).toContainText("Applied");
+  await expect(page.getByRole("region", { name: "Pipeline" })).toContainText("Applied");
+  // Follow-ups only show up when there are some.
+  await expect(page.getByTestId("do-next")).not.toContainText("Follow up with");
+  await expect(page.getByTestId("followups")).toHaveCount(0);
   await page.goto("/settings");
   await expect(page.getByTestId("spend-month")).toHaveText("$0.00");
 });

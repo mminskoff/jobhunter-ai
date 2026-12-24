@@ -104,7 +104,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     const q = p.toString();
     return q ? `/jobs?${q}` : "/jobs";
   };
-  const chip = (active: boolean) => `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`;
+  const chip = (active: boolean) => `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`;
   // Levels add up: Senior and Principal shows both.
   const anyLevel = settings.track.levels?.length ? chipHref({ seniority: "any" }, false) : chipHref({ seniority: "" }, true);
   const levelHref = (l: Seniority) => {
