@@ -13,9 +13,9 @@ export async function api<T = unknown>(url: string, method = "POST", body?: unkn
 
 /** Button that POSTs to an endpoint, shows result/error, and refreshes server data. */
 export function ActionButton({
-  url, body, label, busyLabel, className, variant = "outline", onDone, confirm: confirmMsg, testId, celebration,
+  url, body, label, busyLabel, className, variant = "secondary", onDone, confirm: confirmMsg, testId, celebration,
 }: {
-  url: string; body?: unknown; label: string; busyLabel?: string; className?: string; variant?: "default" | "outline" | "destructive" | "secondary" | "ghost";
+  url: string; body?: unknown; label: string; busyLabel?: string; className?: string; variant?: "default" | "secondary" | "tertiary" | "destructive";
   onDone?: (data: unknown) => void; confirm?: string; testId?: string;
   /** Plays when it works. */
   celebration?: CelebrationKind;
@@ -50,12 +50,12 @@ export function ActionButton({
       >
         {busy ? busyLabel ?? "Working…" : label}
       </Button>
-      {msg && <span className={`text-xs ${msg.ok ? "text-emerald-700" : "text-red-700"}`} role="status">{msg.text}</span>}
+      {msg && <span className={`text-xs ${msg.ok ? "text-success" : "text-danger"}`} role="status">{msg.text}</span>}
     </span>
   );
 }
 
 export function ErrorNote({ text }: { text: string | null }) {
   if (!text) return null;
-  return <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{text}</div>;
+  return <div className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{text}</div>;
 }

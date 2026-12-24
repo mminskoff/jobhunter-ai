@@ -22,7 +22,7 @@ export function PickTime({ name, price, minutes, days, times }: { name: string; 
       <Card id="times" className="gap-3 p-6">
         <h2 ref={title} tabIndex={-1} className="outline-none">That&apos;s how booking will work</h2>
         <p className="text-sm text-muted-foreground">This is a preview, so nothing was booked, shared or charged.</p>
-        <div><Button variant="outline" onClick={() => { setTime(null); to("pick"); }}>Start over</Button></div>
+        <div><Button variant="tertiary" onClick={() => { setTime(null); to("pick"); }}>Start over</Button></div>
       </Card>
     );
   }
@@ -40,7 +40,7 @@ export function PickTime({ name, price, minutes, days, times }: { name: string; 
           ))}
           <p className="text-sm text-muted-foreground">Nothing is shared unless you tick it.</p>
         </fieldset>
-        <div className="flex flex-wrap gap-2"><Button onClick={() => to("done")}>Finish the preview</Button><Button variant="outline" onClick={() => to("pick")}>Change the time</Button></div>
+        <div className="flex flex-wrap gap-2"><Button onClick={() => to("done")}>Finish the preview</Button><Button variant="tertiary" onClick={() => to("pick")}>Change the time</Button></div>
       </Card>
     );
   }
@@ -49,7 +49,7 @@ export function PickTime({ name, price, minutes, days, times }: { name: string; 
       <div><h2 ref={title} tabIndex={-1} className="outline-none">Pick a time</h2><p className="text-sm text-muted-foreground">${price} for {minutes} minutes. These are example times.</p></div>
       <Options legend="Day" name="day" options={days.map((d) => d.short)} value={days[day].short} onPick={(v) => { setDay(days.findIndex((d) => d.short === v)); setTime(null); }} />
       <Options legend="Time" name="time" options={times} value={time} onPick={(v) => { setTime(v); setMissing(false); }} />
-      {missing && <p role="alert" className="text-sm text-red-700">Pick a time to go on.</p>}
+      {missing && <p role="alert" className="text-sm text-danger">Pick a time to go on.</p>}
       <Button onClick={() => (time ? to("review") : setMissing(true))}>Continue</Button>
     </Card>
   );

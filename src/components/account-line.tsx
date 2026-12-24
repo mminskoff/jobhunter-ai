@@ -25,7 +25,7 @@ export function AccountLine({ email }: { email: string | null }) {
       <button type="button" onClick={logOut} disabled={busy} className="mt-0.5 inline-flex min-h-6 items-center gap-1.5 rounded font-medium text-foreground hover:text-primary" data-testid="log-out">
         <LogOut className="size-3.5" aria-hidden />{busy ? "Logging out…" : "Log out"}
       </button>
-      {failed && <span role="alert" className="block text-red-700">That didn&apos;t work. Try again.</span>}
+      {failed && <span role="alert" className="block text-danger">That didn&apos;t work. Try again.</span>}
     </div>
   );
 }

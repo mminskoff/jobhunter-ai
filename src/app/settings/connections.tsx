@@ -31,7 +31,7 @@ export function ConnectionsPanel({ count, importedAt }: { count: number; importe
         Shows who you know at each company, so you can ask for a referral. This uses LinkedIn&apos;s own export of your connections. The app never
         logs into LinkedIn and never sends messages.
       </p>
-      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+      <p className="rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-warning">
         <b>New files may not work.</b> LinkedIn is reported to have removed companies and job titles from this file on December 20, 2026. A file
         you downloaded before then still works. Otherwise, open a job and add people under <b>Who you know here</b>.
       </p>
@@ -43,12 +43,12 @@ export function ConnectionsPanel({ count, importedAt }: { count: number; importe
       <div className="flex flex-wrap items-center gap-3">
         <input ref={file} type="file" accept=".csv,text/csv" className="sr-only" id="connections-file" aria-label="Connections.csv file" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
         <Button disabled={busy} onClick={() => file.current?.click()}>{busy ? "Importing…" : count ? "Replace with a newer file" : "Choose Connections.csv"}</Button>
-        {count > 0 && <Button variant="ghost" onClick={clear}>Remove</Button>}
+        {count > 0 && <Button variant="tertiary" onClick={clear}>Remove</Button>}
         <span className="text-muted-foreground" data-testid="connections-count">
           {count ? `${count} connections saved${importedAt ? ` · imported ${new Date(importedAt).toLocaleDateString()}` : ""}` : "No connections imported yet."}
         </span>
       </div>
-      {msg && <p className="text-emerald-700">{msg}</p>}
+      {msg && <p className="text-success">{msg}</p>}
       <ErrorNote text={err} />
       <p className="text-xs text-muted-foreground">Companies come from each person&apos;s profile when you exported, so people may have moved on. Check their profile before you reach out.</p>
     </section>

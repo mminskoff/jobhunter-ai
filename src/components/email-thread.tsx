@@ -46,7 +46,7 @@ export function EmailItem({ e, job }: { e: JobEmail; job?: { id: string; title: 
             </span>
             {e.summary && <span className="mt-1 block text-[13px] text-foreground/80">{e.summary}</span>}
             {e.meetingStart && (
-              <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-violet-700">
+              <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-accent-foreground">
                 <CalendarCheck className="size-3.5" />
                 {when(e.meetingStart)}
                 {e.calendarStatus === "added" ? " · on your calendar" : e.calendarStatus === "failed" ? " · couldn't add to Calendar" : e.calendarStatus === "canceled" ? " · removed from calendar" : ""}

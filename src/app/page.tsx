@@ -96,7 +96,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <section aria-label="What you're looking for" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="looking-for">
         <SlidersHorizontal className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
         <p className="min-w-0 flex-1 text-[14px]"><span className="text-muted-foreground">Looking for </span><span className="font-medium">{looking.roles}</span>{looking.details && <span className="block text-[13px] text-muted-foreground">{looking.details}</span>}</p>
-        <Link href={general ? "/looking-for" : "/settings#search-terms"} className={buttonVariants({ variant: "outline", size: "sm" })}>Change<span className="sr-only"> what you&apos;re looking for</span></Link>
+        <Link href={general ? "/looking-for" : "/settings#search-terms"} className={buttonVariants({ variant: "tertiary", size: "sm" })}>Change<span className="sr-only"> what you&apos;re looking for</span></Link>
       </section>
       {(sp.welcome || sp.updated || (general && jobs === 0)) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3.5" data-testid="welcome-banner">
@@ -114,7 +114,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <section aria-label="Your week" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="week-card">
           <CalendarHeart className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
           <p className="min-w-0 flex-1 text-[14px]"><span className="font-medium">{weekLine(week)}</span><span className="block text-[13px] text-muted-foreground">Last 7 days: {week.sent.length} sent, {week.heard.length} heard back{week.letGo.length > 0 && `, ${week.letGo.length} okay to let go`}</span></p>
-          <Link href="/review" className={buttonVariants({ variant: "outline", size: "sm" })}>Friday review</Link>
+          <Link href="/review" className={buttonVariants({ variant: "tertiary", size: "sm" })}>Friday review</Link>
         </section>
       )}
 
@@ -133,8 +133,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <ol className="grid grid-cols-4 gap-px bg-border lg:grid-cols-7">
           {PIPELINE.map((s) => (
             <li key={s}>
-              <Link href={`/applications?status=${encodeURIComponent(s)}`} className="block h-full bg-card px-4 py-3 transition-colors hover:bg-stone-50">
-                <div className={`text-xl font-semibold tabular-nums ${countOf(s) ? "text-foreground" : "text-stone-300"}`}>{countOf(s)}</div>
+              <Link href={`/applications?status=${encodeURIComponent(s)}`} className="block h-full bg-card px-4 py-3 transition-colors hover:bg-muted">
+                <div className={`text-xl font-semibold tabular-nums ${countOf(s) ? "text-foreground" : "text-muted-foreground"}`}>{countOf(s)}</div>
                 <div className="mt-0.5 text-xs leading-tight text-muted-foreground">{s}</div>
               </Link>
             </li>
@@ -159,7 +159,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             <ul className="divide-y">
               {top.map((j) => (
                 <li key={j.id}>
-                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-stone-50">
+                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted">
                     <CompanyAvatar name={j.companyName} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{j.title}</div>
@@ -206,7 +206,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <ul className="divide-y">
                 {leads.map((j) => (
                   <li key={j.id}>
-                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
+                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-muted">
                       <span className="min-w-0"><span className="block truncate text-sm font-medium">{j.title}</span><span className="text-xs text-muted-foreground">{j.companyName} · you know {contacts.get(j.companyName)?.length ?? 0}</span></span>
                       <ScoreBadge score={j.matchScore} />
                     </Link>
@@ -228,7 +228,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                     <li key={f.jobId} className="space-y-1.5 px-5 py-3">
                       <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{j.title}</Link>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><FollowUpChip compact kind={f.kind} quietDays={f.quietDays} />{j.companyName} · {f.status}</div>
-                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
+                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" variant="secondary" testId={`followed-up-${f.jobId}`} />
                     </li>
                   );
                 })}
@@ -243,7 +243,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <ul className="divide-y">
                 {interviewing.map((a) => (
                   <li key={a.jobId}>
-                    <Link href={`/jobs/${a.jobId}#prep`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
+                    <Link href={`/jobs/${a.jobId}#prep`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-muted">
                       <span className="min-w-0"><span className="block truncate text-sm font-medium">{a.job.title}</span><span className="text-xs text-muted-foreground">{a.job.companyName} · open interview prep</span></span>
                       <AppStatusBadge status={a.status} />
                     </Link>
@@ -257,11 +257,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             <div className="space-y-2 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Companies tracked</span><Link href="/companies" className="font-medium tabular-nums">{companies}</Link></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Verified feeds</span><Link href="/companies?status=verified" className="font-medium tabular-nums">{verified}</Link></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Feeds with errors</span><Link href="/companies?status=errors" className={`font-medium tabular-nums ${errors ? "text-orange-600" : ""}`}>{errors}</Link></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Feeds with errors</span><Link href="/companies?status=errors" className={`font-medium tabular-nums ${errors ? "text-warning" : ""}`}>{errors}</Link></div>
             </div>
             <p className="text-xs text-muted-foreground" data-testid="last-refresh">{bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total}` : `Last refreshed ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${bulk.newJobs} new jobs`) : "Not refreshed yet"}</p>
             {newToday > 0 && <Link href={`/jobs?minScore=60&since=${localDate(since)}`} className="text-xs font-medium text-primary">See {newToday} new good matches →</Link>}
-            <Link href="/companies" className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}><Building2 /> Manage companies</Link>
+            <Link href="/companies" className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full" })}><Building2 /> Manage companies</Link>
           </Card>
         </div>
       </div>

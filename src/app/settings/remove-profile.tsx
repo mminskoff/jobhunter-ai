@@ -25,10 +25,10 @@ export function RemoveProfile({ id, name }: { id: string; name: string }) {
       {confirming ? (
         <div className="flex items-center gap-2">
           <Button variant="destructive" size="sm" onClick={remove} disabled={busy}>Yes, remove {name}</Button>
-          <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>Cancel</Button>
+          <Button variant="tertiary" size="sm" onClick={() => setConfirming(false)}>Cancel</Button>
         </div>
       ) : (
-        <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>Remove profile…</Button>
+        <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>Remove profile…</Button>
       )}
     </section>
   );

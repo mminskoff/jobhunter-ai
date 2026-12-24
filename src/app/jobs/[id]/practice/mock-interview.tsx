@@ -204,7 +204,7 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
       <Card className="max-w-2xl gap-4 p-6" role="alert">
         <h2>Let&apos;s stop here. You matter more than this.</h2>
         <p className="text-[15px]">It sounds like things may be very heavy right now. In the US you can call or text <a className="font-semibold text-primary underline" href="tel:988">988</a> any time, for free, and talk with someone. If you&apos;re in danger, call 911.</p>
-        <div><Button variant="outline" onClick={onLeave}>Close practice</Button> {turns.length > 0 && <Button variant="ghost" onClick={() => setOver("review")}>I&apos;m okay, show my answers</Button>}</div>
+        <div><Button variant="secondary" onClick={onLeave}>Close practice</Button> {turns.length > 0 && <Button variant="tertiary" onClick={() => setOver("review")}>I&apos;m okay, show my answers</Button>}</div>
       </Card>
     );
   }
@@ -224,7 +224,7 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
               <Preview stream={cam.stream} />
               {cam.hidden && <p className="absolute inset-0 grid place-items-center text-white">Your camera is off</p>}
               {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm font-medium text-white"><span className="size-2.5 rounded-full bg-red-500" /> Recording</span>}
-              <Name>{cam.muted ? <><MicOff className="size-3.5 text-red-700" aria-hidden /> You&apos;re muted</> : "You"}</Name>
+              <Name>{cam.muted ? <><MicOff className="size-3.5 text-danger" aria-hidden /> You&apos;re muted</> : "You"}</Name>
             </div>
           )}
         </div>
@@ -264,9 +264,9 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
 }
 
 const HEARD: Record<Heard, { label: string; look: string }> = {
-  clear: { label: "Clear", look: "bg-emerald-50 text-emerald-800" },
-  partly: { label: "Partly", look: "bg-amber-50 text-amber-800" },
-  missing: { label: "Missing", look: "bg-stone-100 text-stone-700" },
+  clear: { label: "Clear", look: "bg-success-soft text-success" },
+  partly: { label: "Partly", look: "bg-warning-soft text-warning" },
+  missing: { label: "Missing", look: "bg-muted text-foreground" },
 };
 const Chip = ({ heard, none }: { heard: Heard; none?: string }) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${HEARD[heard].look}`}>{heard === "missing" && none ? none : HEARD[heard].label}</span>;
 
@@ -326,7 +326,7 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
         </div>
         {asking && <p className="text-sm text-muted-foreground" role="status">Bounce is thinking about your answers…</p>}
         <ErrorNote text={err} />
-        {err && <div><Button size="sm" variant="outline" onClick={() => void pointers()}>Try again</Button></div>}
+        {err && <div><Button size="sm" variant="secondary" onClick={() => void pointers()}>Try again</Button></div>}
         {review && (
           <div className="grid gap-4 sm:grid-cols-2">
             {scored && <div className="flex items-center gap-4 sm:col-span-2" data-testid="mock-score">
@@ -368,8 +368,8 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
           <video src={cam.take.url} controls playsInline className="aspect-video w-full rounded-xl bg-stone-900 object-contain" aria-label="Your recording" data-testid="mock-take" />
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-full text-sm"><p className="font-semibold">Watch one answer and ask yourself</p><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{WATCH_FOR.map((w) => <li key={w}>{w}</li>)}</ul><p className="mt-2 text-muted-foreground">Bounce never sees your video or scores your face or voice.</p></div>
-            <Button size="sm" variant="outline" asChild><a href={cam.take.url} download={`mock-interview.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}>Save a copy</a></Button>
-            <Button size="sm" variant="ghost" onClick={cam.deleteTake}>Delete video</Button>
+            <Button size="sm" variant="secondary" asChild><a href={cam.take.url} download={`mock-interview.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}>Save a copy</a></Button>
+            <Button size="sm" variant="tertiary" onClick={cam.deleteTake}>Delete video</Button>
           </div>
         </Card>
       )}

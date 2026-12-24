@@ -39,7 +39,7 @@ export function ManualJobForm() {
         <FormField id="url" label="Link to the job" required={false} hint="Paste a link and we'll fill in what we can. For example, https://job-boards.greenhouse.io/company/jobs/123. Or type the details below." error={urlError}>
           {(c) => <div className="flex gap-2">
           <Input {...c} type="url" value={url} onChange={(e) => { setUrl(e.target.value); setUrlError(undefined); }} />
-          <Button variant="outline" disabled={!!busy} onClick={async () => {
+          <Button variant="secondary" disabled={!!busy} onClick={async () => {
  const bad = needed(url, "Paste a link first.") ?? linkProblem(url);
  setUrlError(bad);
  if (bad) return;
@@ -61,7 +61,7 @@ export function ManualJobForm() {
         </FormField>
       </Card>
       <ErrorNote text={err} />
-      {info && <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{info}</div>}
+      {info && <div className="rounded-md border border-success/20 bg-success-soft px-3 py-2 text-sm text-success">{info}</div>}
       <Card className="block gap-0 py-0 p-5">
         <form ref={form} noValidate className="space-y-5" onSubmit={async (e) => {
  e.preventDefault();

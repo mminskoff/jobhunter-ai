@@ -60,7 +60,7 @@ function usePart<T extends Record<string, string>>(section: string, initial: T, 
       <ErrorNote text={err} />
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : label}</Button>
-        <span role="status" className="text-[13px] text-emerald-700">{saved && !dirty ? "Saved" : ""}</span>
+        <span role="status" className="text-[13px] text-success">{saved && !dirty ? "Saved" : ""}</span>
       </div>
     </>
   );
@@ -128,7 +128,7 @@ export function AboutForm({ initial }: { initial: { bio: string; lookingFor: str
 /** A real file input under a button-styled label, so it works with the keyboard and screen readers. */
 function UploadButton({ label, busy, onFile }: { label: string; busy: boolean; onFile: (f: File) => void }) {
   return (
-    <label className={buttonVariants({ variant: "outline", className: "cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50" })}>
+    <label className={buttonVariants({ variant: "secondary", className: "cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50" })}>
       {busy ? "Reading your file…" : label}
       <input type="file" accept=".pdf,.docx" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
     </label>
@@ -166,7 +166,7 @@ export function ResumeSection({ file, added, version }: { file: string | null; a
         <Link href="/studio" className="text-[13px] text-primary hover:underline">Check or edit each line</Link>
         <span className="text-xs text-muted-foreground">PDF or Word, up to 8 MB</span>
       </div>
-      <span role="status" className="block text-[13px] text-emerald-700">{msg}</span>
+      <span role="status" className="block text-[13px] text-success">{msg}</span>
       <ErrorNote text={err} />
       {file && (
         <div className="space-y-2">
@@ -207,7 +207,7 @@ export function LetterForm({ initial, file }: { initial: string; file: string })
 
 function CopyAnswer({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
-  return <Button type="button" variant="outline" disabled={!text.trim()} onClick={async () => { await navigator.clipboard.writeText(text.trim()); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy"}</Button>;
+  return <Button type="button" variant="tertiary" disabled={!text.trim()} onClick={async () => { await navigator.clipboard.writeText(text.trim()); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy"}</Button>;
 }
 
 export function AnswersForm({ initial }: { initial: AboutMe["answers"] }) {

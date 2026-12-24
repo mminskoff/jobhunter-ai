@@ -51,7 +51,7 @@ export default async function Settings() {
       </section>}
       {!hosted && <section id="job-email" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Job email">
         <h2>Job email (iCloud)</h2>
-        <p>Status: {mailConfigured() ? <b className="text-emerald-700">Connected · use Check email on Applications</b> : <b>Not connected</b>}</p>
+        <p>Status: {mailConfigured() ? <b className="text-success">Connected · use Check email on Applications</b> : <b>Not connected</b>}</p>
         {!isOriginal && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[13px]">The email account in <code>.env</code> belongs to the original profile, so this profile never reads it. Email tracking for other profiles isn&apos;t available yet.</p>}
         <p className="text-muted-foreground">
           Finds recruiter emails about jobs you&apos;re tracking, marks interviews and rejections, adds scheduled interviews to your Mac&apos;s Calendar, and keeps each thread on the job page.
@@ -76,8 +76,8 @@ export default async function Settings() {
       <AutoRefreshToggle initial={s.autoRefresh} last={last} />
       {!hosted && <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-2">
         <h2>LLM (optional)</h2>
-        <p>Status: {llmConfigured() ? <b className="text-emerald-700">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>
-        <p className="text-stone-600">To enable LLM rewriting and semantic claim checks, add <code>ANTHROPIC_API_KEY=…</code> to <code>.env</code> in the project folder and restart the app. Optional: <code>LLM_MODEL</code> (default <code>claude-opus-5-5</code>). Without a key the app still scores jobs and drafts resumes by selecting and reordering verified bullets.</p>
+        <p>Status: {llmConfigured() ? <b className="text-success">ANTHROPIC_API_KEY found · model {llmModel()}</b> : <b>Not configured — deterministic mode</b>}</p>
+        <p className="text-muted-foreground">To enable LLM rewriting and semantic claim checks, add <code>ANTHROPIC_API_KEY=…</code> to <code>.env</code> in the project folder and restart the app. Optional: <code>LLM_MODEL</code> (default <code>claude-opus-5-5</code>). Without a key the app still scores jobs and drafts resumes by selecting and reordering verified bullets.</p>
       </section>}
       <SettingsForm initial={s} />
       {hosted && !isOriginal && <MyData email={(await currentAccount())?.email ?? null} />}

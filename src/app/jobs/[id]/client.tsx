@@ -20,13 +20,13 @@ export function TailorButton({ jobId, llm, disabled, again }: { jobId: string; l
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button data-testid={again ? "tailor-again" : "tailor"} variant={again ? "ghost" : "default"} size={again ? "sm" : "default"} disabled={busy || disabled} title={disabled ? "Add a full description first" : ""} onClick={async () => {
+      <Button data-testid={again ? "tailor-again" : "tailor"} variant={again ? "tertiary" : "default"} size={again ? "sm" : "default"} disabled={busy || disabled} title={disabled ? "Add a full description first" : ""} onClick={async () => {
  setBusy(true); setErr(null);
  try { const r = await api<{ versionId: string }>(`/api/jobs/${jobId}/tailor`); router.push(`/studio/${r.versionId}`); }
  catch (e) { setErr((e as Error).message); setBusy(false); }
  }}>{busy ? (llm ? "Tailoring with LLM…" : "Tailoring…") : again ? "Tailor again" : "Tailor resume"}</Button>
       {!again && <span className="text-[11px] text-muted-foreground">{llm ? "AI rewrite, then every claim is checked" : "Basic mode (no AI key set)"}</span>}
-      {err && <span className="text-xs text-red-700 max-w-xs text-right" role="alert">{err}</span>}
+      {err && <span className="text-xs text-danger max-w-xs text-right" role="alert">{err}</span>}
     </div>
   );
 }
@@ -36,7 +36,7 @@ export function DescriptionEditor({ jobId, initial }: { jobId: string; initial: 
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
-  if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>Edit description</Button>;
+  if (!open) return <Button variant="tertiary" onClick={() => setOpen(true)}>Edit description</Button>;
   return (
     <div className="fixed inset-0 bg-black/30 z-10 flex items-center justify-center p-8">
       <Card className="block gap-0 py-0 p-4 w-full max-w-3xl space-y-2">
@@ -44,7 +44,7 @@ export function DescriptionEditor({ jobId, initial }: { jobId: string; initial: 
         <Textarea aria-label="Description" className="h-96 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
         <ErrorNote text={err} />
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>Cancel</Button>
           <Button onClick={async () => { try { await api(`/api/jobs/${jobId}`, "PATCH", { description: text }); setOpen(false); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Save & rescore</Button>
         </div>
       </Card>
@@ -74,10 +74,10 @@ export function ApplicationPanel(props: {
         <h2>Tracking</h2>
         <div className="flex items-center gap-1.5">
           {(props.flagged || props.followUpDue) && (
-            <Button size="sm" variant="outline" data-testid="followed-up" onClick={() => post({ status: props.status, note: FOLLOWED_UP_NOTE })}>I followed up</Button>
+            <Button size="sm" variant="secondary" data-testid="followed-up" onClick={() => post({ status: props.status, note: FOLLOWED_UP_NOTE })}>I followed up</Button>
           )}
-          <Button size="sm" variant={props.flagged ? "secondary" : "ghost"} aria-pressed={props.flagged} data-testid="flag-toggle"
-            className={props.flagged ? "bg-orange-50 text-orange-700 hover:bg-orange-100" : ""}
+          <Button size="sm" variant={props.flagged ? "secondary" : "tertiary"} aria-pressed={props.flagged} data-testid="flag-toggle"
+            className={props.flagged ? "bg-warning-soft text-warning hover:bg-warning-soft" : ""}
             onClick={() => post({ flagged: !props.flagged })}>
             <Flag className={`size-3.5 ${props.flagged ? "fill-current" : ""}`} />{props.flagged ? "Flagged" : "Flag"}
           </Button>
@@ -98,7 +98,7 @@ export function ApplicationPanel(props: {
       <div>
         <Label htmlFor="notes" className="mb-1 text-xs text-muted-foreground">Notes (recruiter, referral, follow-ups)</Label>
         <Textarea id="notes" className="h-20" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== props.notes && post({ notes })} />
-        {saved && <span className="text-xs text-emerald-700">Saved</span>}
+        {saved && <span className="text-xs text-success">Saved</span>}
       </div>
       <ErrorNote text={err} />
       {props.history.length > 0 && (
@@ -117,7 +117,7 @@ export function MarkAppliedButton({ jobId }: { jobId: string }) {
   const [err, setErr] = useState<string | null>(null);
   return (
     <span className="inline-flex flex-col gap-1">
-      <Button variant="outline" data-testid="mark-applied" disabled={busy} onClick={async () => {
+      <Button variant="secondary" data-testid="mark-applied" disabled={busy} onClick={async () => {
         setBusy(true); setErr(null);
         try { await api(`/api/applications/${jobId}`, "POST", { status: "Applied" }); celebrate("applied"); router.refresh(); } catch (e) { setErr((e as Error).message); setBusy(false); }
       }}>{busy ? "Saving…" : "I submitted it: mark as Applied"}</Button>
@@ -162,12 +162,12 @@ export function InterviewNotesCard(props: { jobId: string; questions: string; no
       <div>
         <Label htmlFor="interview-questions" className="mb-1 text-[13px]">Questions to ask, one per line</Label>
         <Textarea id="interview-questions" data-testid="interview-questions" className="min-h-28 text-sm leading-relaxed" value={questions} onChange={(e) => setQuestions(e.target.value)} onBlur={() => save("interviewQuestions", questions, props.questions)} />
-        {saved === "interviewQuestions" && <span className="text-xs text-emerald-700">Saved</span>}
+        {saved === "interviewQuestions" && <span className="text-xs text-success">Saved</span>}
       </div>
       <div>
         <Label htmlFor="interview-call-notes" className="mb-1 text-[13px]">Call notes</Label><p className="mb-1.5 text-xs text-muted-foreground">Who you spoke with, what they said, next steps</p>
         <Textarea id="interview-call-notes" data-testid="interview-call-notes" className="min-h-40 text-sm leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save("interviewNotes", notes, props.notes)} />
-        {saved === "interviewNotes" && <span className="text-xs text-emerald-700">Saved</span>}
+        {saved === "interviewNotes" && <span className="text-xs text-success">Saved</span>}
       </div>
       <ErrorNote text={err} />
     </section>

@@ -11,9 +11,9 @@ const NO_REPLY = /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer|alert
 // Shared mailboxes, not people.
 const SHARED = /^(careers?|jobs|recruiting|recruitment|talent|hr|hiring|apply|applications|team|hello|info)@/i;
 const TONE: Record<string, string> = {
-  hiring: "bg-violet-50 text-violet-700 ring-violet-600/20",
-  design: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  recruiting: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  hiring: "bg-accent text-accent-foreground ring-primary/20",
+  design: "bg-info-soft text-info ring-info/20",
+  recruiting: "bg-success-soft text-success ring-success/20",
   other: "bg-muted text-muted-foreground ring-transparent",
 };
 

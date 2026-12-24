@@ -25,7 +25,7 @@ export function CheckEmailButton({ lastScan }: { lastScan: string | null }) {
     <div className="flex flex-col items-end gap-1.5">
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         data-testid="check-email"
         disabled={busy}
         onClick={async () => {

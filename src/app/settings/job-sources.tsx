@@ -30,11 +30,11 @@ export async function JobSources({ s }: { s: AppSettings }) {
       <ul className="space-y-2">
         <li>
           <b>Company job boards</b> (Greenhouse, Lever, Ashby, Workday and more):{" "}
-          <span className="text-emerald-700">on</span>
+          <span className="text-success">on</span>
         </li>
         <li>
           <b>Adzuna job search</b> (local jobs from shops, dealerships, clinics and more):{" "}
-          {on ? <span className="text-emerald-700">connected</span> : <span>{hosted ? "paused for now" : "not connected"}</span>}
+          {on ? <span className="text-success">connected</span> : <span>{hosted ? "paused for now" : "not connected"}</span>}
           {st && (on || !hosted) && <span className="block text-xs text-muted-foreground">Last run {new Date(st.at).toLocaleString()}: {st.message}</span>}
           {!general && on && <span className="block text-xs text-muted-foreground">Used by profiles for other fields; this profile uses the design matcher and company boards.</span>}
         </li>

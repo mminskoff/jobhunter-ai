@@ -19,7 +19,7 @@ export function LogoImg({ name }: { name: string }) {
       alt=""
       loading="lazy"
       onError={() => setOk(false)}
-      className="absolute inset-0 size-full bg-white object-contain p-[3px]"
+      className="absolute inset-0 size-full bg-card object-contain p-[3px]"
     />
   );
 }

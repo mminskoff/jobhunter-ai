@@ -7,12 +7,12 @@ import { CircleAlert } from "lucide-react";
 import { cn } from "cn";
 
 export function RequiredTag({ required }: { required: boolean }) {
-  return <span className={cn("ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] leading-4 font-medium tracking-normal normal-case", required ? "bg-primary/10 text-primary" : "bg-stone-100 text-stone-600")}>{required ? "Required" : "Optional"}</span>;
+  return <span className={cn("ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] leading-4 font-medium tracking-normal normal-case", required ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{required ? "Required" : "Optional"}</span>;
 }
 
 export function FieldError({ id, text }: { id?: string; text?: string }) {
   if (!text) return null;
-  return <p id={id} role="alert" className="flex items-start gap-1.5 text-[13px] font-medium text-red-700"><CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />{text}</p>;
+  return <p id={id} role="alert" className="flex items-start gap-1.5 text-[13px] font-medium text-danger"><CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />{text}</p>;
 }
 
 export interface ControlProps {

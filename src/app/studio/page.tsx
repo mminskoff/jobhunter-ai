@@ -24,12 +24,12 @@ export default async function Studio() {
       />
       <section className="rounded-2xl border bg-card text-card-foreground shadow-card">
         <div className="px-5 py-3 border-b"><h2>Tailored versions</h2></div>
-        {versions.length === 0 ? <p className="p-4 text-sm text-stone-500">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
+        {versions.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No tailored versions yet. Open a job and click “Tailor resume”.</p> : (
           <Table className="w-full"><TableBody>
             {versions.map((v) => (
               <TableRow key={v.id}>
                 <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={v.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/studio/${v.id}`}>{v.job.title}</Link><div className="text-xs text-muted-foreground">{v.job.companyName}</div></div></div></TableCell>
-                <TableCell className="align-top whitespace-normal text-xs">{v.status === "approved" ? <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800">approved</Badge> : <Badge variant="outline" className="border-transparent bg-amber-100 text-amber-800">draft</Badge>}</TableCell>
+                <TableCell className="align-top whitespace-normal text-xs">{v.status === "approved" ? <Badge variant="outline" className="border-transparent bg-success-soft text-success">approved</Badge> : <Badge variant="outline" className="border-transparent bg-warning-soft text-warning">draft</Badge>}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{v.method}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{v.exports.length ? `${v.exports.length} files` : "—"}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{fmtDate(v.createdAt)}</TableCell>

@@ -24,7 +24,7 @@ export function CelebrationsToggle({ initial }: { initial: boolean }) {
           {on ? "On" : "Off"}
         </label>
       </div>
-      {on && <Button size="sm" variant="outline" data-testid="celebrations-preview" onClick={() => celebrate("applied")}>Show me one</Button>}
+      {on && <Button size="sm" variant="tertiary" data-testid="celebrations-preview" onClick={() => celebrate("applied")}>Show me one</Button>}
       <ErrorNote text={err} />
     </section>
   );

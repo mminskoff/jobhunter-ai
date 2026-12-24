@@ -15,13 +15,23 @@
   --popover-foreground: #1b1b1a;
   --primary: #6b4eff;
   --primary-foreground: #ffffff;
-  --secondary: #f3f2ef;
+  --secondary: #eceae5;
+  --secondary-hover: #e2e0d9;
   --secondary-foreground: #1b1b1a;
   --muted: #f3f2ef;
   --muted-foreground: #6e6d68;
   --accent: #f1efff;
   --accent-foreground: #3b2a99;
   --destructive: #d14343;
+  /* Status: the plain name is for text, icons and solid fills; -soft is the background behind it. */
+  --success: #047857;
+  --success-soft: #e3f9ee;
+  --warning: #92400e;
+  --warning-soft: #fdf3d7;
+  --danger: #b91c1c;
+  --danger-soft: #fde8e8;
+  --info: #0369a1;
+  --info-soft: #e4f3fd;
   --border: #ebeae6;
   --input: #e2e1dc;
   --ring: #9d8bff;
@@ -77,6 +87,15 @@ h3 { @apply tracking-tight; }
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -105,6 +124,7 @@ h3 { @apply tracking-tight; }
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
+  --secondary-hover: oklch(0.32 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);

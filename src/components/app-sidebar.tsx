@@ -56,7 +56,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
         {label}
         {href === "/applications" && followUps > 0 && (
-          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-orange-100 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700">
+          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning">
             <Flag className="size-2.5 fill-current" />{followUps}
           </span>
         )}
@@ -100,7 +100,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         {item("/profile", "My profile", UserRound)}
         {item("/settings", "Settings", Settings)}
         <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground ring-1 ring-black/[0.04]">
-          <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-emerald-500" : "bg-stone-300")} />
+          <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-success" : "bg-secondary-hover")} />
           {llm ? "AI on" : "AI off"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}
         </div>
