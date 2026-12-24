@@ -7,8 +7,9 @@ import { practiceFeedback } from "@/lib/practice/feedback";
 import { followUp, reviewInterview } from "@/lib/practice/interview";
 import { mockSteps, needsCare, plainFollowUp } from "@/lib/practice/mock";
 import { BY_FIELD, COMMON } from "@/lib/practice/questions";
-import { INTRO_QUESTION, delivery, scoreOf } from "@/lib/practice/score";
-import { buildQuestions, methodNote, quickCheck } from "@/lib/practice/star";
+import { INTRO_QUESTION, delivery, isStory, partsFor, scoreOf, workOn } from "@/lib/practice/score";
+import { DIRECT, ROLES, roleFor } from "@/lib/practice/role-questions";
+import { buildQuestions, directQuestions, methodNote, questionPool, quickCheck } from "@/lib/practice/star";
 import { INDUSTRIES } from "@/lib/profiles/industries";
 import { DEFAULT_SETTINGS, getSettings, saveSettings } from "@/lib/settings";
 
@@ -54,15 +55,32 @@ describe("quick check", () => {
 });
 
 describe("mock interview", () => {
-  it("warms up, then asks the closest question and two different others", () => {
-    const mix = buildQuestions({ matching: ["Figma"] });
+  it("asks three different stories and one plain question, starting close to the job", () => {
+    const mix = buildQuestions({ title: "Senior Program Manager" }), pool = questionPool("Senior Program Manager");
     for (const r of [0, 0.5, 0.999]) {
-      const steps = mockSteps(mix, () => r);
-      expect(steps).toHaveLength(4);
-      expect(steps[0].story).toBe(false);
-      expect(steps[1].text).toBe(mix[0].text);
-      expect(new Set(steps.map((s) => s.text)).size).toBe(4);
+      const steps = mockSteps(mix, { pool, direct: directQuestions(), random: () => r });
+      expect(steps.map((x) => x.story)).toEqual([false, true, true, true, false]);
+      expect(roleFor("Program Manager")!.questions.map((x) => x.text)).toContain(steps[1].text);
+      expect(new Set(steps.map((x) => x.text)).size).toBe(5);
     }
+  });
+  it("doesn't repeat recent questions until it runs out", () => {
+    const pool = questionPool("Registered Nurse"), opts = { pool, direct: directQuestions() };
+    const first = mockSteps([], opts).map((x) => x.text);
+    const second = mockSteps([], { ...opts, recent: first }).map((x) => x.text);
+    expect(second.slice(1).filter((x) => first.includes(x))).toEqual([]);
+    expect(mockSteps([], { ...opts, recent: [...pool, ...directQuestions()].map((x) => x.text) })).toHaveLength(5);
+  });
+  it("knows the kind of job from its title", () => {
+    const of = (t: string) => roleFor(t)?.id;
+    expect(["Technical Program Manager, Science Strategy & Communications", "Program Manager", "Senior Product Manager", "Staff Product Designer", "Staff Designer, Design Systems", "Senior Software Engineer", "Data Analyst", "Clinical Social Worker", "Registered Nurse", "Certified Nursing Assistant", "Assistant Store Manager", "Account Executive", "Customer Service Representative", "CDL Truck Driver", "Forklift Operator", "Line Cook", "HVAC Technician", "Payroll Clerk", "Executive Assistant", "HR Generalist", "Marketing Manager", "3rd Grade Teacher", "Shift Supervisor"].map(of))
+      .toEqual(["tpm", "program", "product", "design", "design-systems", "engineer", "analyst", "social", "nurse", "care", "store", "sales", "service", "driver", "warehouse", "food", "tech", "accounting", "admin", "hr", "marketing", "teacher", "store"]);
+    expect(of("Astronaut")).toBeUndefined();
+  });
+  it("has five story questions for each kind of job, and plain ones are never scored as stories", () => {
+    for (const r of ROLES) { expect(r.questions.length).toBeGreaterThanOrEqual(5); expect(r.questions.every((x) => isStory(x.text))).toBe(true); expect(new Set(r.questions.map((x) => x.theme)).size).toBe(r.questions.length); }
+    expect(DIRECT.some((x) => isStory(x.text))).toBe(false);
+    expect(partsFor("Why did you leave your last job?")).toContain("No blame");
   });
   it("picks a free follow-up from what's missing", () => {
     expect(plainFollowUp("I fixed it.")).toMatch(/more/);
@@ -108,11 +126,12 @@ describe("AI pointers", () => {
     expect(f.followUp).toBe("What did you do?");
     expect(sent).toContain("Practice Test Co");
     const level = { heard: "clear", note: "n" };
-    const raw = { care: false, worked: "w", fix: "f", practiceNext: "p", tone: "t", people: { ownership: level, others: level, poise: level }, answers: [{ parts: ["clear", "partly", "missing"], note: "one", better: ["I make [what you make]."] }, { parts: ["clear"], note: "wrong shape", better: [] }] };
-    const r = await reviewInterview({ jobId, turns: [{ question: INTRO_QUESTION, answer: "a" }, { question: "B?", answer: "b", followUp: "More?", followUpAnswer: "" }] }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: raw, stop_reason: "end_turn", usage }; });
+    const raw = { care: false, worked: "w", fix: "f", practiceNext: "p", tone: "t", people: { ownership: level, others: level, poise: level }, answers: [{ parts: ["clear", "partly", "missing"], skill: "clear", note: "one", better: ["I make [what you make]."] }, { parts: ["clear"], skill: "clear", note: "wrong shape", better: [] }] };
+    const r = await reviewInterview({ jobId, turns: [{ question: INTRO_QUESTION, answer: "a" }, { question: "B?", shows: "Patience", answer: "b", followUp: "More?", followUpAnswer: "" }] }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: raw, stop_reason: "end_turn", usage }; });
     expect(r.answers[0]).toMatchObject({ score: 5, note: "one", parts: [{ part: "What you do", heard: "clear" }, { part: "A real example", heard: "partly" }, { part: "Why this job", heard: "missing" }], better: [{ part: "What you do" }] });
     expect(r.answers[1]).toBeNull(); // a reply that doesn't fit gets no score
     expect(r.score).toBe(5);
+    expect(sent).toContain("Listening for: Patience");
     expect(sent).toContain("Parts: What was going on, Your goal, What you did, How it ended");
     expect(sent).toContain("(nothing)");
   });
@@ -131,6 +150,11 @@ describe("score and delivery", () => {
     expect(scoreOf([{ part: "a", heard: "clear" }, { part: "b", heard: "clear" }, { part: "c", heard: "clear" }, { part: "d", heard: "clear" }])).toBe(10);
     expect(scoreOf([{ part: "a", heard: "partly" }, { part: "b", heard: "partly" }])).toBe(5);
     expect(scoreOf([{ part: "a", heard: "missing" }])).toBe(0);
+  });
+  it("lists what to work on, weakest first, and leaves out what's always clear", () => {
+    const story = (did: "clear" | "partly" | "missing", end: "clear" | "partly" | "missing") => [{ part: "Your goal", heard: "clear" as const }, { part: "What you did", heard: did }, { part: "How it ended", heard: end }];
+    expect(workOn([story("partly", "missing"), story("clear", "missing")]).map((w) => [w.part, w.got, w.of])).toEqual([["How it ended", 0, 2], ["What you did", 1, 2]]);
+    expect(workOn([story("clear", "clear")])).toEqual([]);
   });
   it("times speech only when it can do so fairly", () => {
     expect(delivery(talk(150, 60))[0]).toMatchObject({ ok: true, text: expect.stringContaining("150 words a minute") });

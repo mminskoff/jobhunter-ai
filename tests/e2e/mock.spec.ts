@@ -67,19 +67,19 @@ test("a whole interview by voice: it listens, waits, asks more, and ends with po
   await expect(page.getByTestId("mock-status")).toContainText(/Moving on in [123]/);
   await heard(page, "and one more thing", false);
   await expect(page.getByTestId("mock-status")).toContainText("Listening");
-  await expect(page.getByText("Question 2 of 5")).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByText("Question 2 of 6")).toBeVisible({ timeout: 12_000 });
 
   // "Next question" keeps words the browser hadn't settled on, and a follow-up comes back.
   await heard(page, LONG);
   await heard(page, "half heard words", false);
   await page.getByRole("button", { name: "Next question" }).click();
   await expect(page.getByTestId(LINE)).toContainText("How did it turn out?");
-  await expect(page.getByText("Question 2 of 5")).toBeVisible();
+  await expect(page.getByText("Question 2 of 6")).toBeVisible();
   await heard(page, "In the end it worked and I learned a lot.");
   await page.getByRole("button", { name: "Next question" }).click();
 
   // Muting really stops the hearing, and silence doesn't end the turn.
-  await expect(page.getByText("Question 3 of 5")).toBeVisible();
+  await expect(page.getByText("Question 3 of 6")).toBeVisible();
   await heard(page, "I started");
   await page.getByRole("button", { name: "Mute", exact: true }).click();
   await expect.poll(async () => (await fake(page)).hearing).toBe(false);
@@ -97,7 +97,10 @@ test("a whole interview by voice: it listens, waits, asks more, and ends with po
   await heard(page, "Sure.");
   await page.getByRole("button", { name: "Next question" }).click();
 
-  await expect(page.getByText("Question 4 of 5")).toBeVisible();
+  await expect(page.getByText("Question 4 of 6")).toBeVisible();
+  await expect.poll(async () => (await fake(page)).hearing).toBe(true);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByTestId(LINE)).toHaveText(/^(Why|What)/); // a plain question, not a story
   await expect.poll(async () => (await fake(page)).hearing).toBe(true);
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByTestId(LINE)).toContainText("what questions do you have for me");
@@ -142,7 +145,7 @@ test("typing only, on a phone, and it stops kindly if someone is not okay", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await shot(page, "m4-phone");
   await page.getByRole("button", { name: "Next question" }).click();
-  await expect(page.getByText("Question 2 of 5")).toBeVisible();
+  await expect(page.getByText("Question 2 of 6")).toBeVisible();
   await box.fill("Honestly I want to end my life.");
   await page.getByRole("button", { name: "Next question" }).click();
   await expect(page.getByRole("link", { name: "988" })).toBeVisible();
@@ -164,7 +167,7 @@ const twoAnswers = async (page: Page) => {
   for (const n of [2, 3]) {
     await page.getByLabel("Your answer").fill(LONG);
     await page.getByRole("button", { name: "Next question" }).click();
-    await expect(page.getByText(`Question ${n} of 5`)).toBeVisible();
+    await expect(page.getByText(`Question ${n} of 6`)).toBeVisible();
   }
   await page.getByRole("button", { name: "End interview" }).click();
 };
@@ -174,8 +177,8 @@ test("the scorecard shows the score, story parts, people skills and a stronger w
   const note = { heard: "clear", note: "You said you called every person." };
   const parts = (names: string[]) => names.map((part, i) => ({ part, heard: ["clear", "partly", "missing", "clear"][i] }));
   await pretendAi(page, { status: 200, body: { care: false, score: 6, worked: "You called everyone.", fix: "Say how it ended.", practiceNext: "The second one.", tone: "Sure and plain.", people: { ownership: note, others: note, poise: { heard: "missing", note: "Share a hard moment." } }, answers: [
-    { score: 5, parts: parts(["What you do", "A real example", "Why this job"]), note: "Add why.", better: [] },
-    { score: 6, parts: parts(["What was going on", "Your goal", "What you did", "How it ended"]), note: "Add the task.", better: [{ part: "What you did", line: "I called [how many] people." }] }] } });
+    { score: 5, parts: parts(["What you do", "A real example", "Why this job"]), shows: "Who you are", note: "Add why.", better: [] },
+    { score: 6, parts: parts(["What was going on", "Your goal", "What you did", "How it ended"]), shows: "Patience", note: "Add the task.", better: [{ part: "What you did", line: "I called [how many] people." }] }] } });
   await twoAnswers(page);
   await expect(page.getByTestId("mock-score")).toContainText("6 out of 10");
   const review = page.getByTestId("mock-review");
@@ -184,6 +187,8 @@ test("the scorecard shows the score, story parts, people skills and a stronger w
   await expect(page.getByText("I called [how many] people.")).toBeHidden();
   await page.getByText("A stronger way to say it").click();
   await expect(page.getByText("I called [how many] people.")).toBeVisible();
+  await expect(page.getByTestId("work-on")).toContainText("clear in 0 of 1");
+  await expect(review).toContainText("What they were listening for: Patience");
   await shot(page, "m5-score");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

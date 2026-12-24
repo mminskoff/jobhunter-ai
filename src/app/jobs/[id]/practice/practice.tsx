@@ -18,12 +18,12 @@ import { MockInterview } from "./mock-interview";
 import { useCamera } from "./use-camera";
 import { hush, speak, warmUp } from "./voice";
 
-const FROM = { research: "Based on research about this company", job: "Based on this job", field: "Often suggested for your field", common: "A common interview question" };
+const FROM = { research: "Based on research about this company", job: "Based on this job", role: "Often asked for this kind of job", direct: "A common interview question", field: "Often suggested for your field", common: "A common interview question" };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: string; title: string; company: string; mix: PracticeQuestion[]; ai: boolean }) {
+export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { jobId: string; title: string; company: string; mix: PracticeQuestion[]; pool: PracticeQuestion[]; ai: boolean }) {
   const common = commonQuestions();
-  const all = [...mix, ...common].filter((x, i, a) => a.findIndex((y) => y.text === x.text) === i);
+  const all = [...mix, ...pool].filter((x, i, a) => a.findIndex((y) => y.text === x.text) === i);
   const [pick, setPick] = useState("mix"); // "mix", "common", or one question's place in `all`
   const questions = pick === "mix" ? mix : pick === "common" ? common : [all[Number(pick)]];
   const [stage, setStage] = useState<"setup" | "mock" | "practice" | "done">("setup");
@@ -104,7 +104,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: 
   }
 
   if (stage === "mock") {
-    return <MockInterview jobId={jobId} title={jobTitle} company={company} mix={mix} ai={ai} cam={cam} onCamera={how === "camera"} hears={how === "camera" && hears && canHear} aloud={aloud} keep={keep} onLeave={() => { cam.turnOff(); cam.deleteTake(); setStage("setup"); }} />;
+    return <MockInterview jobId={jobId} title={jobTitle} company={company} mix={mix} pool={pool} ai={ai} cam={cam} onCamera={how === "camera"} hears={how === "camera" && hears && canHear} aloud={aloud} keep={keep} onLeave={() => { cam.turnOff(); cam.deleteTake(); setStage("setup"); }} />;
   }
 
   if (stage === "setup") {
@@ -123,7 +123,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: 
               <option value="common">The most common questions ({common.length})</option>
               <optgroup label="Just one question">{all.map((x, i) => <option key={x.text} value={i}>{x.text}</option>)}</optgroup>
             </NativeSelect>
-            <p id="pick-help" className="text-sm text-muted-foreground">The common ones come from 32 public guides and lists we read. Your interviewer may ask others.</p>
+            <p id="pick-help" className="text-sm text-muted-foreground">They come from public career guides and hiring sites. Your interviewer may ask others.</p>
           </div>}
           <fieldset className="space-y-3">
             <legend className="mb-3 text-[15px] font-semibold">How would you like to answer?</legend>

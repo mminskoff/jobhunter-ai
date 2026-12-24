@@ -9,9 +9,9 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { AnswerReview, FollowUp, Review } from "@/lib/practice/interview";
-import { PEOPLE, WATCH_FOR, delivery, type Heard } from "@/lib/practice/score";
+import { PEOPLE, WATCH_FOR, delivery, isStory, workOn, type Heard } from "@/lib/practice/score";
 import { CLOSING_QUESTION, closing, closingNoQuestions, greeting, mockSteps, needsCare, plainFollowUp, thanks, type Turn } from "@/lib/practice/mock";
-import { STAR, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
+import { STAR, directQuestions, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
 import { Control, Line, Name, Preview, useFullScreen } from "./call";
 import { Ears } from "./ears";
 import type { useCamera } from "./use-camera";
@@ -23,10 +23,15 @@ const count = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 class Stopped extends Error {}
 
-interface Props { jobId: string; title: string; company: string; mix: PracticeQuestion[]; ai: boolean; cam: ReturnType<typeof useCamera>; onCamera: boolean; hears: boolean; aloud: boolean; keep: boolean; onLeave: () => void }
+/** Which questions this browser has asked lately, so the next interview is different. Never the answers. */
+const ASKED = "practice-asked";
+function askedLately(): string[] { try { return JSON.parse(localStorage.getItem(ASKED) ?? "[]") as string[]; } catch { return []; } }
+function remember(q: string) { try { localStorage.setItem(ASKED, JSON.stringify([q, ...askedLately().filter((x) => x !== q)].slice(0, 16))); } catch { /* private window: questions may repeat */ } }
+
+interface Props { jobId: string; title: string; company: string; mix: PracticeQuestion[]; pool: PracticeQuestion[]; ai: boolean; cam: ReturnType<typeof useCamera>; onCamera: boolean; hears: boolean; aloud: boolean; keep: boolean; onLeave: () => void }
 
 /** A practice interview that runs like a conversation: Bounce talks, listens, asks more, and saves its pointers for the end. */
-export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, hears, aloud, keep, onLeave }: Props) {
+export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCamera, hears, aloud, keep, onLeave }: Props) {
   const [mood, setMood] = useState<Mood>("idle");
   const [line, setLine] = useState("");
   const [step, setStep] = useState(0);
@@ -38,7 +43,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
   const [tips, setTips] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [over, setOver] = useState<"" | "review" | "care">("");
-  const steps = useMemo(() => mockSteps(mix), [mix]);
+  const steps = useMemo(() => mockSteps(mix, { pool, direct: directQuestions(), recent: askedLately() }), [mix, pool]);
   useFullScreen(!over);
 
   // What the running conversation needs to read right now, without waiting for a redraw.
@@ -101,11 +106,12 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
       if (needsCare(await hear("ready"))) return care();
       for (const [i, s] of steps.entries()) {
         setStep(i + 1);
+        remember(s.text);
         await say(s.say ?? s.text);
         const answer = await hear("answer");
         if (!answer) continue; // skipped
         if (needsCare(answer)) return care();
-        const turn: Turn = { question: s.text, answer, seconds: took };
+        const turn: Turn = { question: s.text, shows: s.shows, answer, seconds: took };
         me.turns.push(turn);
         setTurns([...me.turns]);
         const [more] = await Promise.all([s.story ? askMore(s.text, answer) : { followUp: null, care: false }, go(wait(500)).then(() => say(thanks(i))).then(() => setMood("thinking"))]);
@@ -267,6 +273,7 @@ function Scored({ a }: { a: AnswerReview }) {
         <p className="text-base font-bold">{a.score} out of 10</p>
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5">{a.parts.map((p) => <li key={p.part} className="flex items-center gap-1.5">{p.part} <Chip heard={p.heard} /></li>)}</ul>
       </div>
+      {a.shows && <p className="text-muted-foreground"><b className="text-foreground">What they were listening for:</b> {a.shows}</p>}
       <p>{a.note}</p>
       {a.score < 10 && a.better.length > 0 && (
         <details>
@@ -287,11 +294,12 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
   const asked = useRef(false);
   const how = delivery(turns);
   const scored = review?.answers.some(Boolean);
+  const fixes = workOn(turns.flatMap((t, i) => (isStory(t.question) && review?.answers[i] ? [review.answers[i].parts] : [])));
   async function pointers() {
     setAsking(true);
     setErr(null);
     try {
-      const r = await api<Review>("/api/practice/review", "POST", { jobId, turns: turns.map(({ question, answer, followUp, followUpAnswer }) => ({ question, answer, followUp, followUpAnswer })) });
+      const r = await api<Review>("/api/practice/review", "POST", { jobId, turns: turns.map(({ question, shows, answer, followUp, followUpAnswer }) => ({ question, shows, answer, followUp, followUpAnswer })) });
       if (r.care) return onCare();
       setReview(r);
     } catch (e) { setErr((e as Error).message); } finally { setAsking(false); }
@@ -309,7 +317,7 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
           <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-accent"><BounceCharacter mood={asking ? "thinking" : turns.length ? "happy" : "idle"} className="h-14" /></span>
           <div>
             <h2 ref={title} tabIndex={-1} className="outline-none">{turns.length ? "You did it. That takes nerve." : "No answers this time, and that's okay."}</h2>
-            <p className="text-sm text-muted-foreground">{turns.length ? `You answered ${turns.length} question${turns.length === 1 ? "" : "s"} for ${company}. ` : ""}Nothing here is saved. It&apos;s gone when you leave this page.</p>
+            <p className="text-sm text-muted-foreground">{turns.length ? `You answered ${turns.length} question${turns.length === 1 ? "" : "s"} for ${company}. ` : ""}Your answers aren&apos;t saved. They&apos;re gone when you leave this page.</p>
           </div>
         </div>
         {asking && <p className="text-sm text-muted-foreground" role="status">Bounce is thinking about your answers…</p>}
@@ -329,6 +337,12 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
         {!ai && turns.length > 0 && <p className="text-sm text-muted-foreground">AI is off in this copy, so there&apos;s no score. This is the free check, and it only counts words.</p>}
         <div className="flex flex-wrap gap-2"><Button onClick={onLeave}>Practice again</Button></div>
       </Card>
+      {fixes.length > 0 && (
+        <Card className="gap-3 p-6" data-testid="work-on">
+          <div><h3 className="text-[15px] font-semibold">What to work on</h3><p className="text-sm text-muted-foreground">Across all your stories, with the one that needs it most first.</p></div>
+          <ol className="space-y-3 text-sm">{fixes.map((f) => <li key={f.part}><p className="font-semibold">{f.part} <span className="font-normal text-muted-foreground">· clear in {f.got} of {f.of}</span></p><p>{f.tip}</p></li>)}</ol>
+        </Card>
+      )}
       {review && (
         <Card className="gap-4 p-6">
           <div><h3 className="text-[15px] font-semibold">People skills</h3><p className="text-sm text-muted-foreground">What your words showed about working with others.</p></div>
@@ -365,7 +379,7 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
                 <p className="leading-relaxed text-muted-foreground">{t.answer}</p>
                 {t.followUp && <><p className="font-semibold">{t.followUp}</p><p className="leading-relaxed text-muted-foreground">{t.followUpAnswer || "Skipped"}</p></>}
                 {review?.answers[i] ? <Scored a={review.answers[i]} />
-                  : !asking && i > 0 && <ul className="space-y-1.5">{quickCheck(`${t.answer} ${t.followUpAnswer ?? ""}`).map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>}
+                  : !asking && isStory(t.question) && <ul className="space-y-1.5">{quickCheck(`${t.answer} ${t.followUpAnswer ?? ""}`).map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>}
               </li>
             ))}
           </ol>

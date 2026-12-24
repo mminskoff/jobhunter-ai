@@ -7,7 +7,7 @@ import { assertBudget, recordUsage } from "../spend";
 import type { MatchResult } from "../types";
 import { PRACTICE_MODEL } from "./feedback";
 import type { Turn } from "./mock";
-import { averageScore, partsFor, scoreOf, type Part } from "./score";
+import { SKILL, averageScore, partsFor, scoreOf, type Part } from "./score";
 
 const FollowUpSchema = z.object({ followUp: z.string().nullable(), care: z.boolean() });
 export type FollowUp = z.infer<typeof FollowUpSchema>;
@@ -15,12 +15,12 @@ const Heard = z.enum(["clear", "partly", "missing"]);
 const ReviewSchema = z.object({
   care: z.boolean(),
   worked: z.string(), fix: z.string(), practiceNext: z.string(),
-  answers: z.array(z.object({ parts: z.array(Heard), note: z.string(), better: z.array(z.string()) })),
+  answers: z.array(z.object({ parts: z.array(Heard), skill: Heard, note: z.string(), better: z.array(z.string()) })),
   people: z.object({ ownership: z.object({ heard: Heard, note: z.string() }), others: z.object({ heard: Heard, note: z.string() }), poise: z.object({ heard: Heard, note: z.string() }) }),
   tone: z.string(),
 });
 type Raw = z.infer<typeof ReviewSchema>;
-export interface AnswerReview { score: number; parts: Part[]; note: string; better: { part: string; line: string }[] }
+export interface AnswerReview { score: number; parts: Part[]; /** What the question was checking for. */ shows: string; note: string; better: { part: string; line: string }[] }
 export interface Review extends Omit<Raw, "answers"> { score: number; answers: (AnswerReview | null)[] }
 
 const RULES = `- Plain, warm words. No jargon and no markdown.
@@ -44,7 +44,9 @@ const REVIEW = `You are Bounce, a kind interview coach. Someone just finished a 
   - parts: for each listed part, in order: "clear" (specific, and an interviewer would get it), "partly" (hinted at or vague) or "missing".
     What was going on: where, and what the problem was. Your goal: what they needed to get done. What you did: what they did themselves, not only "we". How it ended: what changed because of it.
     What you do: their work now or lately. A real example: one piece of real work. Why this job: a link to this job.
-  - note: one or two short sentences: what came through, and the most useful thing to add.
+    A clear answer: they answered the question plainly. A link to this job: tied to what this job needs. What happened: why they left, true and short; a layoff is a fine reason and needs no excuse. No blame: fair to the old employer. What's next: what they want now.
+  - skill: whether the answer showed the skill the interviewer is listening for, judged the way a fair interviewer with a score sheet would. "clear": they gave proof, something they really did that shows it. "partly": they said they have it, or it only half shows. "missing": the story didn't show it, even if it was told well.
+  - note: one or two short sentences: what an interviewer would write down, and the most useful thing to add so the skill shows.
   - better: how to say it next time, one short line for each part, in order, in their voice. Use only facts they gave. Where a fact is missing, leave a blank in square brackets saying what goes there, like "[what you did first]". Never fill a blank with a guess.
   - Any order and any method is fine. They don't need STAR or to name the parts. If the goal is plain from the story, it's "clear". Never tell them to use STAR or to label their parts.
 - people: what the words showed about working with others. For each: heard as above, and a one-sentence note pointing to what they said, or how to show it. Use "missing" when it didn't come up, and don't treat that as a fault.
@@ -83,13 +85,14 @@ export const followUp = ({ jobId, question, answer }: { jobId: string; question:
   ask(FollowUpSchema, jobId, FOLLOW_UP, `<question>${question}</question>\n<answer>${answer}</answer>`, 1500, parse);
 
 export async function reviewInterview({ jobId, turns }: { jobId: string; turns: Turn[] }, parse: Parse = live(ReviewSchema, 60_000)): Promise<Review> {
-  const text = turns.map((t, i) => `<answer number="${i + 1}">\nQuestion: ${t.question}\nParts: ${partsFor(t.question).join(", ")}\nThey said: ${t.answer}${t.followUp ? `\nFollow-up: ${t.followUp}\nThey said: ${t.followUpAnswer || "(nothing)"}` : ""}\n</answer>`).join("\n");
+  const text = turns.map((t, i) => `<answer number="${i + 1}">\nQuestion: ${t.question}${t.shows ? `\nListening for: ${t.shows}` : ""}\nParts: ${partsFor(t.question).join(", ")}\nThey said: ${t.answer}${t.followUp ? `\nFollow-up: ${t.followUp}\nThey said: ${t.followUpAnswer || "(nothing)"}` : ""}\n</answer>`).join("\n");
   const r = await ask(ReviewSchema, jobId, REVIEW, text, 7000, parse);
   const answers = turns.map((t, i): AnswerReview | null => {
     const names = partsFor(t.question), a = r.answers[i];
     if (!a || a.parts.length !== names.length) return null; // no score is better than a wrong one
     const parts = names.map((part, n) => ({ part, heard: a.parts[n] }));
-    return { score: scoreOf(parts), parts, note: a.note, better: names.flatMap((part, n) => (a.better[n] ? [{ part, line: a.better[n] }] : [])) };
+    if (t.shows) parts.push({ part: SKILL, heard: a.skill });
+    return { score: scoreOf(parts), parts, shows: t.shows ?? "", note: a.note, better: names.flatMap((part, n) => (a.better[n] ? [{ part, line: a.better[n] }] : [])) };
   });
   return { ...r, answers, score: averageScore(answers.flatMap((a) => (a ? [a.score] : []))) };
 }

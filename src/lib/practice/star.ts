@@ -1,12 +1,13 @@
 /* Interview practice with STAR: which questions to ask, and a free check of an answer. Plain code, no AI. */
 import { BY_FIELD, COMMON, type BankQuestion } from "./questions";
+import { DIRECT, roleFor } from "./role-questions";
 
 export interface PracticeQuestion {
   text: string;
   /** What a good answer shows. */
   shows: string;
   /** Where the question comes from, so nothing looks more official than it is. */
-  from: "research" | "job" | "field" | "common";
+  from: "research" | "job" | "role" | "field" | "common" | "direct";
 }
 
 export const STAR = [
@@ -19,11 +20,15 @@ export const STAR = [
 /** Asks for a real story, so STAR fits. */
 const STORY = /\b(tell me about a time|describe a (time|situation|project)|give (me )?an example|walk (me|us) through a (time|project|decision)|a time (when|you))\b/i;
 
-const label = (qs: BankQuestion[], from: "field" | "common"): PracticeQuestion[] => qs.map(({ text, shows }) => ({ text, shows, from }));
+const label = (qs: BankQuestion[], from: PracticeQuestion["from"]): PracticeQuestion[] => qs.map(({ text, shows }) => ({ text, shows, from }));
 export const commonQuestions = () => label(COMMON, "common");
+export const directQuestions = () => label(DIRECT, "direct");
+export const roleQuestions = (title: string) => label(roleFor(title)?.questions ?? [], "role");
+/** Every story question that suits this job, for a mock interview to choose from. */
+export const questionPool = (title: string, fields: string[] = []) => [...roleQuestions(title), ...label(fields.flatMap((f) => BY_FIELD[f] ?? []), "field"), ...commonQuestions()];
 
-/** Six for one job: from company research first, then this job, then the person's field, then the common ones on topics not covered yet. */
-export function buildQuestions({ likely = [], matching = [], fields = [] }: { likely?: string[]; matching?: string[]; fields?: string[] }): PracticeQuestion[] {
+/** Six for one job: from company research first, then this job, then its kind of job (or the person's field when we don't know it), then the common ones on topics not covered yet. */
+export function buildQuestions({ likely = [], matching = [], fields = [], title = "" }: { likely?: string[]; matching?: string[]; fields?: string[]; title?: string }): PracticeQuestion[] {
   const researched = likely
     .filter((q) => STORY.test(q))
     .slice(0, 2)
@@ -37,8 +42,9 @@ export function buildQuestions({ likely = [], matching = [], fields = [] }: { li
   const seen = new Set<string>();
   // One from each field in turn, so someone with two fields hears both.
   const field = [0, 1, 2].flatMap((n) => lists.flatMap((l) => l[n] ?? [])).filter((b) => !seen.has(b.theme) && seen.add(b.theme)).slice(0, 2);
-  const covered = new Set(field.map((b) => b.theme));
-  return [...researched, ...job, ...label(field, "field"), ...label(COMMON.filter((b) => !covered.has(b.theme)), "common")].slice(0, 6);
+  const role = roleFor(title)?.questions.slice(0, 3);
+  const covered = new Set((role ?? field).map((b) => b.theme));
+  return [...researched, ...job, ...(role ? label(role, "role") : label(field, "field")), ...label(COMMON.filter((b) => !covered.has(b.theme)), "common")].slice(0, 6);
 }
 
 /** A company's own words about how to answer, only where we have the page to point to. */

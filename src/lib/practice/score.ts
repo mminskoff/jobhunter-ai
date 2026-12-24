@@ -6,7 +6,34 @@ export interface Part { part: string; heard: Heard }
 
 export const INTRO_QUESTION = "Tell me a little about yourself.";
 /** What a listener needs from an answer, in any order and by any method. An introduction isn't a story, so it has its own. */
-export const partsFor = (question: string): string[] => (question === INTRO_QUESTION ? ["What you do", "A real example", "Why this job"] : ["What was going on", "Your goal", "What you did", "How it ended"]);
+export function partsFor(question: string): string[] {
+  if (question === INTRO_QUESTION) return ["What you do", "A real example", "Why this job"];
+  if (/^why did you leave\b/i.test(question)) return ["What happened", "No blame", "What's next"];
+  if (/^(why|what)\b/i.test(question)) return ["A clear answer", "A real example", "A link to this job"];
+  return ["What was going on", "Your goal", "What you did", "How it ended"];
+}
+export const isStory = (question: string) => partsFor(question).length === 4;
+
+/** How to fix each missing part, for the "What to work on" list. */
+const HOW_TO: Record<string, string> = {
+  "What was going on": "Start with one or two sentences: where you were, and what the problem was.",
+  "Your goal": "Say what you had to get done, and by when.",
+  "What you did": "Say \"I\" and give two or three steps you took yourself.",
+  "How it ended": "Finish with what changed. A real number helps if you have one.",
+  "The skill they want": "Before you answer, ask yourself what they're really checking for, then pick a story that shows it.",
+};
+export const SKILL = "The skill they want";
+export interface WorkOn { part: string; got: number; of: number; tip: string }
+/** Story parts across the whole interview, weakest first. Leaves out anything that was always clear. */
+export function workOn(stories: Part[][]): WorkOn[] {
+  const seen = new Map<string, WorkOn & { points: number }>();
+  for (const p of stories.flat()) {
+    if (!HOW_TO[p.part]) continue;
+    const w = seen.get(p.part) ?? { part: p.part, got: 0, of: 0, points: 0, tip: HOW_TO[p.part] };
+    seen.set(p.part, { ...w, of: w.of + 1, got: w.got + (p.heard === "clear" ? 1 : 0), points: w.points + POINTS[p.heard] });
+  }
+  return [...seen.values()].filter((w) => w.got < w.of).sort((a, b) => a.points / a.of - b.points / b.of).slice(0, 3).map(({ part, got, of, tip }) => ({ part, got, of, tip }));
+}
 
 export const PEOPLE = [
   { key: "ownership", label: "Owning your part" },

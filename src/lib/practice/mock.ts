@@ -2,8 +2,8 @@
 import { INTRO_QUESTION } from "./score";
 import { quickCheck, type PracticeQuestion } from "./star";
 
-export interface Turn { question: string; answer: string; followUp?: string; followUpAnswer?: string; /** How long the answer took out loud. */ seconds?: number }
-export interface MockStep { text: string; /** What Bounce says, if it's not just the question. */ say?: string; /** Only story questions get a follow-up. */ story: boolean }
+export interface Turn { question: string; /** The skill the question checks for. */ shows?: string; answer: string; followUp?: string; followUpAnswer?: string; /** How long the answer took out loud. */ seconds?: number }
+export interface MockStep { text: string; shows: string; /** What Bounce says, if it's not just the question. */ say?: string; /** Only story questions get a follow-up. */ story: boolean }
 
 export const greeting = (title: string, company: string) => `Hi, I'm Bounce. I'll be your interviewer today, for the ${title} job at ${company}. Are you ready to start?`;
 export const CLOSING_QUESTION = "Before we finish, what questions do you have for me?";
@@ -12,12 +12,22 @@ export const closingNoQuestions = "That's okay. It helps to have one or two read
 const THANKS = ["Thank you.", "Okay, thanks.", "Got it, thank you."];
 export const thanks = (n: number) => THANKS[n % THANKS.length];
 
-/** A warm-up, then three story questions: the one closest to the job, and two others that change each time. */
-export function mockSteps(mix: PracticeQuestion[], random: () => number = Math.random): MockStep[] {
-  const rest = mix.slice(1);
-  const two: PracticeQuestion[] = [];
-  while (two.length < 2 && rest.length) two.push(...rest.splice(Math.floor(random() * rest.length), 1));
-  return [{ text: INTRO_QUESTION, say: "Great. First, tell me a little about yourself.", story: false }, ...[...mix.slice(0, 1), ...two].map((q) => ({ text: q.text, story: true }))];
+/** A warm-up, three stories (the first close to this job), then one plain question. Different each time, leaving out what was asked lately while there are others. */
+export function mockSteps(mix: PracticeQuestion[], { pool = [], direct = [], recent = [], random = Math.random }: { pool?: PracticeQuestion[]; direct?: PracticeQuestion[]; recent?: string[]; random?: () => number } = {}): MockStep[] {
+  const used = new Set<string>();
+  const take = (from: PracticeQuestion[]): PracticeQuestion[] => {
+    const left = from.filter((x) => !used.has(x.text));
+    const fresh = left.filter((x) => !recent.includes(x.text));
+    const list = fresh.length ? fresh : left;
+    if (!list.length) return [];
+    const one = list[Math.floor(random() * list.length)];
+    used.add(one.text);
+    return [one];
+  };
+  const stories = [...mix, ...pool];
+  const close = stories.filter((x) => ["research", "job", "role"].includes(x.from));
+  const three = [...take(close.length ? close : stories), ...take(stories), ...take(stories)];
+  return [{ text: INTRO_QUESTION, shows: "A quick, clear picture of who you are at work", say: "Great. First, tell me a little about yourself.", story: false }, ...three.map((q) => ({ text: q.text, shows: q.shows, story: true })), ...take(direct).map((q) => ({ text: q.text, shows: q.shows, story: false }))];
 }
 
 /** A follow-up without AI, from what seems to be missing. It can only count words, so the questions stay general. */

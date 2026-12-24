@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/common";
 import { prisma } from "@/lib/db";
 import { getInterviewPrep } from "@/lib/prep/interview";
-import { buildQuestions, methodNote } from "@/lib/practice/star";
+import { buildQuestions, methodNote, questionPool } from "@/lib/practice/star";
 import { previewOn } from "@/lib/preview";
 import { getSettings, llmConfigured } from "@/lib/settings";
 import type { MatchResult } from "@/lib/types";
@@ -27,7 +27,7 @@ export default async function PracticePage({ params }: { params: Promise<{ id: s
         title="Practice interview"
         description={<>{job.title} at {job.companyName}. {note.text} {note.source && <a className="text-primary underline" href={note.source.url} target="_blank" rel="noreferrer">{note.source.label}</a>}</>}
       />
-      <Practice jobId={job.id} title={job.title} company={job.companyName} mix={buildQuestions({ likely: prep?.prep.likelyQuestions, matching, fields })} ai={llmConfigured() && !settings.budget.paused.practice} />
+      <Practice jobId={job.id} title={job.title} company={job.companyName} mix={buildQuestions({ likely: prep?.prep.likelyQuestions, matching, fields, title: job.title })} pool={questionPool(job.title, fields)} ai={llmConfigured() && !settings.budget.paused.practice} />
     </div>
   );
 }
