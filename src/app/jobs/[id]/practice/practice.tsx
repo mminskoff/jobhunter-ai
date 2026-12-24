@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check as CheckIcon, Circle, CircleHelp, Download, Square, Trash2, Volume2 } from "lucide-react";
-import { Spring } from "@/components/bounce/spring";
+import { BounceCharacter, type Mood } from "@/components/bounce/character";
 import { ErrorNote, api } from "@/components/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -130,13 +130,21 @@ export function Practice({ jobId, company, questions, ai }: { jobId: string; com
   }
 
   const onCamera = how === "camera";
+  const mood: Mood = cam.recording ? "listening" : speaking ? "talking" : asking ? "thinking" : feedback || checked ? "happy" : "idle";
   const showAnswer = !onCamera || cam.take || answer;
   return (
     <div className={onCamera ? "grid items-start gap-4 lg:grid-cols-2" : "max-w-2xl space-y-4"}>
-      <Card className="gap-4 p-6">
+      <Card className={onCamera ? "gap-0 overflow-hidden p-0" : "gap-0 p-0"}>
+        {onCamera && (
+          <div className="relative aspect-[5/2] bg-accent lg:aspect-video" data-testid="bounce-tile">
+            <BounceCharacter mood={mood} className="absolute inset-0 m-auto h-[84%]" />
+            <span className="absolute bottom-3 left-3 rounded-full bg-card px-3 py-1 text-sm font-medium shadow-card">Bounce</span>
+          </div>
+        )}
+        <div className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground"><span>Question {at + 1} of {questions.length}</span><span>{FROM[q.from]}</span></div>
         <div className="flex items-start gap-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-primary"><Spring hop={speaking} className="size-9" /></span>
+          {!onCamera && <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-accent"><BounceCharacter mood={mood} className="h-14" /></span>}
           <div className="space-y-1">
             <h2 ref={title} tabIndex={-1} className="text-xl leading-snug outline-none" data-testid="practice-question">{q.text}</h2>
             <p className="text-sm text-muted-foreground">Shows: {q.shows}</p>
@@ -146,6 +154,7 @@ export function Practice({ jobId, company, questions, ai }: { jobId: string; com
         <dl className="grid gap-x-4 gap-y-2 rounded-xl bg-accent/50 p-4 text-sm sm:grid-cols-2" aria-label="STAR reminder">
           {STAR.map((s) => <div key={s.key}><dt className="font-semibold">{s.label}</dt><dd className="text-muted-foreground">{s.hint}</dd></div>)}
         </dl>
+        </div>
       </Card>
 
       {onCamera && (

@@ -28,6 +28,9 @@ test("practice on camera: record, play back, check, and nothing is uploaded", as
   await expect(page.getByTestId("bounce-open")).toBeHidden();
   await page.getByRole("button", { name: "Record my answer" }).click();
   await expect(page.getByText(/Recording 0:0[1-9]/)).toBeVisible();
+  await expect(page.getByTestId("bounce-character")).toHaveAttribute("data-mood", "listening");
+  const heights = await Promise.all([page.getByTestId("bounce-tile"), camera].map(async (l) => (await l.boundingBox())!.height));
+  expect(Math.abs(heights[0] - heights[1])).toBeLessThan(2);
   await shot(page, "2-recording");
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   const take = page.getByTestId("practice-take");
