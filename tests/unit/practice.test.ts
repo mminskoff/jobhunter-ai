@@ -4,6 +4,8 @@ import { COACHES, chooseCoaches, filterCoaches, openDays } from "@/lib/coaches/e
 import { prisma } from "@/lib/db";
 import { upsertJob } from "@/lib/jobs/store";
 import { practiceFeedback } from "@/lib/practice/feedback";
+import { followUp, reviewInterview } from "@/lib/practice/interview";
+import { mockSteps, needsCare, plainFollowUp } from "@/lib/practice/mock";
 import { BY_FIELD, COMMON } from "@/lib/practice/questions";
 import { buildQuestions, methodNote, quickCheck } from "@/lib/practice/star";
 import { INDUSTRIES } from "@/lib/profiles/industries";
@@ -44,7 +46,33 @@ describe("quick check", () => {
   it("counts words, whose part it was, and numbers", () => {
     expect(quickCheck("We did our launch.").map((c) => c.ok)).toEqual([false, false, false]);
     expect(quickCheck("I led the work and I cut the steps from 9 to 4. ".repeat(9)).map((c) => c.ok)).toEqual([true, true, true]);
+    expect(quickCheck("I half heard it").at(2)?.ok).toBe(false);
+    expect(quickCheck("I trained four people").at(2)?.ok).toBe(true);
     expect(quickCheck("I'm sure I'd do it again").at(1)?.ok).toBe(true);
+  });
+});
+
+describe("mock interview", () => {
+  it("warms up, then asks the closest question and two different others", () => {
+    const mix = buildQuestions({ matching: ["Figma"] });
+    for (const r of [0, 0.5, 0.999]) {
+      const steps = mockSteps(mix, () => r);
+      expect(steps).toHaveLength(4);
+      expect(steps[0].story).toBe(false);
+      expect(steps[1].text).toBe(mix[0].text);
+      expect(new Set(steps.map((s) => s.text)).size).toBe(4);
+    }
+  });
+  it("picks a free follow-up from what's missing", () => {
+    expect(plainFollowUp("I fixed it.")).toMatch(/more/);
+    expect(plainFollowUp("We planned it and we built it with our team. ".repeat(6))).toMatch(/your own part/);
+    expect(plainFollowUp("I wrote the plan and I called each person on the list. ".repeat(6))).toMatch(/turn out/);
+    expect(plainFollowUp("I wrote the plan and in the end I saved the project. ".repeat(9))).toMatch(/differently/);
+    expect(plainFollowUp("I wrote the plan and in the end I saved the project. ".repeat(50))).toBeNull();
+  });
+  it("notices when someone needs care, but not everyday words", () => {
+    expect(needsCare("some days I want to end my life")).toBe(true);
+    expect(needsCare("that deadline was killing us, and it hurt the team")).toBe(false);
   });
 });
 
@@ -70,6 +98,15 @@ describe("AI pointers", () => {
   });
   it("says so kindly when the AI declines", async () => {
     await expect(practiceFeedback({ jobId, question: "Q?", answer: "A" }, async () => ({ parsed_output: null, stop_reason: "refusal", usage }))).rejects.toThrow(/still here/);
+  });
+  it("asks one follow-up, and gives a note for every answer even if the AI skips one", async () => {
+    let sent = "";
+    const f = await followUp({ jobId, question: "Q?", answer: "We shipped it." }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: { followUp: "What did you do?", care: false }, stop_reason: "end_turn", usage }; });
+    expect(f.followUp).toBe("What did you do?");
+    expect(sent).toContain("Practice Test Co");
+    const r = await reviewInterview({ jobId, turns: [{ question: "A?", answer: "a" }, { question: "B?", answer: "b", followUp: "More?", followUpAnswer: "" }] }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: { worked: "w", fix: "f", notes: ["one"], practiceNext: "p" }, stop_reason: "end_turn", usage }; });
+    expect(r.notes).toEqual(["one", ""]);
+    expect(sent).toContain("(nothing)");
   });
   it("sends nothing when paused in Settings", async () => {
     const s = await getSettings();

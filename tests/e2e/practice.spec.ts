@@ -21,6 +21,7 @@ test("practice on camera: record, play back, check, and nothing is uploaded", as
   await page.getByRole("link", { name: "Practice interview" }).click();
   await expect(page.getByRole("heading", { name: "Practice interview" })).toBeVisible();
   await shot(page, "1-setup");
+  await page.getByText("One question at a time", { exact: true }).click();
   await page.getByRole("button", { name: "Start practice" }).click();
   const camera = page.getByTestId("practice-camera");
   await expect(camera).toBeVisible();
@@ -76,6 +77,7 @@ test("the call fits small laptops and phones", async ({ page }) => {
   for (const [width, height] of [[1280, 720], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto(`/jobs/${id}/practice`);
+    await page.getByText("One question at a time", { exact: true }).click();
     await page.getByRole("button", { name: "Start practice" }).click();
     await expect(page.getByTestId("practice-camera")).toBeVisible();
     await expect(page.getByRole("button", { name: "Record my answer" })).toBeInViewport();
@@ -91,6 +93,7 @@ test("no camera: a clear message, and typing works on a phone", async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", "NotAllowedError")); });
   await page.goto(`/jobs/${id}/practice`);
+  await page.getByText("One question at a time", { exact: true }).click();
   await page.getByRole("button", { name: "Start practice" }).click();
   await expect(page.getByText(/didn't let us use the camera/)).toBeVisible();
   await page.getByText("By typing", { exact: true }).click();

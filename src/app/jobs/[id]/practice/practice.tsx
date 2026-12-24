@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check as CheckIcon, Circle, CircleHelp, Download, Lightbulb, Mic, MicOff, PhoneOff, SkipForward, Square, Trash2, Video, VideoOff, Volume2, type LucideIcon } from "lucide-react";
+import { Circle, Download, Lightbulb, Mic, MicOff, PhoneOff, SkipForward, Square, Trash2, Video, VideoOff, Volume2 } from "lucide-react";
 import { cn } from "cn";
 import { BounceCharacter, type Mood } from "@/components/bounce/character";
 import { ErrorNote, api } from "@/components/client";
@@ -12,17 +12,24 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Feedback } from "@/lib/practice/feedback";
 import { STAR, commonQuestions, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
-import { canTranscribe, useCamera } from "./use-camera";
+import { Control, Line, Name, Preview, useFullScreen } from "./call";
+import { canTranscribe } from "./ears";
+import { MockInterview } from "./mock-interview";
+import { useCamera } from "./use-camera";
+import { hush, speak, warmUp } from "./voice";
 
 const FROM = { research: "Based on research about this company", job: "Based on this job", field: "Often suggested for your field", common: "A common interview question" };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function Practice({ jobId, company, mix, ai }: { jobId: string; company: string; mix: PracticeQuestion[]; ai: boolean }) {
+export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: string; title: string; company: string; mix: PracticeQuestion[]; ai: boolean }) {
   const common = commonQuestions();
   const all = [...mix, ...common].filter((x, i, a) => a.findIndex((y) => y.text === x.text) === i);
   const [pick, setPick] = useState("mix"); // "mix", "common", or one question's place in `all`
   const questions = pick === "mix" ? mix : pick === "common" ? common : [all[Number(pick)]];
-  const [stage, setStage] = useState<"setup" | "practice" | "done">("setup");
+  const [stage, setStage] = useState<"setup" | "mock" | "practice" | "done">("setup");
+  const [kind, setKind] = useState<"mock" | "drill">("mock");
+  const [hears, setHears] = useState(true); // mock interview: by voice, or typed
+  const [keep, setKeep] = useState(true);
   const [how, setHow] = useState<"camera" | "typing">("camera");
   const [aloud, setAloud] = useState(true);
   const [transcribe, setTranscribe] = useState(false);
@@ -37,40 +44,28 @@ export function Practice({ jobId, company, mix, ai }: { jobId: string; company: 
   const [err, setErr] = useState<string | null>(null);
   const [tips, setTips] = useState<boolean | null>(null); // null: shown until there's an answer to work on
   const [practiced, setPracticed] = useState<number[]>([]);
-  const cam = useCamera({ transcribe: transcribe && canHear, onWords: (t) => setAnswer((a) => (a ? `${a} ${t}` : t)) });
+  const cam = useCamera({ transcribe: kind === "drill" && transcribe && canHear, onWords: (t) => setAnswer((a) => (a ? `${a} ${t}` : t)) });
+  const saying = useRef(0);
   const title = useRef<HTMLHeadingElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const q = questions[at];
 
-  useEffect(() => { setCanHear(canTranscribe()); return () => window.speechSynthesis?.cancel(); }, []);
-  useEffect(() => { if (stage !== "setup") title.current?.focus(); }, [stage, at]);
-  // The call fills the screen, so keep the keyboard out of the menu behind it.
-  const inCall = stage === "practice" && how === "camera";
-  useEffect(() => {
-    if (!inCall) return;
-    const nav = document.querySelector("nav");
-    nav?.setAttribute("inert", "");
-    return () => nav?.removeAttribute("inert");
-  }, [inCall]);
+  useEffect(() => { setCanHear(canTranscribe()); return hush; }, []);
+  useEffect(() => { if (stage === "practice" || stage === "done") title.current?.focus(); }, [stage, at]);
+  useFullScreen(stage === "practice" && how === "camera");
   useEffect(() => { if (feedback || checked) results.current?.focus(); }, [feedback, checked]);
 
   function say(text: string) {
-    const s = window.speechSynthesis;
-    if (!s) return;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.95;
-    const stop = () => setSpeaking(false);
-    u.onend = stop;
-    u.onerror = stop;
     setSpeaking(true);
-    s.speak(u);
-    setTimeout(stop, 2000 + text.length * 90); // some browsers never say when they finish
+    const mine = ++saying.current;
+    void speak(text).then(() => { if (mine === saying.current) setSpeaking(false); });
   }
   async function start() {
     setStarting(true);
+    warmUp();
     if (how === "camera" && !(await cam.turnOn())) { setStarting(false); return; }
     setStarting(false);
+    if (kind === "mock") { setStage("mock"); return; }
     setStage("practice");
     if (aloud) say(questions[0].text);
   }
@@ -82,7 +77,7 @@ export function Practice({ jobId, company, mix, ai }: { jobId: string; company: 
     setErr(null);
   }
   function record() {
-    window.speechSynthesis?.cancel();
+    hush();
     setSpeaking(false);
     fresh();
     cam.record();
@@ -108,11 +103,20 @@ export function Practice({ jobId, company, mix, ai }: { jobId: string; company: 
     }
   }
 
+  if (stage === "mock") {
+    return <MockInterview jobId={jobId} title={jobTitle} company={company} mix={mix} ai={ai} cam={cam} onCamera={how === "camera"} hears={how === "camera" && hears && canHear} aloud={aloud} keep={keep} onLeave={() => { cam.turnOff(); cam.deleteTake(); setStage("setup"); }} />;
+  }
+
   if (stage === "setup") {
     return (
       <form className="max-w-2xl" onSubmit={(e) => { e.preventDefault(); void start(); }}>
         <Card className="gap-6 p-6">
-          <div className="space-y-1.5">
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-[15px] font-semibold">What kind of practice?</legend>
+            <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Uses AI, for a few cents." : ""}`} />
+            <Choice name="kind" checked={kind === "drill"} onChange={() => setKind("drill")} label="One question at a time" help="Record an answer, play it back, and try it again." />
+          </fieldset>
+          {kind === "drill" && <div className="space-y-1.5">
             <Label htmlFor="pick" className="text-[15px] font-semibold">What would you like to practice?</Label>
             <NativeSelect id="pick" aria-describedby="pick-help" value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="mix">A mix for this job ({mix.length} questions)</option>
@@ -120,23 +124,31 @@ export function Practice({ jobId, company, mix, ai }: { jobId: string; company: 
               <optgroup label="Just one question">{all.map((x, i) => <option key={x.text} value={i}>{x.text}</option>)}</optgroup>
             </NativeSelect>
             <p id="pick-help" className="text-sm text-muted-foreground">The common ones come from 32 public guides and lists we read. Your interviewer may ask others.</p>
-          </div>
+          </div>}
           <fieldset className="space-y-3">
             <legend className="mb-3 text-[15px] font-semibold">How would you like to answer?</legend>
+            {kind === "mock" ? <>
+              {canHear && <Choice name="how" checked={how === "camera" && hears} onChange={() => { setHow("camera"); setHears(true); }} label="Talk, on camera" help="Closest to the real thing. Bounce has to hear you, so your browser turns your speech into text. Some browsers, like Chrome, send the sound to their own service to do it." />}
+              <Choice name="how" checked={how === "camera" && !(hears && canHear)} onChange={() => { setHow("camera"); setHears(false); }} label="Type, on camera" help="See yourself, and type your answers." />
+              <Choice name="how" checked={how === "typing"} onChange={() => setHow("typing")} label="Just type" help="No camera or microphone." />
+            </> : <>
             <Choice name="how" checked={how === "camera"} onChange={() => setHow("camera")} label="On camera" help="See yourself, record, and play it back. The video stays in this tab. It's never uploaded, and it's gone when you leave." />
             <Choice name="how" checked={how === "typing"} onChange={() => setHow("typing")} label="By typing" help="No camera or microphone." />
+            </>}
+            {how === "camera" && kind === "mock" && <p className="text-sm text-muted-foreground">Your video stays in this tab. It&apos;s never uploaded, and it&apos;s gone when you leave.</p>}
           </fieldset>
           <fieldset className="space-y-3">
             <legend className="mb-3 text-[15px] font-semibold">Extras</legend>
-            <Choice type="checkbox" checked={aloud} onChange={() => setAloud(!aloud)} label="Read questions out loud" />
-            {how === "camera" && (canHear
+            <Choice type="checkbox" checked={aloud} onChange={() => setAloud(!aloud)} label={kind === "mock" ? "Hear Bounce talk" : "Read questions out loud"} />
+            {kind === "mock" && how === "camera" && <Choice type="checkbox" checked={keep} onChange={() => setKeep(!keep)} label="Record it, so I can watch it after" />}
+            {kind === "drill" && how === "camera" && (canHear
               ? <Choice type="checkbox" checked={transcribe} onChange={() => setTranscribe(!transcribe)} label="Turn my speech into text" help="Your browser does this. Some browsers, like Chrome, send the sound to their own service to do it. Leave it off and you can type your main points instead." />
               : <p className="text-sm text-muted-foreground">This browser can&apos;t turn speech into text. You can record, then type your main points.</p>)}
           </fieldset>
           <ErrorNote text={cam.problem} />
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="lg" disabled={starting}>{starting ? "Starting the camera…" : "Start practice"}</Button>
-            <p className="text-sm text-muted-foreground">{questions.length} question{questions.length === 1 ? "" : "s"}. Stop any time.</p>
+            <Button type="submit" size="lg" disabled={starting}>{starting ? "Starting the camera…" : kind === "mock" ? "Start interview" : "Start practice"}</Button>
+            <p className="text-sm text-muted-foreground">{kind === "mock" ? "" : `${questions.length} question${questions.length === 1 ? "" : "s"}. `}Stop any time.</p>
           </div>
         </Card>
       </form>
@@ -268,19 +280,6 @@ export function Practice({ jobId, company, mix, ai }: { jobId: string; company: 
   );
 }
 
-function Name({ children }: { children: React.ReactNode }) {
-  return <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-sm font-medium shadow-card">{children}</span>;
-}
-
-/** One button in the call bar: a picture with its name under it. */
-function Control({ icon: Icon, label, onClick, danger, disabled }: { icon: LucideIcon; label: string; onClick: () => void; danger?: boolean; disabled?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} className={cn("flex min-h-12 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-0.5 py-1.5 text-xs leading-tight font-medium outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 lg:min-w-24 lg:flex-none", danger && "text-red-700 hover:bg-red-50")}>
-      <Icon className="size-5" aria-hidden />{label}
-    </button>
-  );
-}
-
 function Choice({ type = "radio", name, checked, onChange, label, help }: { type?: "radio" | "checkbox"; name?: string; checked: boolean; onChange: () => void; label: string; help?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
@@ -288,17 +287,6 @@ function Choice({ type = "radio", name, checked, onChange, label, help }: { type
       <span><span className="block text-[15px] font-medium">{label}</span>{help && <span className="block text-sm text-muted-foreground">{help}</span>}</span>
     </label>
   );
-}
-
-/** The live camera, flipped like a mirror. Muted, so it doesn't echo. */
-function Preview({ stream }: { stream: MediaStream | null }) {
-  const video = useRef<HTMLVideoElement>(null);
-  useEffect(() => { if (video.current) video.current.srcObject = stream; }, [stream]);
-  return <video ref={video} autoPlay muted playsInline className="size-full -scale-x-100 object-cover" aria-label="Your camera" data-testid="practice-camera" />;
-}
-
-function Line({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <li className="flex gap-2.5">{ok ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-label="Good" /> : <CircleHelp className="mt-0.5 size-4 shrink-0 text-amber-700" aria-label="Look at this" />}<span>{children}</span></li>;
 }
 
 function Pointers({ f }: { f: Feedback }) {

@@ -2,18 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/* The small part of the browser's speech-to-text we use. TypeScript doesn't ship types for it. */
-interface Recognition {
-  continuous: boolean; interimResults: boolean; lang: string;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null;
-  start(): void; stop(): void; abort(): void;
-}
-const recognizer = (): (new () => Recognition) | undefined => {
-  const w = window as unknown as Record<string, new () => Recognition>;
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-};
-export const canTranscribe = () => typeof window !== "undefined" && Boolean(recognizer());
+import { Ears } from "./ears";
 
 function cameraProblem(e: unknown): string {
   const name = (e as DOMException).name;
@@ -34,21 +23,20 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
   const [problem, setProblem] = useState<string | null>(null);
   const live = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  const speech = useRef<Recognition | null>(null);
+  const ears = useRef<Ears | null>(null);
   const takeUrl = useRef<string | null>(null);
-  const turn = useRef(0); // goes up when a recording is dropped, so late video or words from it are ignored
+  const turn = useRef(0); // goes up when a recording is dropped, so late video from it is ignored
 
   const deleteTake = useCallback(() => {
     turn.current++;
+    ears.current?.abort();
     if (takeUrl.current) URL.revokeObjectURL(takeUrl.current);
     takeUrl.current = null;
     setTake(null);
     setSeconds(0);
   }, []);
   const stop = useCallback(() => {
-    const s = speech.current;
-    speech.current = null; // so it doesn't start itself again
-    s?.stop();
+    void ears.current?.stop();
     if (recorder.current?.state === "recording") recorder.current.stop();
     setRecording(false);
   }, []);
@@ -65,8 +53,7 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
     gone.current = false;
     return () => {
       gone.current = true;
-      speech.current?.abort();
-      speech.current = null;
+      ears.current?.abort();
       if (recorder.current?.state === "recording") recorder.current.stop();
       live.current?.getTracks().forEach((t) => t.stop());
       if (takeUrl.current) URL.revokeObjectURL(takeUrl.current);
@@ -96,13 +83,14 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
     }
   }
 
-  function record() {
+  /** `long` keeps a whole interview small enough to hold in memory. */
+  function record({ long = false } = {}) {
     if (!live.current) return;
     deleteTake();
     setProblem(null);
     const mine = turn.current;
     const chunks: Blob[] = [];
-    const r = new MediaRecorder(live.current);
+    const r = new MediaRecorder(live.current, long ? { videoBitsPerSecond: 600_000, audioBitsPerSecond: 64_000 } : undefined);
     r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     r.onstop = () => {
       if (gone.current || mine !== turn.current || !chunks.length) return;
@@ -120,7 +108,7 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
     const next = !muted;
     live.current?.getAudioTracks().forEach((t) => { t.enabled = !next; });
     setMuted(next);
-    if (next) { const s = speech.current; speech.current = null; s?.abort(); } else if (recording && transcribe) listen();
+    if (next) void ears.current?.stop(); else if (recording && transcribe) listen();
   }
   function toggleCamera() {
     live.current?.getVideoTracks().forEach((t) => { t.enabled = hidden; });
@@ -128,28 +116,9 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
   }
 
   function listen() {
-    const R = recognizer();
-    if (!R) return;
-    const mine = turn.current;
-    const s = new R();
-    s.continuous = true;
-    s.interimResults = false;
-    s.lang = "en-US";
-    s.onresult = (e) => {
-      if (mine !== turn.current) return;
-      let text = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) text += e.results[i][0].transcript;
-      if (text.trim()) onWords(text.trim());
-    };
-    s.onerror = (e) => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      speech.current = null;
-      setProblem("Turning speech into text stopped working. Your video is still recording, and you can type your answer after.");
-    };
-    // Browsers stop listening after a pause, so start again while still recording.
-    s.onend = () => { if (speech.current === s) try { s.start(); } catch { speech.current = null; } };
-    speech.current = s;
-    s.start();
+    ears.current?.abort();
+    ears.current = new Ears({ words: onWords, broken: () => setProblem("Turning speech into text stopped working. Your video is still recording, and you can type your answer after.") });
+    ears.current.start();
   }
 
   return { stream, muted, hidden, toggleMic, toggleCamera, recording, seconds, take, problem, turnOn, turnOff, record, stop, deleteTake };

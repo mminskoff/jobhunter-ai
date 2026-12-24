@@ -26,8 +26,11 @@ test.afterAll(async () => {
 test("chat and canvas show side by side, cards open, and the page comes back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/jobs");
-  await page.getByTestId("bounce-open").click();
-  await expect(page.getByLabel("Ask Bounce")).toBeFocused();
+  // The first page after startup is still compiling, so an early click can be lost.
+  await expect(async () => {
+    await page.getByTestId("bounce-open").click({ timeout: 2000 });
+    await expect(page.getByLabel("Ask Bounce")).toBeFocused({ timeout: 2000 });
+  }).toPass();
   await shot(page, "1-chat");
   await page.getByRole("button", { name: "Show my best matches" }).click();
 

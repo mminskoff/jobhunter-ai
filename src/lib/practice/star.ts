@@ -32,7 +32,7 @@ export function buildQuestions({ likely = [], matching = [], fields = [] }: { li
       return { text: q.replace(/^general:\s*/i, ""), shows: "A real example from your work", from: general ? "common" : "research" };
     });
   const skill = matching.find((m) => !m.includes(": ") && m.length < 60);
-  const job: PracticeQuestion[] = skill ? [{ text: `Tell me about a time this mattered in your work: ${skill}.`, shows: `${skill}, which this job asks for`, from: "job" }] : [];
+  const job: PracticeQuestion[] = skill ? [{ text: `This job asks for "${skill}". Tell me about a time that mattered in your work.`, shows: `${skill}, which this job asks for`, from: "job" }] : [];
   const lists = fields.map((f) => BY_FIELD[f] ?? []);
   const seen = new Set<string>();
   // One from each field in turn, so someone with two fields hears both.
@@ -62,6 +62,6 @@ export function quickCheck(answer: string): Check[] {
       : n > 350 ? { ok: false, text: `${n} words. That's long for one answer. See what you can cut.` }
       : { ok: true, text: `${n} words. About ${n < 210 ? "1 to 2" : "2 to 3"} minutes out loud.` },
     me > we ? { ok: true, text: "You mostly say \"I\", so your part is clear." } : { ok: false, text: "You say \"we\" as much as \"I\". Say what you did yourself." },
-    /\d|\b(half|double|doubled|twice|percent)\b/i.test(answer) ? { ok: true, text: "You gave a number." } : { ok: false, text: "There's no number. Add one only if you have a real one." },
+    /\d|\b(percent|doubled?|tripled?|twice|(in|by) half|two|three|four|five|six|seven|eight|nine|ten|dozens?|hundreds?|thousands?|millions?)\b/i.test(answer) ? { ok: true, text: "You gave a number." } : { ok: false, text: "There's no number. Add one only if you have a real one." },
   ];
 }
