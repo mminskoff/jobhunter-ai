@@ -95,7 +95,7 @@ test("no camera: a clear message, and typing works on a phone", async ({ page })
   await page.goto(`/jobs/${id}/practice`);
   await page.getByText("One question at a time", { exact: true }).click();
   await page.getByRole("button", { name: "Start practice" }).click();
-  await expect(page.getByText(/didn't let us use the camera/)).toBeVisible();
+  await expect(page.getByText(/camera and microphone are blocked for this site/)).toBeVisible();
   await page.getByText("By typing", { exact: true }).click();
   const pick = page.getByLabel("What would you like to practice?");
   await pick.selectOption({ label: "Tell me about a time you pushed back because you thought your boss was making the wrong call." });

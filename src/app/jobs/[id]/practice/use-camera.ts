@@ -2,15 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { cameraHelp } from "@/lib/practice/camera-help";
 import { Ears } from "./ears";
-
-function cameraProblem(e: unknown): string {
-  const name = (e as DOMException).name;
-  if (name === "NotAllowedError") return "Your browser didn't let us use the camera and microphone. Allow them in the address bar, then try again. Or answer by typing.";
-  if (name === "NotFoundError") return "We couldn't find a camera and microphone. Plug them in and try again, or answer by typing.";
-  if (name === "NotReadableError") return "Another app may be using your camera. Close it and try again, or answer by typing.";
-  return "The camera didn't start. Try again, or answer by typing.";
-}
 
 /** Camera, recording and optional speech-to-text. The recording is kept in this tab's memory and is never uploaded. */
 export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWords: (text: string) => void }) {
@@ -78,7 +71,8 @@ export function useCamera({ transcribe, onWords }: { transcribe: boolean; onWord
       setHidden(false);
       return true;
     } catch (e) {
-      setProblem(cameraProblem(e));
+      const { name, message } = e as DOMException;
+      setProblem(cameraHelp(name, message, navigator.userAgent));
       return false;
     }
   }
