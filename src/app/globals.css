@@ -210,3 +210,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   .celebrate-motion { display: none; }
   .celebrate-note { animation: none; }
 }
+
+/* Bounce, the helper (src/components/bounce): a small hop while it thinks. */
+@keyframes bounce-hop {
+  0%, 100% { transform: scaleY(1); }
+  25% { transform: scaleY(0.6); }
+  55% { transform: translateY(-6px) scaleY(1.1); }
+  80% { transform: scaleY(0.9); }
+}
+.bounce-hop { animation: bounce-hop 0.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bounce-hop { animation: none; } }

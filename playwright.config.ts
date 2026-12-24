@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // The e2e server uses its own SQLite file (prisma/e2e.db, recreated each run) and build dir,
 // so tests never touch your real data and can run while `npm run dev` is up on :3000.
-const env = { DATABASE_URL: "file:./e2e.db", NEXT_DIST_DIR: ".next-e2e", ANTHROPIC_API_KEY: "" };
+const env = { DATABASE_URL: "file:./e2e.db", NEXT_DIST_DIR: ".next-e2e", ANTHROPIC_API_KEY: "", JOBHUNTER_BOUNCE: "1" };
 
 export default defineConfig({
   testDir: "tests/e2e",

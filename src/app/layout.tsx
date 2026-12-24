@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { loadFollowUpFlags } from "@/lib/apps/flags";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSettings, llmConfigured } from "@/lib/settings";
+import { Bounce } from "@/components/bounce/bounce";
 import { Celebrations } from "@/components/celebrations";
 import { spendSummary, usd } from "@/lib/spend";
 import { clientFor } from "@/lib/db";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const profiles = await profileList(activeProfile);
   const celebrations = await getSettings().then((s) => s.celebrations).catch(() => true);
   const spend = llmConfigured() ? await spendSummary().then((x) => usd(x.month)).catch(() => null) : null;
+  const bounce = process.env.JOBHUNTER_BOUNCE === "1"; // preview with made-up answers: staging only
   return (
     <html lang="en">
       <body className="min-h-screen">
@@ -54,9 +56,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   Practice copy. Changes here stay in this copy and don&apos;t affect your real app. Email checks and Add to Calendar are real.
                 </div>
               )}
-              <div className="mx-auto w-full max-w-7xl">{children}</div>
+              <div className={bounce ? "mx-auto w-full max-w-7xl pb-20" : "mx-auto w-full max-w-7xl"}>{children}</div>
             </main>
           </div>
+          {bounce && <Bounce />}
           <Celebrations enabled={celebrations} />
         </TooltipProvider>
       </body>
