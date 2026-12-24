@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { FollowUp, Review } from "@/lib/practice/interview";
+import type { AnswerReview, FollowUp, Review } from "@/lib/practice/interview";
+import { PEOPLE, WATCH_FOR, delivery, type Heard } from "@/lib/practice/score";
 import { CLOSING_QUESTION, closing, closingNoQuestions, greeting, mockSteps, needsCare, plainFollowUp, thanks, type Turn } from "@/lib/practice/mock";
 import { STAR, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
 import { Control, Line, Name, Preview, useFullScreen } from "./call";
@@ -33,6 +34,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
   const [typing, setTyping] = useState(!hears);
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState<"" | "done?" | "cant-hear">("");
+  const [left, setLeft] = useState(0); // seconds until Bounce moves on
   const [tips, setTips] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [over, setOver] = useState<"" | "review" | "care">("");
@@ -40,7 +42,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
   useFullScreen(!over);
 
   // What the running conversation needs to read right now, without waiting for a redraw.
-  const live = useRef({ typing: !hears, muted: false, said: "", heardAt: 0, since: 0, done: null as (() => void) | null, replaying: false });
+  const live = useRef({ typing: !hears, muted: false, said: "", heardAt: 0, firstAt: 0, since: 0, done: null as (() => void) | null, replaying: false });
   useEffect(() => { live.current.muted = cam.muted; }, [cam.muted]);
   const ears = useRef<Ears | null>(null);
   const run = useRef<{ on: boolean; turns: Turn[] }>({ on: false, turns: [] });
@@ -53,7 +55,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
     const go = async <T,>(p: Promise<T>): Promise<T> => { const v = await p; if (!me.on) throw new Stopped(); return v; };
     ears.current = new Ears({
       words: (t) => { live.current.said = `${live.current.said} ${t}`.trim(); },
-      sound: () => { live.current.heardAt = Date.now(); setNotice(""); },
+      sound: () => { live.current.heardAt = Date.now(); live.current.firstAt ||= Date.now(); setNotice(""); },
       broken: () => { live.current.typing = true; setTyping(true); setDraft(live.current.said); },
     });
 
@@ -64,9 +66,10 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
       setMood("idle");
     };
     /** Opens the ears (or the text box) until they're done, and returns what they said. */
+    let took = 0;
     const hear = async (what: "ready" | "answer"): Promise<string> => {
       const l = live.current;
-      Object.assign(l, { said: "", heardAt: 0, since: Date.now() });
+      Object.assign(l, { said: "", heardAt: 0, firstAt: 0, since: Date.now() });
       setDraft("");
       setNotice("");
       setMood("listening");
@@ -74,6 +77,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
       if (!l.typing && !l.muted) ears.current?.start();
       await go(new Promise<void>((done) => { l.done = done; }));
       l.done = null;
+      took = !l.typing && l.firstAt ? Math.round((l.heardAt - l.firstAt) / 1000) : 0;
       setListening("no");
       setNotice("");
       setMood("thinking");
@@ -101,7 +105,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
         const answer = await hear("answer");
         if (!answer) continue; // skipped
         if (needsCare(answer)) return care();
-        const turn: Turn = { question: s.text, answer };
+        const turn: Turn = { question: s.text, answer, seconds: took };
         me.turns.push(turn);
         setTurns([...me.turns]);
         const [more] = await Promise.all([s.story ? askMore(s.text, answer) : { followUp: null, care: false }, go(wait(500)).then(() => say(thanks(i))).then(() => setMood("thinking"))]);
@@ -139,7 +143,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
       const quiet = Date.now() - l.heardAt;
       if (listening === "ready") { if (quiet > 1200) l.done?.(); return; }
       const patience = QUIET_MS + (count(l.said) < 25 ? SHORT_ANSWER_EXTRA_MS : 0);
-      if (quiet > patience + WARN_MS) l.done?.(); else if (quiet > patience) setNotice("done?");
+      if (quiet > patience + WARN_MS) l.done?.(); else if (quiet > patience) { setNotice("done?"); setLeft(Math.ceil((patience + WARN_MS - quiet) / 1000)); }
     }, 200);
     return () => clearInterval(t);
   }, [listening, typing]);
@@ -194,7 +198,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
       </Card>
     );
   }
-  if (over === "review") return <AfterInterview jobId={jobId} company={company} ai={ai} turns={turns} cam={cam} spoken={hears} onLeave={onLeave} />;
+  if (over === "review") return <AfterInterview jobId={jobId} company={company} ai={ai} turns={turns} cam={cam} spoken={hears} onCare={() => setOver("care")} onLeave={onLeave} />;
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background" data-testid="mock-call">
@@ -217,7 +221,7 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
         <div className="mx-auto w-full max-w-3xl space-y-2 text-center">
           <p aria-live="polite" className="min-h-14 text-lg leading-snug font-semibold lg:text-2xl" data-testid="mock-line">{line}</p>
           <p className="min-h-6 text-sm text-muted-foreground" role="status" data-testid="mock-status">
-            {hears && typing && listening !== "no" ? "I'm having trouble hearing you, so please type." : notice === "done?" ? "Sounds like you're done. Keep talking if you're not." : notice === "cant-hear" ? "I can't hear you yet." : listening !== "no" && !typing ? (cam.muted ? "Unmute when you want to talk." : "Listening. Take your time.") : mood === "thinking" ? "Thinking…" : ""}
+            {hears && typing && listening !== "no" ? "I'm having trouble hearing you, so please type." : notice === "done?" ? <>Sounds like you&apos;re done. Moving on<span aria-hidden> in {left}</span>. Keep talking if you&apos;re not.</> : notice === "cant-hear" ? "I can't hear you yet." : listening !== "no" && !typing ? (cam.muted ? "Unmute when you want to talk." : listening === "ready" ? "Listening. Just say yes." : "Listening. Take your time. When you stop talking, I'll move on.") : mood === "thinking" ? "Thinking…" : ""}
             {notice === "cant-hear" && <> <button type="button" className="text-primary underline" onClick={typeInstead}>Type instead</button></>}
           </p>
         </div>
@@ -227,8 +231,9 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
             <Textarea id="mock-answer" autoFocus className="min-h-28 text-base" maxLength={6000} value={draft} onChange={(e) => setDraft(e.target.value)} />
           </form>
         )}
+        {tips && <p className="text-center text-sm text-muted-foreground">Tell it your way. If you get stuck, these four can help. People call them STAR.</p>}
         {tips && (
-          <dl className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-accent/50 p-4 text-sm lg:grid-cols-4" aria-label="STAR reminder">
+          <dl className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-accent/50 p-4 text-sm lg:grid-cols-4" aria-label="Story tips">
             {STAR.map((s) => <div key={s.key}><dt className="font-semibold">{s.label}</dt><dd className="text-muted-foreground">{s.hint}</dd></div>)}
           </dl>
         )}
@@ -237,8 +242,8 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
             {onCamera && <Control icon={cam.muted ? MicOff : Mic} label={cam.muted ? "Unmute" : "Mute"} onClick={mic} />}
             {onCamera && <Control icon={cam.hidden ? VideoOff : Video} label={cam.hidden ? "Start camera" : "Stop camera"} onClick={cam.toggleCamera} />}
             <Control icon={RotateCcw} label="Say it again" disabled={listening === "no" || mood === "talking"} onClick={() => void again()} />
-            <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" disabled={listening === "no" || (typing && listening === "answer" && !draft.trim())} onClick={done}><Check /> {listening === "ready" || step === 0 ? "I'm ready" : "I'm done"}</Button>
-            <Control icon={Lightbulb} label={tips ? "Hide tips" : "STAR tips"} onClick={() => setTips(!tips)} />
+            <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" disabled={listening === "no" || (typing && listening === "answer" && !draft.trim())} onClick={done}><Check /> {listening === "ready" || step === 0 ? "I'm ready" : step > steps.length ? "Finish" : "Next question"}</Button>
+            <Control icon={Lightbulb} label={tips ? "Hide tips" : "Story tips"} onClick={() => setTips(!tips)} />
             <Control icon={SkipForward} label="Skip" disabled={listening !== "answer"} onClick={skip} />
             <Control icon={PhoneOff} label="End interview" danger onClick={finish} />
           </div>
@@ -248,16 +253,48 @@ export function MockInterview({ jobId, title, company, mix, ai, cam, onCamera, h
   );
 }
 
-function AfterInterview({ jobId, company, ai, turns, cam, spoken, onLeave }: Pick<Props, "jobId" | "company" | "ai" | "cam" | "onLeave"> & { turns: Turn[]; spoken: boolean }) {
+const HEARD: Record<Heard, { label: string; look: string }> = {
+  clear: { label: "Clear", look: "bg-emerald-50 text-emerald-800" },
+  partly: { label: "Partly", look: "bg-amber-50 text-amber-800" },
+  missing: { label: "Missing", look: "bg-stone-100 text-stone-700" },
+};
+const Chip = ({ heard, none }: { heard: Heard; none?: string }) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${HEARD[heard].look}`}>{heard === "missing" && none ? none : HEARD[heard].label}</span>;
+
+function Scored({ a }: { a: AnswerReview }) {
+  return (
+    <div className="space-y-3 rounded-xl bg-accent/50 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-base font-bold">{a.score} out of 10</p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">{a.parts.map((p) => <li key={p.part} className="flex items-center gap-1.5">{p.part} <Chip heard={p.heard} /></li>)}</ul>
+      </div>
+      <p>{a.note}</p>
+      {a.score < 10 && a.better.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-semibold text-primary">A stronger way to say it</summary>
+          <p className="mt-2 text-muted-foreground">Made from what you said. Fill in the [blanks] with what really happened.</p>
+          <dl className="mt-2 space-y-2">{a.better.map((b) => <div key={b.part}><dt className="font-semibold">{b.part}</dt><dd>{b.line}</dd></div>)}</dl>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeave }: Pick<Props, "jobId" | "company" | "ai" | "cam" | "onLeave"> & { turns: Turn[]; spoken: boolean; onCare: () => void }) {
   const [review, setReview] = useState<Review | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const asked = useRef(false);
+  const how = delivery(turns);
+  const scored = review?.answers.some(Boolean);
   async function pointers() {
     setAsking(true);
     setErr(null);
-    try { setReview(await api<Review>("/api/practice/review", "POST", { jobId, turns })); } catch (e) { setErr((e as Error).message); } finally { setAsking(false); }
+    try {
+      const r = await api<Review>("/api/practice/review", "POST", { jobId, turns: turns.map(({ question, answer, followUp, followUpAnswer }) => ({ question, answer, followUp, followUpAnswer })) });
+      if (r.care) return onCare();
+      setReview(r);
+    } catch (e) { setErr((e as Error).message); } finally { setAsking(false); }
   }
   useEffect(() => {
     title.current?.focus();
@@ -280,19 +317,39 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onLeave }: Pic
         {err && <div><Button size="sm" variant="outline" onClick={() => void pointers()}>Try again</Button></div>}
         {review && (
           <div className="grid gap-4 sm:grid-cols-2">
+            {scored && <div className="flex items-center gap-4 sm:col-span-2" data-testid="mock-score">
+              <p className="shrink-0 text-4xl font-bold whitespace-nowrap text-primary">{review.score}<span className="text-lg font-medium text-muted-foreground"> out of 10</span></p>
+              <p className="text-sm text-muted-foreground">How complete your answers were, on average. It isn&apos;t a guess at whether you&apos;d get the job.</p>
+            </div>}
             <div><h3 className="text-[15px] font-semibold">What worked</h3><p className="mt-1 text-sm">{review.worked}</p></div>
             <div><h3 className="text-[15px] font-semibold">One thing to try</h3><p className="mt-1 text-sm">{review.fix}</p></div>
             <p className="rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground sm:col-span-2"><b>Next time:</b> {review.practiceNext}</p>
           </div>
         )}
-        {!ai && turns.length > 0 && <p className="text-sm text-muted-foreground">AI pointers are off in this copy, so this is the free check. It only counts words.</p>}
+        {!ai && turns.length > 0 && <p className="text-sm text-muted-foreground">AI is off in this copy, so there&apos;s no score. This is the free check, and it only counts words.</p>}
         <div className="flex flex-wrap gap-2"><Button onClick={onLeave}>Practice again</Button></div>
       </Card>
+      {review && (
+        <Card className="gap-4 p-6">
+          <div><h3 className="text-[15px] font-semibold">People skills</h3><p className="text-sm text-muted-foreground">What your words showed about working with others.</p></div>
+          <ul className="space-y-3 text-sm">
+            {PEOPLE.map((p) => <li key={p.key}><p className="flex flex-wrap items-center gap-2 font-semibold">{p.label} <Chip heard={review.people[p.key].heard} none="Didn't come up" /></p><p className="mt-0.5 text-muted-foreground">{review.people[p.key].note}</p></li>)}
+          </ul>
+          <p className="border-t pt-4 text-sm"><b>How your words come across:</b> {review.tone}</p>
+        </Card>
+      )}
+      {how.length > 0 && (
+        <Card className="gap-3 p-6">
+          <div><h3 className="text-[15px] font-semibold">How you said it</h3><p className="text-sm text-muted-foreground">Counted on your device{spoken ? ". Browsers often leave out \"um\", so listen for those yourself" : ""}.</p></div>
+          <ul className="space-y-1.5 text-sm">{how.map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>
+        </Card>
+      )}
       {cam.take && (
         <Card className="gap-3 p-6">
           <h3 className="text-[15px] font-semibold">Your recording</h3>
           <video src={cam.take.url} controls playsInline className="aspect-video w-full rounded-xl bg-stone-900 object-contain" aria-label="Your recording" data-testid="mock-take" />
           <div className="flex flex-wrap items-center gap-2">
+            <div className="w-full text-sm"><p className="font-semibold">Watch one answer and ask yourself</p><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{WATCH_FOR.map((w) => <li key={w}>{w}</li>)}</ul><p className="mt-2 text-muted-foreground">Bounce never sees your video or scores your face or voice.</p></div>
             <Button size="sm" variant="outline" asChild><a href={cam.take.url} download={`mock-interview.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}>Save a copy</a></Button>
             <Button size="sm" variant="ghost" onClick={cam.deleteTake}>Delete video</Button>
           </div>
@@ -307,8 +364,8 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onLeave }: Pic
                 <p className="text-[15px] font-semibold">{t.question}</p>
                 <p className="leading-relaxed text-muted-foreground">{t.answer}</p>
                 {t.followUp && <><p className="font-semibold">{t.followUp}</p><p className="leading-relaxed text-muted-foreground">{t.followUpAnswer || "Skipped"}</p></>}
-                {review?.notes[i] ? <p className="rounded-xl bg-accent/50 px-4 py-2.5"><b>Bounce:</b> {review.notes[i]}</p>
-                  : !ai && i > 0 && <ul className="space-y-1.5">{quickCheck(`${t.answer} ${t.followUpAnswer ?? ""}`).map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>}
+                {review?.answers[i] ? <Scored a={review.answers[i]} />
+                  : !asking && i > 0 && <ul className="space-y-1.5">{quickCheck(`${t.answer} ${t.followUpAnswer ?? ""}`).map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>}
               </li>
             ))}
           </ol>

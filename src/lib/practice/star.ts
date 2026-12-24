@@ -46,7 +46,7 @@ export function methodNote(company: string): { text: string; source?: { label: s
   if (/^(amazon|aws|amazon web services)\b/i.test(company.trim())) {
     return { text: "Amazon says STAR is its preferred way to answer questions like these.", source: { label: "Amazon's interview page", url: "https://advertising.amazon.com/careers/re-exploring-careers/amazon-interview-preparation" } };
   }
-  return { text: `We don't know which method ${company} prefers. STAR is a clear way to tell a work story anywhere.` };
+  return { text: `We don't know which method ${company} prefers. Tell your stories your own way. STAR can help if you get stuck: Situation, Task, Action, Result.` };
 }
 
 export interface Check { ok: boolean; text: string }

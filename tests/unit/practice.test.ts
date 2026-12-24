@@ -7,6 +7,7 @@ import { practiceFeedback } from "@/lib/practice/feedback";
 import { followUp, reviewInterview } from "@/lib/practice/interview";
 import { mockSteps, needsCare, plainFollowUp } from "@/lib/practice/mock";
 import { BY_FIELD, COMMON } from "@/lib/practice/questions";
+import { INTRO_QUESTION, delivery, scoreOf } from "@/lib/practice/score";
 import { buildQuestions, methodNote, quickCheck } from "@/lib/practice/star";
 import { INDUSTRIES } from "@/lib/profiles/industries";
 import { DEFAULT_SETTINGS, getSettings, saveSettings } from "@/lib/settings";
@@ -106,8 +107,13 @@ describe("AI pointers", () => {
     const f = await followUp({ jobId, question: "Q?", answer: "We shipped it." }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: { followUp: "What did you do?", care: false }, stop_reason: "end_turn", usage }; });
     expect(f.followUp).toBe("What did you do?");
     expect(sent).toContain("Practice Test Co");
-    const r = await reviewInterview({ jobId, turns: [{ question: "A?", answer: "a" }, { question: "B?", answer: "b", followUp: "More?", followUpAnswer: "" }] }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: { worked: "w", fix: "f", notes: ["one"], practiceNext: "p" }, stop_reason: "end_turn", usage }; });
-    expect(r.notes).toEqual(["one", ""]);
+    const level = { heard: "clear", note: "n" };
+    const raw = { care: false, worked: "w", fix: "f", practiceNext: "p", tone: "t", people: { ownership: level, others: level, poise: level }, answers: [{ parts: ["clear", "partly", "missing"], note: "one", better: ["I make [what you make]."] }, { parts: ["clear"], note: "wrong shape", better: [] }] };
+    const r = await reviewInterview({ jobId, turns: [{ question: INTRO_QUESTION, answer: "a" }, { question: "B?", answer: "b", followUp: "More?", followUpAnswer: "" }] }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: raw, stop_reason: "end_turn", usage }; });
+    expect(r.answers[0]).toMatchObject({ score: 5, note: "one", parts: [{ part: "What you do", heard: "clear" }, { part: "A real example", heard: "partly" }, { part: "Why this job", heard: "missing" }], better: [{ part: "What you do" }] });
+    expect(r.answers[1]).toBeNull(); // a reply that doesn't fit gets no score
+    expect(r.score).toBe(5);
+    expect(sent).toContain("Parts: What was going on, Your goal, What you did, How it ended");
     expect(sent).toContain("(nothing)");
   });
   it("sends nothing when paused in Settings", async () => {
@@ -116,6 +122,26 @@ describe("AI pointers", () => {
     let calls = 0;
     await expect(practiceFeedback({ jobId, question: "Q?", answer: "A" }, async () => { calls++; return { parsed_output: good, stop_reason: "end_turn", usage }; })).rejects.toThrow();
     expect(calls).toBe(0);
+  });
+});
+
+describe("score and delivery", () => {
+  const talk = (n: number, seconds?: number, w = "word") => [{ question: "Q?", answer: Array(n).fill(w).join(" "), seconds }];
+  it("adds up parts, and a partly clear one counts half", () => {
+    expect(scoreOf([{ part: "a", heard: "clear" }, { part: "b", heard: "clear" }, { part: "c", heard: "clear" }, { part: "d", heard: "clear" }])).toBe(10);
+    expect(scoreOf([{ part: "a", heard: "partly" }, { part: "b", heard: "partly" }])).toBe(5);
+    expect(scoreOf([{ part: "a", heard: "missing" }])).toBe(0);
+  });
+  it("times speech only when it can do so fairly", () => {
+    expect(delivery(talk(150, 60))[0]).toMatchObject({ ok: true, text: expect.stringContaining("150 words a minute") });
+    expect(delivery(talk(220, 60))[0]).toMatchObject({ ok: false, text: expect.stringContaining("quick") });
+    expect(delivery(talk(150)).some((n) => n.text.includes("a minute"))).toBe(false); // typed
+    expect(delivery(talk(10, 5))).toEqual([]);
+  });
+  it("counts unsure and filler words once each", () => {
+    const t = delivery([{ question: "Q?", answer: `${"I guess it was kind of fine um you know basically um ".repeat(3)} ${"word ".repeat(40)}` }]).map((n) => n.text).join(" ");
+    expect(t).toContain('Unsure words: 6 times ("i guess", "kind of")');
+    expect(t).toContain("Filler words: at least 12");
   });
 });
 

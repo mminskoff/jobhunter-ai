@@ -64,18 +64,19 @@ test("a whole interview by voice: it listens, waits, asks more, and ends with po
 
   // A pause gets a gentle notice. Talking again keeps the turn; silence ends it.
   await expect(page.getByTestId("mock-status")).toContainText("Keep talking if you're not", { timeout: 6000 });
+  await expect(page.getByTestId("mock-status")).toContainText(/Moving on in [123]/);
   await heard(page, "and one more thing", false);
   await expect(page.getByTestId("mock-status")).toContainText("Listening");
   await expect(page.getByText("Question 2 of 5")).toBeVisible({ timeout: 12_000 });
 
-  // "I'm done" keeps words the browser hadn't settled on, and a follow-up comes back.
+  // "Next question" keeps words the browser hadn't settled on, and a follow-up comes back.
   await heard(page, LONG);
   await heard(page, "half heard words", false);
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
   await expect(page.getByTestId(LINE)).toContainText("How did it turn out?");
   await expect(page.getByText("Question 2 of 5")).toBeVisible();
   await heard(page, "In the end it worked and I learned a lot.");
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
 
   // Muting really stops the hearing, and silence doesn't end the turn.
   await expect(page.getByText("Question 3 of 5")).toBeVisible();
@@ -91,17 +92,17 @@ test("a whole interview by voice: it listens, waits, asks more, and ends with po
   await page.getByRole("button", { name: "Say it again" }).click();
   await expect.poll(async () => (await fake(page)).spoke.length).toBe(before + 1);
   await heard(page, "the work");
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
   await expect(page.getByTestId(LINE)).toContainText("tell me more");
   await heard(page, "Sure.");
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
 
   await expect(page.getByText("Question 4 of 5")).toBeVisible();
   await expect.poll(async () => (await fake(page)).hearing).toBe(true);
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByTestId(LINE)).toContainText("what questions do you have for me");
   await heard(page, "What does a good first month look like?");
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
 
   const review = page.getByTestId("mock-review");
   await expect(review).toContainText("You answered 3 questions");
@@ -137,12 +138,64 @@ test("typing only, on a phone, and it stops kindly if someone is not okay", asyn
   await page.getByRole("button", { name: "I'm ready" }).click();
   const box = page.getByLabel("Your answer");
   await box.fill("I design tools for nurses.");
-  await expect(page.getByRole("button", { name: "I'm done" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Next question" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await shot(page, "m4-phone");
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
   await expect(page.getByText("Question 2 of 5")).toBeVisible();
   await box.fill("Honestly I want to end my life.");
-  await page.getByRole("button", { name: "I'm done" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
   await expect(page.getByRole("link", { name: "988" })).toBeVisible();
+});
+
+/** AI is off in tests, so this turns the page's switch on and answers for it. */
+const pretendAi = async (page: Page, review: { status: number; body: unknown }) => {
+  await page.route(/\/practice(\?|$)/, async (route) => {
+    if (route.request().resourceType() !== "document") return route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replaceAll('\\"ai\\":false', '\\"ai\\":true') });
+  });
+  await page.route("**/api/practice/turn", (r) => r.fulfill({ json: { followUp: null, care: false } }));
+  await page.route("**/api/practice/review", (r) => r.fulfill({ status: review.status, json: review.body }));
+};
+const twoAnswers = async (page: Page) => {
+  await start(page, "Just type");
+  await page.getByRole("button", { name: "I'm ready" }).click();
+  for (const n of [2, 3]) {
+    await page.getByLabel("Your answer").fill(LONG);
+    await page.getByRole("button", { name: "Next question" }).click();
+    await expect(page.getByText(`Question ${n} of 5`)).toBeVisible();
+  }
+  await page.getByRole("button", { name: "End interview" }).click();
+};
+
+test("the scorecard shows the score, story parts, people skills and a stronger way to say it", async ({ page }) => {
+  await setUp(page);
+  const note = { heard: "clear", note: "You said you called every person." };
+  const parts = (names: string[]) => names.map((part, i) => ({ part, heard: ["clear", "partly", "missing", "clear"][i] }));
+  await pretendAi(page, { status: 200, body: { care: false, score: 6, worked: "You called everyone.", fix: "Say how it ended.", practiceNext: "The second one.", tone: "Sure and plain.", people: { ownership: note, others: note, poise: { heard: "missing", note: "Share a hard moment." } }, answers: [
+    { score: 5, parts: parts(["What you do", "A real example", "Why this job"]), note: "Add why.", better: [] },
+    { score: 6, parts: parts(["What was going on", "Your goal", "What you did", "How it ended"]), note: "Add the task.", better: [{ part: "What you did", line: "I called [how many] people." }] }] } });
+  await twoAnswers(page);
+  await expect(page.getByTestId("mock-score")).toContainText("6 out of 10");
+  const review = page.getByTestId("mock-review");
+  await expect(review).toContainText("Didn't come up");
+  await expect(review).toContainText("How you said it");
+  await expect(page.getByText("I called [how many] people.")).toBeHidden();
+  await page.getByText("A stronger way to say it").click();
+  await expect(page.getByText("I called [how many] people.")).toBeVisible();
+  await shot(page, "m5-score");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, "m6-score-phone");
+});
+
+test("when the AI limit is reached, the free check still shows", async ({ page }) => {
+  await setUp(page);
+  await pretendAi(page, { status: 400, body: { error: "The AI features have reached this month's shared limit." } });
+  await twoAnswers(page);
+  const review = page.getByTestId("mock-review");
+  await expect(review).toContainText("shared limit");
+  await expect(review).toContainText("There's no number"); // the free check
+  await expect(review).toContainText("How you said it");
 });

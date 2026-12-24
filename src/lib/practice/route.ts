@@ -12,7 +12,7 @@ export function practiceRoute<T>(schema: z.ZodType<T>, run: (body: T) => Promise
     if (!previewOn()) return ok({ error: "Not available." }, 404);
     const body = schema.safeParse(await req.json());
     if (!body.success) throw new Error(body.error.issues[0].message);
-    if (!llmConfigured()) throw new Error("AI pointers are off in this copy. The free check still works.");
+    if (!llmConfigured()) throw new Error("AI is off in this copy. The free check still works.");
     try {
       return ok(await run(body.data));
     } catch (e) {

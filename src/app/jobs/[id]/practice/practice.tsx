@@ -171,7 +171,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: 
   const last = at + 1 >= questions.length;
   const showTips = tips ?? !(onCamera && showAnswer);
   const starTips = (
-    <dl className={cn("grid gap-x-4 gap-y-2 rounded-xl bg-accent/50 p-4 text-sm sm:grid-cols-2", onCamera && "grid-cols-2 lg:grid-cols-4")} aria-label="STAR reminder">
+    <dl className={cn("grid gap-x-4 gap-y-2 rounded-xl bg-accent/50 p-4 text-sm sm:grid-cols-2", onCamera && "grid-cols-2 lg:grid-cols-4")} aria-label="Story tips">
       {STAR.map((s) => <div key={s.key}><dt className="font-semibold">{s.label}</dt><dd className="text-muted-foreground">{s.hint}</dd></div>)}
     </dl>
   );
@@ -270,7 +270,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, ai }: { jobId: 
             <Control icon={Volume2} label="Hear it" disabled={cam.recording} onClick={() => say(q.text)} />
             {cam.recording ? <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" variant="destructive" onClick={cam.stop}><Square className="fill-current" /> Stop</Button>
               : <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" variant={cam.take ? "outline" : "default"} onClick={record}><Circle className="fill-current" /> {cam.take ? "Record again" : "Record my answer"}</Button>}
-            <Control icon={Lightbulb} label={showTips ? "Hide tips" : "STAR tips"} onClick={() => setTips(!showTips)} />
+            <Control icon={Lightbulb} label={showTips ? "Hide tips" : "Story tips"} onClick={() => setTips(!showTips)} />
             <Control icon={SkipForward} label={last ? "Finish" : "Next question"} onClick={() => go(at + 1)} />
             <Control icon={PhoneOff} label="End practice" danger onClick={finish} />
           </div>

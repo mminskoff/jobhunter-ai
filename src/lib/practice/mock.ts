@@ -1,7 +1,8 @@
 /* The mock interview: what Bounce says and asks. Plain code, so it works with AI off. Safe for the browser. */
+import { INTRO_QUESTION } from "./score";
 import { quickCheck, type PracticeQuestion } from "./star";
 
-export interface Turn { question: string; answer: string; followUp?: string; followUpAnswer?: string }
+export interface Turn { question: string; answer: string; followUp?: string; followUpAnswer?: string; /** How long the answer took out loud. */ seconds?: number }
 export interface MockStep { text: string; /** What Bounce says, if it's not just the question. */ say?: string; /** Only story questions get a follow-up. */ story: boolean }
 
 export const greeting = (title: string, company: string) => `Hi, I'm Bounce. I'll be your interviewer today, for the ${title} job at ${company}. Are you ready to start?`;
@@ -16,7 +17,7 @@ export function mockSteps(mix: PracticeQuestion[], random: () => number = Math.r
   const rest = mix.slice(1);
   const two: PracticeQuestion[] = [];
   while (two.length < 2 && rest.length) two.push(...rest.splice(Math.floor(random() * rest.length), 1));
-  return [{ text: "Tell me a little about yourself.", say: "Great. First, tell me a little about yourself.", story: false }, ...[...mix.slice(0, 1), ...two].map((q) => ({ text: q.text, story: true }))];
+  return [{ text: INTRO_QUESTION, say: "Great. First, tell me a little about yourself.", story: false }, ...[...mix.slice(0, 1), ...two].map((q) => ({ text: q.text, story: true }))];
 }
 
 /** A follow-up without AI, from what seems to be missing. It can only count words, so the questions stay general. */
