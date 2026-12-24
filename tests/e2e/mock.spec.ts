@@ -93,7 +93,7 @@ test("a whole interview by voice: it listens, waits, asks more, and ends with po
   await expect.poll(async () => (await fake(page)).spoke.length).toBe(before + 1);
   await heard(page, "the work");
   await page.getByRole("button", { name: "Next question" }).click();
-  await expect(page.getByTestId(LINE)).toContainText("tell me more");
+  await expect(page.getByTestId(LINE)).toContainText(/real example of that|ever happened to you/); // a "how do you" or "what would you do"
   await heard(page, "Sure.");
   await page.getByRole("button", { name: "Next question" }).click();
 
@@ -152,12 +152,13 @@ test("typing only, on a phone, and it stops kindly if someone is not okay", asyn
 });
 
 /** AI is off in tests, so this turns the page's switch on and answers for it. */
-const pretendAi = async (page: Page, review: { status: number; body: unknown }) => {
+const pretendAi = async (page: Page, review: { status: number; body: unknown }, questions: { text: string; shows: string }[] = []) => {
   await page.route(/\/practice(\?|$)/, async (route) => {
     if (route.request().resourceType() !== "document") return route.continue();
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()).replaceAll('\\"ai\\":false', '\\"ai\\":true') });
   });
+  await page.route("**/api/practice/questions", (r) => r.fulfill({ json: { questions } }));
   await page.route("**/api/practice/turn", (r) => r.fulfill({ json: { followUp: null, care: false } }));
   await page.route("**/api/practice/review", (r) => r.fulfill({ status: review.status, json: review.body }));
 };
@@ -203,4 +204,31 @@ test("when the AI limit is reached, the free check still shows", async ({ page }
   await expect(review).toContainText("shared limit");
   await expect(review).toContainText("There's no number"); // the free check
   await expect(review).toContainText("How you said it");
+});
+
+test("Bounce asks questions written for this job, and never an unfair one", async ({ page }) => {
+  await setUp(page);
+  await pretendAi(page, { status: 400, body: { error: "off" } }, [
+    { text: "Tell me about a time your kids got in the way of work.", shows: "Not fair" },
+    { text: "What would you do if a team copied your button and changed it?", shows: "Winning people over" },
+    { text: "Tell me about a time a Figma file and the code didn't match.", shows: "Care with details" },
+  ]);
+  await twoAnswers(page);
+  const review = page.getByTestId("mock-review");
+  await expect(review).toContainText("a Figma file and the code didn't match");
+  await expect(review).not.toContainText("your kids");
+});
+
+test("a big company shows what guides say it listens for, and others show nothing", async ({ page, request }) => {
+  await page.goto(`/jobs/${id}/practice`);
+  await expect(page.getByRole("button", { name: "Start interview" })).toBeVisible();
+  await expect(page.getByTestId("listens")).toHaveCount(0);
+  const job = await (await request.post("/api/jobs", { data: { title: "Barista Mock Test", companyName: "Starbucks", location: "Austin, TX", description: "Make drinks and care for customers on busy mornings. ".repeat(6) } })).json();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/jobs/${job.id}/practice`);
+    await expect(page.getByTestId("listens")).toContainText("calming an upset customer");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await shot(page, "m7-listens");
+  } finally { await db.job.delete({ where: { id: job.id } }); }
 });

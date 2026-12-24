@@ -4,12 +4,13 @@ import { COACHES, chooseCoaches, filterCoaches, openDays } from "@/lib/coaches/e
 import { prisma } from "@/lib/db";
 import { upsertJob } from "@/lib/jobs/store";
 import { practiceFeedback } from "@/lib/practice/feedback";
-import { followUp, reviewInterview } from "@/lib/practice/interview";
-import { mockSteps, needsCare, plainFollowUp } from "@/lib/practice/mock";
+import { companyFor } from "@/lib/practice/companies";
+import { followUp, reviewInterview, writeQuestions } from "@/lib/practice/interview";
+import { fairQuestion, mockSteps, needsCare, plainFollowUp, withWritten } from "@/lib/practice/mock";
 import { BY_FIELD, COMMON } from "@/lib/practice/questions";
-import { INTRO_QUESTION, delivery, isStory, partsFor, scoreOf, workOn } from "@/lib/practice/score";
-import { DIRECT, ROLES, roleFor } from "@/lib/practice/role-questions";
-import { buildQuestions, directQuestions, methodNote, questionPool, quickCheck } from "@/lib/practice/star";
+import { INTRO_QUESTION, delivery, isStory, kindOf, partsFor, scoreOf, workOn } from "@/lib/practice/score";
+import { DIRECT, OTHER, ROLES, otherFor, roleFor } from "@/lib/practice/role-questions";
+import { buildQuestions, directQuestions, methodNote, otherQuestions, questionPool, quickCheck } from "@/lib/practice/star";
 import { INDUSTRIES } from "@/lib/profiles/industries";
 import { DEFAULT_SETTINGS, getSettings, saveSettings } from "@/lib/settings";
 
@@ -55,32 +56,59 @@ describe("quick check", () => {
 });
 
 describe("mock interview", () => {
-  it("asks three different stories and one plain question, starting close to the job", () => {
+  it("mixes stories, a how or what-if, and one plain question, starting close to the job", () => {
     const mix = buildQuestions({ title: "Senior Program Manager" }), pool = questionPool("Senior Program Manager");
     for (const r of [0, 0.5, 0.999]) {
-      const steps = mockSteps(mix, { pool, direct: directQuestions(), random: () => r });
+      const steps = mockSteps(mix, { pool, other: otherQuestions("Senior Program Manager"), direct: directQuestions(), random: () => r });
+      expect(steps.map((x) => kindOf(x.text)).map((k) => (k === "how" || k === "if" ? "other" : k === "leaving" ? "direct" : k))).toEqual(["intro", "story", "other", "story", "direct"]);
       expect(steps.map((x) => x.story)).toEqual([false, true, true, true, false]);
       expect(roleFor("Program Manager")!.questions.map((x) => x.text)).toContain(steps[1].text);
       expect(new Set(steps.map((x) => x.text)).size).toBe(5);
     }
   });
   it("doesn't repeat recent questions until it runs out", () => {
-    const pool = questionPool("Registered Nurse"), opts = { pool, direct: directQuestions() };
+    const pool = questionPool("Registered Nurse"), other = otherQuestions("Registered Nurse"), opts = { pool, other, direct: directQuestions() };
     const first = mockSteps([], opts).map((x) => x.text);
     const second = mockSteps([], { ...opts, recent: first }).map((x) => x.text);
     expect(second.slice(1).filter((x) => first.includes(x))).toEqual([]);
-    expect(mockSteps([], { ...opts, recent: [...pool, ...directQuestions()].map((x) => x.text) })).toHaveLength(5);
+    expect(mockSteps([], { ...opts, recent: [...pool, ...other, ...directQuestions()].map((x) => x.text) })).toHaveLength(5);
   });
   it("knows the kind of job from its title", () => {
     const of = (t: string) => roleFor(t)?.id;
-    expect(["Technical Program Manager, Science Strategy & Communications", "Program Manager", "Senior Product Manager", "Staff Product Designer", "Staff Designer, Design Systems", "Senior Software Engineer", "Data Analyst", "Clinical Social Worker", "Registered Nurse", "Certified Nursing Assistant", "Assistant Store Manager", "Account Executive", "Customer Service Representative", "CDL Truck Driver", "Forklift Operator", "Line Cook", "HVAC Technician", "Payroll Clerk", "Executive Assistant", "HR Generalist", "Marketing Manager", "3rd Grade Teacher", "Shift Supervisor"].map(of))
-      .toEqual(["tpm", "program", "product", "design", "design-systems", "engineer", "analyst", "social", "nurse", "care", "store", "sales", "service", "driver", "warehouse", "food", "tech", "accounting", "admin", "hr", "marketing", "teacher", "store"]);
+    expect(["Technical Program Manager, Science Strategy & Communications", "Program Manager", "Senior Product Manager", "Staff Product Designer", "Staff Designer, Design Systems", "Senior Software Engineer", "Data Analyst", "Clinical Social Worker", "Registered Nurse", "Certified Nursing Assistant", "Assistant Store Manager", "Account Executive", "Customer Service Representative", "CDL Truck Driver", "Forklift Operator", "Line Cook", "HVAC Technician", "Payroll Clerk", "Executive Assistant", "HR Generalist", "Marketing Manager", "3rd Grade Teacher", "Shift Supervisor", "Auto Mechanic", "Diesel Technician", "Mechanical Engineer", "Security Guard", "Construction Superintendent", "Paralegal", "Bank Teller", "Hotel Housekeeper"].map(of))
+      .toEqual(["tpm", "program", "product", "design", "design-systems", "engineer", "analyst", "social", "nurse", "care", "store", "sales", "service", "driver", "warehouse", "food", "tech", "accounting", "admin", "hr", "marketing", "teacher", "store", "mechanic", "mechanic", "engineering", "security", "construction", "legal", "bank", "cleaning"]);
     expect(of("Astronaut")).toBeUndefined();
   });
   it("has five story questions for each kind of job, and plain ones are never scored as stories", () => {
     for (const r of ROLES) { expect(r.questions.length).toBeGreaterThanOrEqual(5); expect(r.questions.every((x) => isStory(x.text))).toBe(true); expect(new Set(r.questions.map((x) => x.theme)).size).toBe(r.questions.length); }
+    for (const r of ROLES) expect(otherFor(({ tpm: "TPM", program: "Program Manager", product: "Product Manager" } as Record<string, string>)[r.id] ?? "")).toHaveLength(["tpm", "program", "product"].includes(r.id) ? 2 : 0);
+    expect(OTHER.map((x) => kindOf(x.text))).toEqual(["how", "how", "how", "how", "if", "if", "if", "if"]);
     expect(DIRECT.some((x) => isStory(x.text))).toBe(false);
     expect(partsFor("Why did you leave your last job?")).toContain("No blame");
+  });
+  it("uses questions written for the job, and swaps out any that break the rules", () => {
+    const ours = mockSteps([], { pool: questionPool("Hair Stylist"), other: otherQuestions("Hair Stylist"), direct: directQuestions() });
+    const steps = withWritten(ours, [
+      { text: "What would you do if a client hated the color?", shows: "Staying calm" },
+      { text: "Tell me about a time you talked a client out of a style.", shows: "Honest advice" },
+      { text: "Tell me about a time your kids got in the way of work.", shows: "Not fair" },
+    ]);
+    expect(steps).toHaveLength(5);
+    expect(steps[1]).toMatchObject({ text: "Tell me about a time you talked a client out of a style.", shows: "Honest advice", story: true });
+    expect(steps[2].text).toContain("hated the color");
+    expect(steps[3].text).toBe(ours[3].text); // the unfair one is never asked
+    expect(steps[4].text).toBe(ours[4].text);
+    expect(withWritten(ours, [])).toEqual(ours);
+  });
+  it("never lets an unfair question through, and ours all pass", () => {
+    for (const t of ["How old are you?", "Are you married?", "What church do you go to?", "Do you have children at home?", "What was your last salary?", "Where were you born?"]) expect(fairQuestion(t), t).toBe(false);
+    for (const t of ["Tell me about a time you helped a group of children settle down.", "How do you care for people of any age?"]) expect(fairQuestion(t), t).toBe(true); // part of the job
+    for (const x of [...COMMON, ...OTHER, ...DIRECT, ...ROLES.flatMap((r) => r.questions), ...Object.values(BY_FIELD).flat()]) expect(fairQuestion(x.text), x.text).toBe(true);
+  });
+  it("knows what big companies listen for, and doesn't guess for others", () => {
+    expect(companyFor("Amazon Web Services")?.name).toBe("Amazon");
+    expect(companyFor("Salesforce")?.listens[0]).toContain("trust");
+    for (const n of ["Etsy", "Targeted Health", "Metabase", "Chasewood", "Upstart"]) expect(companyFor(n), n).toBeUndefined();
   });
   it("picks a free follow-up from what's missing", () => {
     expect(plainFollowUp("I fixed it.")).toMatch(/more/);
@@ -134,6 +162,12 @@ describe("AI pointers", () => {
     expect(sent).toContain("Listening for: Patience");
     expect(sent).toContain("Parts: What was going on, Your goal, What you did, How it ended");
     expect(sent).toContain("(nothing)");
+  });
+  it("writes questions from the posting, and drops unfair or repeated ones", async () => {
+    let sent = "";
+    const r = await writeQuestions({ jobId, recent: ["Why this work?"] }, async (p) => { sent = p.messages[0].content as string; return { parsed_output: { questions: [{ text: "How do you price a job?", shows: "Fairness" }, { text: "Are you married or single?", shows: "x" }, { text: "Why this work?", shows: "Drive" }] }, stop_reason: "end_turn", usage }; });
+    expect(r.questions.map((q) => q.text)).toEqual(["How do you price a job?"]);
+    expect(sent).toContain("<posting>");
   });
   it("sends nothing when paused in Settings", async () => {
     const s = await getSettings();

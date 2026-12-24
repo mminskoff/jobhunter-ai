@@ -5,14 +5,28 @@ export type Heard = "clear" | "partly" | "missing";
 export interface Part { part: string; heard: Heard }
 
 export const INTRO_QUESTION = "Tell me a little about yourself.";
-/** What a listener needs from an answer, in any order and by any method. An introduction isn't a story, so it has its own. */
-export function partsFor(question: string): string[] {
-  if (question === INTRO_QUESTION) return ["What you do", "A real example", "Why this job"];
-  if (/^why did you leave\b/i.test(question)) return ["What happened", "No blame", "What's next"];
-  if (/^(why|what)\b/i.test(question)) return ["A clear answer", "A real example", "A link to this job"];
-  return ["What was going on", "Your goal", "What you did", "How it ended"];
+/** Interviews mix these, and each is judged its own way. Worked out from the words, so a question from anywhere gets the right one. */
+export type Kind = "intro" | "leaving" | "if" | "how" | "direct" | "story";
+export function kindOf(question: string): Kind {
+  const t = question.trim();
+  if (t === INTRO_QUESTION) return "intro";
+  if (/^why did you leave\b/i.test(t)) return "leaving";
+  if (/^(what would you|how would you|imagine|suppose)\b/i.test(t)) return "if";
+  if (/^(how do you|how have you|walk me through how)\b/i.test(t)) return "how";
+  if (/^(why|what)\b/i.test(t)) return "direct";
+  return "story";
 }
-export const isStory = (question: string) => partsFor(question).length === 4;
+const PARTS: Record<Kind, string[]> = {
+  intro: ["What you do", "A real example", "Why this job"],
+  leaving: ["What happened", "No blame", "What's next"],
+  if: ["What you'd do first", "Your reasons", "What happens next"],
+  how: ["Your way of doing it", "A real example", "Why it works"],
+  direct: ["A clear answer", "A real example", "A link to this job"],
+  story: ["What was going on", "Your goal", "What you did", "How it ended"],
+};
+/** What a listener needs from an answer, in any order and by any method. An introduction isn't a story, so it has its own. */
+export const partsFor = (question: string): string[] => PARTS[kindOf(question)];
+export const isStory = (question: string) => kindOf(question) === "story";
 
 /** How to fix each missing part, for the "What to work on" list. */
 const HOW_TO: Record<string, string> = {

@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { companyFor } from "@/lib/practice/companies";
 import type { Feedback } from "@/lib/practice/feedback";
 import { STAR, commonQuestions, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
 import { Control, Line, Name, Preview, useFullScreen } from "./call";
@@ -49,6 +50,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
   const title = useRef<HTMLHeadingElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const q = questions[at];
+  const known = companyFor(company);
 
   useEffect(() => { setCanHear(canTranscribe()); return hush; }, []);
   useEffect(() => { if (stage === "practice" || stage === "done") title.current?.focus(); }, [stage, at]);
@@ -113,9 +115,10 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
         <Card className="gap-6 p-6">
           <fieldset className="space-y-3">
             <legend className="mb-3 text-[15px] font-semibold">What kind of practice?</legend>
-            <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Uses AI, for about 2¢." : ""}`} />
+            <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Bounce reads the posting and writes the questions. Uses AI, for about 3¢." : ""}`} />
             <Choice name="kind" checked={kind === "drill"} onChange={() => setKind("drill")} label="One question at a time" help="Record an answer, play it back, and try it again." />
           </fieldset>
+          {known && <p className="text-sm" data-testid="listens">Career guides say {known.name} often listens for: {known.listens.join("; ")}. <span className="text-muted-foreground">This isn&apos;t the company&apos;s own list.</span></p>}
           {kind === "drill" && <div className="space-y-1.5">
             <Label htmlFor="pick" className="text-[15px] font-semibold">What would you like to practice?</Label>
             <NativeSelect id="pick" aria-describedby="pick-help" value={pick} onChange={(e) => setPick(e.target.value)}>

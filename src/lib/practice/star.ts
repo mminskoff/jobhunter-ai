@@ -1,6 +1,6 @@
 /* Interview practice with STAR: which questions to ask, and a free check of an answer. Plain code, no AI. */
 import { BY_FIELD, COMMON, type BankQuestion } from "./questions";
-import { DIRECT, roleFor } from "./role-questions";
+import { DIRECT, OTHER, otherFor, roleFor } from "./role-questions";
 
 export interface PracticeQuestion {
   text: string;
@@ -23,6 +23,8 @@ const STORY = /\b(tell me about a time|describe a (time|situation|project)|give 
 const label = (qs: BankQuestion[], from: PracticeQuestion["from"]): PracticeQuestion[] => qs.map(({ text, shows }) => ({ text, shows, from }));
 export const commonQuestions = () => label(COMMON, "common");
 export const directQuestions = () => label(DIRECT, "direct");
+/** "How do you" and "what would you do": the ones for this kind of job first. */
+export const otherQuestions = (title: string) => [...label(otherFor(title), "role"), ...label(OTHER, "common")];
 export const roleQuestions = (title: string) => label(roleFor(title)?.questions ?? [], "role");
 /** Every story question that suits this job, for a mock interview to choose from. */
 export const questionPool = (title: string, fields: string[] = []) => [...roleQuestions(title), ...label(fields.flatMap((f) => BY_FIELD[f] ?? []), "field"), ...commonQuestions()];

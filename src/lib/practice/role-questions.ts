@@ -43,6 +43,13 @@ export const ROLES: Role[] = [
     q("explain", "Tell me about a time you explained something technical to someone who wasn't an engineer.", "Making things clear"),
     q("waiting", "Tell me about a time you needed something from a person who wasn't answering.", "Getting unstuck, politely"),
   ] },
+  { id: "engineering", label: "engineers", title: /\b(mechanical|civil|electrical|structural|chemical|industrial|manufacturing|process|quality|environmental|aerospace|biomedical|field) engineer\b/i, questions: [
+    q("proud", "Tell me about a project you're proud of. What was your part?", "What you did yourself"),
+    q("problem", "Tell me about a hard technical problem you solved.", "Working through a problem step by step"),
+    q("mistake", "Tell me about a mistake in your work. How was it caught, and what did you learn?", "Honesty, and care"),
+    q("feedback", "Tell me about a time someone picked apart your design or your numbers.", "Taking feedback well"),
+    q("limits", "Tell me about a time cost or time made you change a design.", "Good choices under limits"),
+  ] },
   { id: "analyst", label: "data and business analysts", title: /\b((data|business|financial|research|reporting|operations|bi) analyst|data scientist|analytics)\b/i, questions: [
     q("surprise", "Tell me about a time the data showed something nobody expected.", "Curiosity, and checking before you share"),
     q("explain", "Tell me about a time you explained numbers to people who don't work with numbers.", "Making things clear"),
@@ -110,6 +117,34 @@ export const ROLES: Role[] = [
     q("better", "Tell me about a way you made a money process faster or safer.", "Acting when you see a need"),
     q("explain", "Tell me about a time you explained money matters to someone who wasn't an accountant.", "Making things clear"),
   ] },
+  { id: "legal", label: "legal support", title: /\b(paralegal|legal (assistant|secretary)|attorney|lawyer|counsel|law clerk)\b/i, questions: [
+    q("volume", "Tell me about a time you had to sort through a lot of documents quickly.", "Order, and care with details"),
+    q("private", "Tell me about a time you had to protect private information.", "That people can trust you"),
+    q("client", "Tell me about a difficult client.", "Patience and care"),
+    q("deadline", "Tell me about a deadline that couldn't move.", "How you work under pressure"),
+    q("mistake", "Tell me about an error you caught before it went out.", "Care with the details"),
+  ] },
+  { id: "bank", label: "bank tellers", title: /\b(teller|personal banker|bank(ing)? (associate|representative))\b/i, questions: [
+    q("service", "Tell me about a time you gave someone great service.", "Care for the person"),
+    q("cash", "Tell me about a time your count didn't match. What did you do?", "Honesty, and care with money"),
+    q("fraud", "Tell me about a time something didn't seem right with a customer or a payment.", "Paying attention and speaking up"),
+    q("upset", "Tell me about a difficult customer.", "Patience and care"),
+    q("priorities", "Tell me about a day with a long line and other work waiting.", "Choosing what comes first"),
+  ] },
+  { id: "security", label: "security", title: /\b(security (guard|officer|supervisor)|loss prevention|patrol)\b/i, questions: [
+    q("calm", "Tell me about a time you calmed down an angry person.", "Staying calm, using words first"),
+    q("emergency", "Tell me about an emergency you handled. When did you call for help?", "Good judgment, and knowing your limits"),
+    q("rules", "Tell me about a time someone pushed you to let them break a rule.", "Fair, steady limits"),
+    q("noticed", "Tell me about something you noticed that others missed.", "Paying attention"),
+    q("alert", "Tell me about a long, quiet shift. How did you stay alert?", "That people can count on you"),
+  ] },
+  { id: "cleaning", label: "cleaning and housekeeping", title: /\b(housekeep(er|ing)|janitor|custodian|cleaner|room attendant|maid)\b/i, questions: [
+    q("upset", "Tell me about a time someone wasn't happy with your work.", "Taking feedback well"),
+    q("time", "Tell me about a day with too many rooms or areas and not enough time.", "Choosing what comes first"),
+    q("safety", "Tell me about a time you had to be careful with a chemical or a spill.", "Putting safety first"),
+    q("found", "Tell me about a time you found something valuable or broken.", "That people can trust you"),
+    q("team", "Tell me about a time you helped a coworker finish.", "Doing your share"),
+  ] },
   { id: "admin", label: "office and admin work", title: /\b(administrative|admin|executive assistant|office (manager|assistant|administrator|coordinator)|receptionist|secretary|clerk)\b/i, questions: [
     q("priorities", "Tell me about a time two people needed something from you at the same moment.", "Good judgment about what matters"),
     q("organize", "Tell me about a time you got something messy organized.", "Order, and follow-through"),
@@ -159,6 +194,20 @@ export const ROLES: Role[] = [
     q("team", "Tell me about a time the kitchen and the front weren't getting along.", "Working well with others"),
     q("suggest", "Tell me about a time you suggested something a guest ended up loving.", "Knowing the menu, and reading people"),
   ] },
+  { id: "mechanic", label: "mechanics", title: /\b(mechanic|(auto|automotive|diesel|vehicle|service|brake|tire|lube) tech(nician)?)\b/i, questions: [
+    q("diagnose", "Tell me about a repair where the cause was hard to find. How did you work it out?", "Working through a problem step by step"),
+    q("comeback", "Tell me about a repair that came back. What did you do?", "Honesty, and fixing it"),
+    q("explain", "Tell me about a time you explained a repair to a customer who didn't trust it.", "Clear, honest words"),
+    q("safety", "Tell me about a time you wouldn't let a vehicle leave the shop.", "Putting safety first"),
+    q("pressure", "Tell me about a day when the shop was backed up.", "Staying careful under pressure"),
+  ] },
+  { id: "construction", label: "construction", title: /\b(construction|superintendent|laborer|roofer|mason|framer|concrete)\b/i, questions: [
+    q("behind", "Tell me about a job that fell behind. How did you catch up?", "Planning, and staying steady"),
+    q("safety", "Tell me about a time you stopped work because it wasn't safe.", "Putting safety first"),
+    q("quality", "Tell me about work that didn't meet the standard. What did you do?", "Pride in the work"),
+    q("crew", "Tell me about a problem between people on a crew.", "Being fair and clear"),
+    q("complex", "Tell me about the most complex job you've worked on.", "What you can handle"),
+  ] },
   { id: "tech", label: "technicians and trades", title: /\b(electrician|hvac|plumber|carpenter|welder|mechanic|maintenance|technician|installer|machinist)\b/i, questions: [
     q("problem", "Tell me about a problem that was hard to track down. How did you find it?", "Working through a problem step by step"),
     q("emergency", "Tell me about an emergency repair. What did you do first?", "Calm, safe choices"),
@@ -174,6 +223,52 @@ export const ROLES: Role[] = [
     q("coach", "Tell me about someone you helped get better at their job.", "Helping people grow"),
   ] },
 ];
+
+/** For each kind of job: one "how do you" and one "what would you do". */
+const MORE: Record<string, [BankQuestion, BankQuestion]> = {
+  tpm: [q("how", "How do you spot a program that's about to slip?", "Seeing trouble early"), q("if", "What would you do if two teams both said the other one was holding things up?", "Finding facts before blame")],
+  program: [q("how", "How do you keep a team working toward the same goal?", "Clear, steady leading"), q("if", "What would you do if a key person left in the middle of your project?", "Staying calm and planning again")],
+  product: [q("how", "How do you decide what to build next?", "Clear priorities"), q("if", "What would you do if your boss asked for a feature you thought was wrong?", "Speaking up with respect")],
+  "design-systems": [q("how", "How do you decide when something belongs in the design system?", "Clear rules, used with sense"), q("if", "What would you do if hardly any teams were using your design system?", "Listening first, then winning people over")],
+  design: [q("how", "How do you go from a vague request to a finished design?", "A clear process, not only pretty screens"), q("if", "What would you do if the team wanted to skip talking to users?", "Standing up for users, with practical options")],
+  engineer: [q("how", "How do you make sure your code is ready to ship?", "Care, and good habits"), q("if", "What would you do if you found a serious bug the night before a launch?", "Calm choices, and telling people early")],
+  engineering: [q("how", "How do you check your own work before it's built?", "Care with the details"), q("if", "What would you do if a test failed right before a deadline?", "Safety and honesty over speed")],
+  analyst: [q("how", "How do you check that your numbers are right?", "Care with the details"), q("if", "What would you do if two reports showed different numbers for the same thing?", "Finding the real cause")],
+  social: [q("how", "How do you build trust with a new client?", "Patience and respect"), q("if", "What would you do if a client told you something you had to report?", "Safety, and being honest with them")],
+  care: [q("how", "How do you keep someone safe when you help them move?", "Safe habits"), q("if", "What would you do if a person in your care refused their medicine?", "Respect, and telling the right person")],
+  nurse: [q("how", "How do you decide which patient to see first?", "Clear thinking under pressure"), q("if", "What would you do if you thought a doctor's order was a mistake?", "Speaking up for the patient")],
+  teacher: [q("how", "How do you get a class back on track?", "Calm, clear limits"), q("if", "What would you do if half the class didn't understand your lesson?", "Noticing, and adjusting")],
+  hr: [q("how", "How do you handle something an employee tells you in private?", "Trust, and knowing the limits"), q("if", "What would you do if a manager wanted to skip the hiring steps?", "Being fair and firm")],
+  marketing: [q("how", "How do you know if a campaign worked?", "Using facts"), q("if", "What would you do if a post got a lot of angry replies?", "Calm, quick, honest words")],
+  accounting: [q("how", "How do you keep mistakes out of the books?", "Care with the details"), q("if", "What would you do if your numbers didn't match an hour before a deadline?", "Honesty under pressure")],
+  legal: [q("how", "How do you keep track of many cases and dates?", "Order, and care"), q("if", "What would you do if a client asked you for legal advice you can't give?", "Knowing your limits")],
+  bank: [q("how", "How do you make sure your drawer is right?", "Care with money"), q("if", "What would you do if a customer wanted you to skip an ID check?", "Kind, firm limits")],
+  security: [q("how", "How do you check who should be let in?", "Following steps every time"), q("if", "What would you do if someone refused to leave?", "Staying calm, and calling for help")],
+  cleaning: [q("how", "How do you make sure you haven't missed anything?", "Care with the details"), q("if", "What would you do if a guest came back while you were cleaning their room?", "Respect and good sense")],
+  admin: [q("how", "How do you stay organized when plans keep changing?", "Order, and staying calm"), q("if", "What would you do if two bosses both wanted something first?", "Asking, not guessing")],
+  store: [q("how", "How do you get a new person ready for the floor?", "Teaching with patience"), q("if", "What would you do if two people called out on a busy day?", "Quick, fair planning")],
+  sales: [q("how", "How do you find new customers?", "Steady effort and a plan"), q("if", "What would you do if a customer loved it but said the price was too high?", "Listening before discounting")],
+  service: [q("how", "How do you calm down an upset customer?", "Patience and care"), q("if", "What would you do if you didn't know the answer to a customer's question?", "Honesty, and following up")],
+  driver: [q("how", "How do you check your vehicle before you leave?", "Safe habits"), q("if", "What would you do if you were going to be late with a delivery?", "Telling people early, staying safe")],
+  warehouse: [q("how", "How do you check your equipment before a shift?", "Safe habits"), q("if", "What would you do if you saw a coworker working in an unsafe way?", "Speaking up kindly")],
+  food: [q("how", "How do you keep up when every table needs something?", "Staying steady under pressure"), q("if", "What would you do if a guest told you about an allergy after ordering?", "Safety first, right away")],
+  mechanic: [q("how", "How do you find what's wrong with a car when the customer isn't sure?", "Asking and testing before replacing parts"), q("if", "What would you do if you found a second problem the customer didn't ask about?", "Honesty, and letting them choose")],
+  construction: [q("how", "How do you start a day so everyone goes home safe?", "Safe habits"), q("if", "What would you do if the plans didn't match what was on site?", "Stopping to ask before building")],
+  tech: [q("how", "How do you make sure a job is safe before you start?", "Safe habits"), q("if", "What would you do if you couldn't find the problem?", "Knowing when to ask for help")],
+  operations: [q("how", "How do you help someone who's falling behind?", "Being fair and clear"), q("if", "What would you do if a customer's order was going to be late?", "Telling people early, and fixing the cause")],
+};
+/** These fit any job. */
+export const OTHER: BankQuestion[] = [
+  q("how", "How do you decide what to do first when everything is urgent?", "Good judgment about what matters"),
+  q("how", "How do you like to be managed?", "Knowing how you work best"),
+  q("how", "How do you handle stress at work?", "Healthy, practical habits"),
+  q("how", "How do you learn something new for work?", "That you can pick up a new job"),
+  q("if", "What would you do if a coworker kept missing their deadlines?", "Talking to them first, kindly"),
+  q("if", "What would you do if you saw a coworker break a rule?", "Doing the right thing, fairly"),
+  q("if", "What would you do if your boss asked for something you disagreed with?", "Speaking up with respect"),
+  q("if", "What would you do in your first month here?", "Listening and learning before changing things"),
+];
+export const otherFor = (title: string): BankQuestion[] => { const r = roleFor(title); return r ? MORE[r.id] ?? [] : []; };
 
 export const roleFor = (title: string): Role | undefined => ROLES.find((r) => r.title.test(title));
 

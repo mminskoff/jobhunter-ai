@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { AnswerReview, FollowUp, Review } from "@/lib/practice/interview";
+import type { AnswerReview, FollowUp, Review, Written } from "@/lib/practice/interview";
 import { PEOPLE, WATCH_FOR, delivery, isStory, workOn, type Heard } from "@/lib/practice/score";
-import { CLOSING_QUESTION, closing, closingNoQuestions, greeting, mockSteps, needsCare, plainFollowUp, thanks, type Turn } from "@/lib/practice/mock";
-import { STAR, directQuestions, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
+import { CLOSING_QUESTION, closing, closingNoQuestions, greeting, mockSteps, needsCare, plainFollowUp, thanks, withWritten, type Turn } from "@/lib/practice/mock";
+import { STAR, directQuestions, otherQuestions, quickCheck, type PracticeQuestion } from "@/lib/practice/star";
 import { Control, Line, Name, Preview, useFullScreen } from "./call";
 import { Ears } from "./ears";
 import type { useCamera } from "./use-camera";
@@ -43,7 +43,8 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
   const [tips, setTips] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [over, setOver] = useState<"" | "review" | "care">("");
-  const steps = useMemo(() => mockSteps(mix, { pool, direct: directQuestions(), recent: askedLately() }), [mix, pool]);
+  const ours = useMemo(() => mockSteps(mix, { pool, other: otherQuestions(title), direct: directQuestions(), recent: askedLately() }), [mix, pool, title]);
+  const steps = { length: ours.length }; // Bounce's own questions keep the same count
   useFullScreen(!over);
 
   // What the running conversation needs to read right now, without waiting for a redraw.
@@ -95,16 +96,19 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
         const r = await go(Promise.race([api<FollowUp>("/api/practice/turn", "POST", { jobId, question, answer }).catch(() => null), wait(10_000).then(() => null)]));
         if (r) return r;
       }
-      return { followUp: plainFollowUp(answer), care: false };
+      return { followUp: plainFollowUp(answer, question), care: false };
     };
     const care = () => { me.on = false; hush(); ears.current?.abort(); camera.current.turnOff(); setOver("care"); };
 
+    // Written while Bounce says hello, so nobody waits. Slow or not working: use ours.
+    const writing = ai ? Promise.race([api<Written>("/api/practice/questions", "POST", { jobId, recent: askedLately() }).catch(() => null), wait(14_000).then(() => null)]) : Promise.resolve(null);
     (async () => {
       await go(wait(700));
       if (keep && onCamera) camera.current.record({ long: true });
       await say(greeting(title, company));
       if (needsCare(await hear("ready"))) return care();
-      for (const [i, s] of steps.entries()) {
+      const asked = withWritten(ours, (await go(writing))?.questions ?? []);
+      for (const [i, s] of asked.entries()) {
         setStep(i + 1);
         remember(s.text);
         await say(s.say ?? s.text);
