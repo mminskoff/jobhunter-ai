@@ -117,6 +117,7 @@ test("find a coach, choose a time, and nothing is booked", async ({ page }) => {
   await page.getByRole("link", { name: "Coaches", exact: true }).click();
   await expect(page.getByTestId("example-note")).toBeVisible();
   await expect(page.getByTestId("coach-card")).toHaveCount(6);
+  await expect(page.getByTestId("coach-photo")).toHaveCount(6);
   await shot(page, "5-coaches");
   await page.getByRole("button", { name: "Show my matches" }).click();
   await expect(page.getByTestId("coach-matches").getByTestId("coach-card").first()).toContainText("Helps with interviews");

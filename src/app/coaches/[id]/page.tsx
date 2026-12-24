@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { CompanyAvatar, PageHeader } from "@/components/common";
+import { PageHeader } from "@/components/common";
 import { Card } from "@/components/ui/card";
 import { coachById, helpLabel, openDays } from "@/lib/coaches/examples";
 import { previewOn } from "@/lib/preview";
 import { INDUSTRIES } from "@/lib/profiles/industries";
-import { ExampleNote, ExampleTag, Tag } from "../parts";
+import { CoachPhoto, ExampleNote, ExampleTag, Tag } from "../parts";
 import { PickTime } from "./pick-time";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function CoachPage({ params }: { params: Promise<{ id: stri
   const days = openDays(c).map((d) => ({ short: d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), long: d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) }));
   return (
     <div className="max-w-5xl">
-      <PageHeader back={{ href: "/coaches", label: "Coaches" }} title={<span className="flex flex-wrap items-center gap-3"><CompanyAvatar name={c.name} size="lg" />{c.name}<ExampleTag /></span>} description={c.headline} />
+      <PageHeader back={{ href: "/coaches", label: "Coaches" }} title={<span className="flex flex-wrap items-center gap-x-4 gap-y-2"><CoachPhoto size="profile" />{c.name}<ExampleTag /></span>} description={c.headline} />
       <ExampleNote />
       <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="gap-6 p-6">

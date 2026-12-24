@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CompanyAvatar, Empty, PageHeader } from "@/components/common";
+import { Empty, PageHeader } from "@/components/common";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { COACHES, HELPS, STYLES, chooseCoaches, filterCoaches, helpLabel, openDa
 import { previewOn } from "@/lib/preview";
 import { INDUSTRIES } from "@/lib/profiles/industries";
 import { getSettings } from "@/lib/settings";
-import { ExampleNote, ExampleTag, Tag } from "./parts";
+import { CoachPhoto, ExampleNote, ExampleTag, Tag } from "./parts";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coaches · Sprung Back" };
@@ -65,8 +65,8 @@ export default async function Coaches({ searchParams }: { searchParams: Promise<
 function CoachCard({ c, why }: { c: Coach; why?: string[] }) {
   return (
     <Card className="h-full gap-3 p-5" data-testid="coach-card">
-      <div className="flex items-start gap-3">
-        <CompanyAvatar name={c.name} size="lg" />
+      <div className="flex items-center gap-4">
+        <CoachPhoto />
         <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="text-[15px] font-semibold">{c.name}</h3><ExampleTag /></div><p className="text-sm text-muted-foreground">{c.headline}</p></div>
       </div>
       {why ? <p className="text-sm"><b>Why:</b> {why.join(". ")}.</p> : <div className="flex flex-wrap gap-1.5">{c.helps.map((h) => <Tag key={h}>{helpLabel(h)}</Tag>)}</div>}
