@@ -65,7 +65,7 @@ export function BounceCharacter({ mood, hears = false, className }: { mood: Mood
           </g>
           {mood === "happy" ? <path d="M37.5 47Q45.5 36 53.5 47M66.5 47Q74.5 36 82.5 47" stroke="white" strokeWidth="4.4" strokeLinecap="round" /> : (
             <g clipPath={ref("eyes")}>
-              <rect x="35" y="33" width="50" height="24" fill="white" />
+              <rect x="35" y="36.5" width="50" height="20.5" fill="white" />
               <g className="bc-pupils">
                 <circle cx="46.5" cy="46" r="5.4" fill={DARK} /><circle cx="73.5" cy="46" r="5.4" fill={DARK} />
                 <circle cx="48.4" cy="43.8" r="1.8" fill="white" /><circle cx="75.4" cy="43.8" r="1.8" fill="white" />
