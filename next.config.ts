@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // pdfkit reads font metric files from its own package dir; keep these server-only and unbundled.
+  // Uploads pass through the middleware, which cuts them off at 10 MB unless told otherwise (see move-jobs-limit.ts).
+  experimental: { middlewareClientMaxBodySize: "22mb" },
   serverExternalPackages: ["pdfkit", "unpdf", "@prisma/client", "jszip", "docx", "playwright-core"],
 };
 

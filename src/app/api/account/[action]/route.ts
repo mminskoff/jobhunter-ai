@@ -5,7 +5,7 @@ import { emailProblem, passwordProblem } from "@/lib/forms";
 import { claimLoginTry } from "@/lib/hosted-limits";
 import { SESSION_COOKIE, SESSION_DAYS, endAllSessions, endSession, startSession } from "@/lib/accounts/sessions";
 import { accountsOn, checkPassword, resendConfirmation, sendReset, setPassword, signUp, type AuthUser } from "@/lib/accounts/supabase";
-import { DEFAULT_PROFILE_ID, claimProfile, currentAccount, currentProfileId, sessionsFile, updateProfileEntry } from "@/lib/profiles/registry";
+import { DEFAULT_PROFILE_ID, PROFILE_COOKIE, claimProfile, currentAccount, currentProfileId, sessionsFile, updateProfileEntry } from "@/lib/profiles/registry";
 
 /** Behind Railway the server's own address is localhost, so use the public one. Supabase only accepts addresses on its list. */
 function origin(req: Request): string {
@@ -14,8 +14,9 @@ function origin(req: Request): string {
   return `${req.headers.get("x-forwarded-proto")?.split(",")[0] ?? url.protocol.replace(":", "")}://${host}`;
 }
 
-function logIn(req: Request, user: AuthUser) {
-  const profile = claimProfile(user.id);
+async function logIn(req: Request, user: AuthUser) {
+  // The login may be older than this profile, so it can take the one open in this browser.
+  const profile = claimProfile(user.id, (await cookies()).get(PROFILE_COOKIE)?.value);
   const res = NextResponse.json({ next: profile ? "/" : "/welcome" });
   res.cookies.set(SESSION_COOKIE, startSession(sessionsFile(), user), { httpOnly: true, sameSite: "lax", secure: origin(req).startsWith("https:"), path: "/", maxAge: SESSION_DAYS * 86_400 });
   return res;
@@ -43,8 +44,8 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ action:
       if (await currentAccount()) throw new Error("You're already logged in.");
       if (profile === DEFAULT_PROFILE_ID) throw new Error("Set up your profile first, then add a login.");
       needPassword(); needEmail();
-      const { user, confirmed } = await signUp(email, password, `${origin(req)}/login?confirmed=1`);
-      updateProfileEntry(profile, { pendingUserId: user.id });
+      const { user, confirmed, taken } = await signUp(email, password, `${origin(req)}/login?confirmed=1`);
+      updateProfileEntry(profile, { pendingUserId: taken ? undefined : user.id });
       return confirmed ? logIn(req, user) : NextResponse.json({ sent: true });
     }
     case "login":

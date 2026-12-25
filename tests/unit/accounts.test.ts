@@ -6,7 +6,7 @@ import { SESSION_DAYS, endAllSessions, endSession, findSession, startSession } f
 import { accountsOn } from "@/lib/accounts/supabase";
 import { passwordProblem } from "@/lib/forms";
 import { claimLoginTry } from "@/lib/hosted-limits";
-import { pickProfile, type ProfileEntry } from "@/lib/profiles/registry";
+import { pickProfile, profileForLogin, type ProfileEntry } from "@/lib/profiles/registry";
 
 let dir = "", file = "";
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), "sessions-")); file = path.join(dir, "s.json"); });
@@ -47,6 +47,15 @@ describe("which profile a browser may open", () => {
     expect(pickProfile(all, null, "waiting")).toBe("waiting");
     expect(pickProfile(all, null, "owned")).toBeNull();
     expect(pickProfile(all, null, "nope")).toBeNull();
+  });
+  it("logging in connects the browser's profile only when nobody else has a claim to it", () => {
+    const id = (user: string, guest?: string) => profileForLogin(all, user, guest)?.id;
+    expect(id("u9", "guest")).toBe("guest");
+    expect(id("u1", "guest")).toBe("owned");
+    expect(id("u3", "guest")).toBe("waiting");
+    expect(id("u9", "owned")).toBeUndefined();
+    expect(id("u9", "waiting")).toBeUndefined();
+    expect(id("u9")).toBeUndefined();
   });
 });
 

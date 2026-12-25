@@ -21,6 +21,7 @@ import { JobSources } from "./job-sources";
 import { currentAccount, currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
 import { RemoveProfile } from "./remove-profile";
 import { MyData } from "./my-data";
+import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function Settings() {
   const hosted = hostedMode();
   const [s, spend, bulk, connCount, lastConn] = await Promise.all([getSettings(), spendSummary(), bulkState(), prisma.connection.count({ where: importedOnly }), prisma.connection.findFirst({ where: importedOnly, orderBy: { importedAt: "desc" }, select: { importedAt: true } })]);
   const [cases, results, site] = await Promise.all([prisma.caseStudy.findMany({ where: { active: true }, orderBy: { slug: "asc" } }), caseResults(), portfolioWebsite()]);
+  const trackedCount = hosted ? 0 : await prisma.application.count();
   const last = bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total} feeds.` : `Last refresh (${bulk.trigger ?? "manual"}) finished ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString()}: ${bulk.done} feeds, ${bulk.newJobs} new jobs, ${bulk.errors} errors.`) : null;
   return (
     <div className="max-w-4xl space-y-4">
@@ -64,6 +66,12 @@ export default async function Settings() {
         </ol>
         <CalendarPicker />
         <p className="text-xs text-muted-foreground">With the AI on, each job email costs a fraction of a cent to sort (Haiku). Without it, simple rules sort them for free. You can revoke the password anytime at account.apple.com.</p>
+      </section>}
+      {!hosted && <section id="jobs-file" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Copy your jobs to the live site">
+        <h2>Copy your jobs to the live site</h2>
+        <p className="text-muted-foreground">Makes a file with the {trackedCount} job{trackedCount === 1 ? "" : "s"} you&apos;re tracking: status, dates, notes, resumes and cover letters. Your emails, contacts, settings and keys stay on this Mac.</p>
+        <a href="/api/move-jobs" download className={buttonVariants({ variant: "secondary", size: "sm" })}>Make a jobs file</a>
+        <p className="text-muted-foreground">Then open <b>app.sprungback.com</b>, go to Settings, and choose the file under <b>Bring in jobs from the Mac app</b>. It&apos;s a copy, so later changes don&apos;t carry over by themselves. Make a new file to bring them over.</p>
       </section>}
       <PortfolioPanel
         site={site}

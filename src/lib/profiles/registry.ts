@@ -95,15 +95,20 @@ export function profileForCookies(get: (name: string) => string | undefined): st
   return pickProfile(read().profiles, findSession(sessionsFile(), get(SESSION_COOKIE)), get(PROFILE_COOKIE));
 }
 
-/** The profile this login owns. One that was waiting for its email to be confirmed becomes theirs now. */
-export function claimProfile(userId: string): string | null {
-  const { profiles } = read();
-  const own = profiles.find((p) => p.userId === userId);
-  if (own) return own.id;
-  const waiting = profiles.find((p) => p.pendingUserId === userId && !p.userId);
-  if (!waiting) return null;
-  updateProfileEntry(waiting.id, { userId, pendingUserId: undefined });
-  return waiting.id;
+/** What a login opens: its own profile, else the one waiting for its email, else the one this browser made
+    (`guestId`), as long as nobody owns that one and it isn't waiting for someone else's email. */
+export function profileForLogin(profiles: ProfileEntry[], userId: string, guestId?: string): ProfileEntry | undefined {
+  return profiles.find((p) => p.userId === userId)
+    ?? profiles.find((p) => p.pendingUserId === userId && !p.userId)
+    ?? profiles.find((p) => p.id === guestId && !p.userId && !p.pendingUserId);
+}
+
+/** The profile this login owns. One that nobody owned yet becomes theirs now. */
+export function claimProfile(userId: string, guestId?: string): string | null {
+  const found = profileForLogin(read().profiles, userId, guestId);
+  if (!found) return null;
+  if (found.userId !== userId) updateProfileEntry(found.id, { userId, pendingUserId: undefined });
+  return found.id;
 }
 
 /** The profile for code that can't wait (local app only; hosted code uses currentProfileId). */

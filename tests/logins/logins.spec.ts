@@ -127,6 +127,64 @@ test("someone who logs in without a profile gets the one they set up next", asyn
   await expect(page.getByTestId("account-email")).toHaveText("riley@example.com");
 });
 
+test("a login that already exists connects to the profile open in this browser", async ({ browser }) => {
+  // The login was made somewhere else, so this site has no profile for it.
+  const page = await newPerson(browser, "Morgan Bell");
+  const body = { email: "morgan@example.com", password: PASSWORD };
+  await page.request.post("http://localhost:3111/auth/v1/signup?redirect_to=http://localhost:3110/login", { data: body, headers: { apikey: "sb_publishable_test" } });
+  await page.request.get(await link(page, "confirm", body.email));
+  // Signing up again sends nothing new, and says to log in instead.
+  await page.goto("/signup");
+  await page.getByRole("textbox", { name: "Email" }).fill(body.email);
+  await page.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Add my login" }).click();
+  await page.getByRole("link", { name: "log in instead" }).click();
+  await logIn(page, body.email, PASSWORD);
+  await expect(page.getByTestId("profile-switcher")).toContainText("Morgan Bell");
+  await expect(page.getByTestId("account-email")).toHaveText(body.email);
+  const phone = await (await browser.newContext()).newPage();
+  await logIn(phone, body.email, PASSWORD);
+  await expect(phone.getByTestId("profile-switcher")).toContainText("Morgan Bell");
+
+  // On a shared computer, a profile waiting for someone else's email is left alone.
+  const shared = await newPerson(browser, "Toni Shaw");
+  await shared.request.post("/api/account/signup", { data: { email: "toni@example.com", password: PASSWORD } });
+  const other = { email: "lee@example.com", password: PASSWORD };
+  await shared.request.post("http://localhost:3111/auth/v1/signup?redirect_to=http://localhost:3110/login", { data: other, headers: { apikey: "sb_publishable_test" } });
+  await shared.request.get(await link(shared, "confirm", other.email));
+  await logIn(shared, other.email, PASSWORD);
+  await expect(shared).toHaveURL(/\/welcome/);
+});
+
+/** What the Mac app's "Make a jobs file" gives, with one job. */
+const jobsFile = (companyName: string, pad = 0) => ({ name: "sprung-back-jobs.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ kind: "sprung-back-jobs", version: 1, pad: "x".repeat(pad), jobs: [{
+  companyName, title: "Brake Technician", description: "Repair brakes in our Austin shop. ".repeat(5), location: "Austin, TX", sourceUrl: `https://example.com/${encodeURIComponent(companyName)}`,
+  application: { status: "Interviewing", notes: "Ask about the tools", updatedAt: new Date().toISOString(), history: [{ toStatus: "Applied", at: "2026-12-01T12:00:00Z" }] }, resumes: [],
+}] })) });
+
+test("bring in jobs from the Mac app, into your own profile only", async ({ browser }) => {
+  const [ida, ned] = [await newPerson(browser, "Ida Moss"), await newPerson(browser, "Ned Vale")];
+  await ida.goto("/settings");
+  const box = ida.getByTestId("bring-in-jobs");
+  await box.locator('input[type="file"]').setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(box.getByRole("alert")).toContainText("isn't a jobs file");
+  // Bigger than the 10 MB that would normally be cut off on the way in.
+  await box.locator('input[type="file"]').setInputFiles(jobsFile("Idas Garage", 12_000_000));
+  await expect(box.getByRole("status")).toContainText("Added 1 job.");
+  await ida.getByTestId("your-data").screenshot({ path: "test-results/bring-in.png" });
+  await ida.setViewportSize({ width: 390, height: 800 });
+  expect(await ida.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await box.screenshot({ path: "test-results/bring-in-phone.png" });
+  await ida.setViewportSize({ width: 1280, height: 900 });
+  await box.getByRole("link", { name: "See your applications" }).click();
+  await expect(ida.locator("main")).toContainText("Idas Garage");
+  await ned.goto("/applications");
+  await expect(ned.locator("main")).not.toContainText("Idas Garage");
+  // Making the file only works on the Mac, and bringing one in needs a profile.
+  expect((await ida.request.get("/api/move-jobs")).status()).toBe(404);
+  expect((await (await browser.newContext()).request.post("http://localhost:3110/api/move-jobs", { multipart: { file: jobsFile("Nobody") } })).status()).toBe(401);
+});
+
 test("download everything, then delete the profile and its login for good", async ({ browser }) => {
   const page = await newPerson(browser, "Avery Stone");
   await page.request.post("/api/account/signup", { data: { email: "avery@example.com", password: PASSWORD } });

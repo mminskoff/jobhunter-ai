@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Lightbulb, Mic, MicOff, PhoneOff, RotateCcw, SkipForward, Video, VideoOff } from "lucide-react";
 import { BounceCharacter, type Mood } from "@/components/bounce/character";
+import { heard } from "@/components/bounce/face";
 import { ErrorNote, api } from "@/components/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -61,7 +62,7 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
     const go = async <T,>(p: Promise<T>): Promise<T> => { const v = await p; if (!me.on) throw new Stopped(); return v; };
     ears.current = new Ears({
       words: (t) => { live.current.said = `${live.current.said} ${t}`.trim(); },
-      sound: () => { live.current.heardAt = Date.now(); live.current.firstAt ||= Date.now(); setNotice(""); },
+      sound: () => { heard.tell(); live.current.heardAt = Date.now(); live.current.firstAt ||= Date.now(); setNotice(""); },
       broken: () => { live.current.typing = true; setTyping(true); setDraft(live.current.said); },
     });
 
@@ -216,7 +217,7 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
         <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Mock interview, {company}</span><span>{step === 0 ? "Getting started" : step > steps.length ? "Last question" : `Question ${step} of ${steps.length + 1}`}</span></div>
         <div className={onCamera ? "mx-auto grid w-full gap-4 lg:max-w-[calc((100dvh-22rem)*3.6)] lg:grid-cols-2" : "mx-auto w-full max-w-2xl"}>
           <div className="relative aspect-[5/2] overflow-hidden rounded-2xl bg-accent lg:aspect-video">
-            <BounceCharacter mood={mood} className="absolute inset-0 m-auto h-[84%]" />
+            <BounceCharacter mood={mood} hears={hears && !typing} className="absolute inset-0 m-auto h-[84%]" />
             <Name>Bounce</Name>
           </div>
           {onCamera && (

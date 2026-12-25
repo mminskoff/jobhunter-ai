@@ -241,20 +241,30 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 @media (prefers-reduced-motion: reduce) { .bounce-hop { animation: none; } }
 
 /* Bounce with a face (src/components/bounce/character.tsx). */
-@keyframes bc-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
-@keyframes bc-talk { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1.15); } }
-@keyframes bc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
-@keyframes bc-squash { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.93); } }
-@keyframes bc-nod { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(5deg) translateY(3px); } 90% { transform: rotate(1deg); } }
-.bounce-character .bc-eyes, .bounce-character .bc-mouth, .bounce-character .bc-spring, .bounce-character .bc-head { transform-box: fill-box; transform-origin: center; }
-.bounce-character .bc-spring, .bounce-character .bc-head { transform-origin: bottom; }
-.bounce-character .bc-eyes { animation: bc-blink 4.5s infinite; }
-.bounce-character .bc-head { animation: bc-bob 3s ease-in-out infinite; }
-.bounce-character .bc-spring { animation: bc-squash 3s ease-in-out infinite; }
-.bounce-character[data-mood="talking"] .bc-mouth { animation: bc-talk 0.32s ease-in-out infinite; }
-.bounce-character[data-mood="talking"] :is(.bc-head, .bc-spring) { animation-duration: 0.9s; }
-.bounce-character[data-mood="listening"] .bc-head { animation: bc-nod 4s ease-in-out infinite; }
-.bounce-character[data-mood="listening"] .bc-spring { animation: none; }
-.bounce-character[data-mood="thinking"] .bc-pupils { transform: translate(2px, -4px); }
-.bounce-character[data-mood="happy"] :is(.bc-head, .bc-spring) { animation-duration: 0.6s; animation-iteration-count: 3; }
-@media (prefers-reduced-motion: reduce) { .bounce-character * { animation: none !important; } }
+@keyframes bc-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: translateY(24px); } }
+@keyframes bc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes bc-squash { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.95); } }
+@keyframes bc-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: translateY(2px) rotate(1.6deg); } }
+@keyframes bc-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(5px); } 65% { transform: translateY(-5px); } }
+@keyframes bc-glance { 0%, 62%, 82%, 100% { transform: none; } 66%, 78% { transform: translate(0.9px, -0.5px); } }
+@keyframes bc-ponder { 0%, 40%, 100% { transform: translate(0.8px, -3.2px); } 50%, 90% { transform: translate(-0.8px, -3.2px); } }
+.bounce-character :is(.bc-mouth, .bc-spring, .bc-head, .bc-nod, .bc-brow-left, .bc-brow-right) { transform-box: fill-box; transform-origin: center; }
+.bounce-character :is(.bc-spring, .bc-head, .bc-nod) { transform-origin: bottom; }
+.bounce-character .bc-mouth { transform-origin: 50% 20%; transition: transform 90ms ease-out; }
+.bounce-character :is(.bc-brow-left, .bc-brow-right, .bc-pupils) { transition: transform 0.35s ease; }
+.bounce-character .bc-lids { animation: bc-blink 4.7s infinite; }
+.bounce-character .bc-pupils { animation: bc-glance 9s ease-in-out infinite; }
+.bounce-character .bc-head { animation: bc-bob 3.4s ease-in-out infinite; }
+.bounce-character .bc-spring { animation: bc-squash 3.4s ease-in-out infinite; }
+.bounce-character[data-mood="talking"] .bc-mouth { transform: scale(0.8, 0.35); }
+.bounce-character[data-mood="talking"] .bc-head { animation: bc-sway 2.6s ease-in-out infinite; }
+.bounce-character[data-mood="talking"] .bc-pupils { animation: none; }
+.bounce-character[data-mood="listening"] .bc-pupils { animation: none; }
+.bounce-character[data-mood="listening"] :is(.bc-brow-left, .bc-brow-right) { transform: translateY(-1.8px); }
+.bounce-character[data-mood="thinking"] .bc-pupils { transform: translate(0.8px, -3.2px); animation: bc-ponder 4s ease-in-out infinite; }
+.bounce-character[data-mood="thinking"] .bc-brow-left { transform: translateY(-0.6px); }
+.bounce-character[data-mood="thinking"] .bc-brow-right { transform: translateY(-3px); }
+.bounce-character[data-mood="happy"] :is(.bc-brow-left, .bc-brow-right) { transform: translateY(-2.4px); }
+.bounce-character[data-mood="happy"] .bc-head { animation: bc-hop 0.6s ease-in-out 3; }
+.bounce-character[data-mood="happy"] .bc-spring { animation-duration: 0.6s; animation-iteration-count: 3; }
+@media (prefers-reduced-motion: reduce) { .bounce-character * { animation: none !important; transition: none !important; } }
