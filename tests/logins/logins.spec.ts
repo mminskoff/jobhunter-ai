@@ -156,6 +156,35 @@ test("a login that already exists connects to the profile open in this browser",
   await expect(shared).toHaveURL(/\/welcome/);
 });
 
+/** What the Mac app's "Make a jobs file" gives, with one job. */
+const jobsFile = (companyName: string, pad = 0) => ({ name: "sprung-back-jobs.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ kind: "sprung-back-jobs", version: 1, pad: "x".repeat(pad), jobs: [{
+  companyName, title: "Brake Technician", description: "Repair brakes in our Austin shop. ".repeat(5), location: "Austin, TX", sourceUrl: `https://example.com/${encodeURIComponent(companyName)}`,
+  application: { status: "Interviewing", notes: "Ask about the tools", updatedAt: new Date().toISOString(), history: [{ toStatus: "Applied", at: "2026-12-01T12:00:00Z" }] }, resumes: [],
+}] })) });
+
+test("bring in jobs from the Mac app, into your own profile only", async ({ browser }) => {
+  const [ida, ned] = [await newPerson(browser, "Ida Moss"), await newPerson(browser, "Ned Vale")];
+  await ida.goto("/settings");
+  const box = ida.getByTestId("bring-in-jobs");
+  await box.locator('input[type="file"]').setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(box.getByRole("alert")).toContainText("isn't a jobs file");
+  // Bigger than the 10 MB that would normally be cut off on the way in.
+  await box.locator('input[type="file"]').setInputFiles(jobsFile("Idas Garage", 12_000_000));
+  await expect(box.getByRole("status")).toContainText("Added 1 job.");
+  await ida.getByTestId("your-data").screenshot({ path: "test-results/bring-in.png" });
+  await ida.setViewportSize({ width: 390, height: 800 });
+  expect(await ida.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await box.screenshot({ path: "test-results/bring-in-phone.png" });
+  await ida.setViewportSize({ width: 1280, height: 900 });
+  await box.getByRole("link", { name: "See your applications" }).click();
+  await expect(ida.locator("main")).toContainText("Idas Garage");
+  await ned.goto("/applications");
+  await expect(ned.locator("main")).not.toContainText("Idas Garage");
+  // Making the file only works on the Mac, and bringing one in needs a profile.
+  expect((await ida.request.get("/api/move-jobs")).status()).toBe(404);
+  expect((await (await browser.newContext()).request.post("http://localhost:3110/api/move-jobs", { multipart: { file: jobsFile("Nobody") } })).status()).toBe(401);
+});
+
 test("download everything, then delete the profile and its login for good", async ({ browser }) => {
   const page = await newPerson(browser, "Avery Stone");
   await page.request.post("/api/account/signup", { data: { email: "avery@example.com", password: PASSWORD } });

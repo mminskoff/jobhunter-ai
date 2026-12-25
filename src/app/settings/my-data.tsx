@@ -6,6 +6,7 @@ import { api, ErrorNote } from "@/components/client";
 import { FormField } from "@/components/form-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { focusFirstProblem } from "@/lib/forms";
+import { BringInJobs } from "./bring-in-jobs";
 
 /** Hosted copy: take a copy of everything, or delete it for good. `email` is set when they use a login. */
 export function MyData({ email }: { email: string | null }) {
@@ -39,6 +40,7 @@ export function MyData({ email }: { email: string | null }) {
         <p className="text-muted-foreground">Get a copy of your resume, applications, notes and settings in one zip file.</p>
         <a href="/api/my-data" download className={buttonVariants({ variant: "secondary", size: "sm" })}><Download aria-hidden />Download my data</a>
       </div>
+      <BringInJobs />
       <div className="space-y-3 border-t pt-4">
         <h3 className="text-[14px] font-semibold">Delete everything</h3>
         <p className="text-muted-foreground">Deletes your {email ? "login, " : ""}profile, resumes, applications and notes. This can&apos;t be undone. If they&apos;re in one of our backups, that copy is gone within 30 days.</p>
