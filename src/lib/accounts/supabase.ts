@@ -56,12 +56,13 @@ interface Session { access_token: string; user: AuthUser }
 const pick = (u: AuthUser): AuthUser => ({ id: u.id, email: u.email });
 const back = (url: string) => `redirect_to=${encodeURIComponent(url)}`;
 
-/** Creates the login. `confirmed` is false while the email still has to be confirmed. */
-export async function signUp(email: string, password: string, returnTo: string): Promise<{ user: AuthUser; confirmed: boolean }> {
-  const r = await call<Partial<Session> & Partial<AuthUser>>(`signup?${back(returnTo)}`, { body: { email, password } });
-  if (r.access_token && r.user) { await endSession(r.access_token); return { user: pick(r.user), confirmed: true }; }
+/** Creates the login. `confirmed` is false while the email still has to be confirmed. `taken` means the email already
+    has a login: Supabase sends nothing and makes up an id, so don't save it. Don't tell the visitor either. */
+export async function signUp(email: string, password: string, returnTo: string): Promise<{ user: AuthUser; confirmed: boolean; taken: boolean }> {
+  const r = await call<Partial<Session> & Partial<AuthUser> & { identities?: unknown[] }>(`signup?${back(returnTo)}`, { body: { email, password } });
+  if (r.access_token && r.user) { await endSession(r.access_token); return { user: pick(r.user), confirmed: true, taken: false }; }
   if (!r.id) throw new AccountError(TRY_LATER);
-  return { user: { id: r.id, email }, confirmed: false };
+  return { user: { id: r.id, email }, confirmed: false, taken: r.identities?.length === 0 };
 }
 
 /** Checks the email and password. The app keeps its own session, so Supabase's is ended straight away. */
