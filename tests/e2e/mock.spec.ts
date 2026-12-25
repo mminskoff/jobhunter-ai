@@ -232,3 +232,50 @@ test("a big company shows what guides say it listens for, and others show nothin
     await shot(page, "m7-listens");
   } finally { await db.job.delete({ where: { id: job.id } }); }
 });
+
+/** A voice that takes a few seconds and says which word it's on, like a real one. */
+const slowVoice = (page: Page) => page.addInitScript(() => {
+  const s = window.speechSynthesis as unknown as { speaking: boolean; speak: (u: SpeechSynthesisUtterance) => void };
+  s.speak = function (u) {
+    if (!u.text) return;
+    this.speaking = true;
+    u.onstart?.({} as never);
+    const words = [...u.text.matchAll(/\S+/g)].slice(0, 12);
+    words.forEach((m, i) => setTimeout(() => u.onboundary?.({ name: "word", charIndex: m.index } as never), i * 250));
+    setTimeout(() => { this.speaking = false; u.onend?.({} as never); }, words.length * 250);
+  };
+});
+/** Every different mouth seen over a moment. */
+const mouths = (page: Page) => page.evaluate(async () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 20; i++) { seen.add(document.querySelector<SVGGElement>(".bc-mouth")?.style.transform ?? ""); await new Promise((r) => setTimeout(r, 60)); }
+  return seen.size;
+});
+
+test("Bounce's mouth follows the words, and it nods when it hears you", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setUp(page);
+  await slowVoice(page);
+  await start(page);
+  const bounce = page.getByTestId("bounce-character");
+  await expect(bounce).toHaveAttribute("data-mood", "talking");
+  expect(await mouths(page)).toBeGreaterThan(2);
+  await shot(page, "b1-talking");
+  await expect(bounce).toHaveAttribute("data-mood", "listening");
+  const nodding = () => page.evaluate(() => document.querySelector(".bc-nod")!.getAnimations().length);
+  await page.waitForTimeout(2800);
+  expect(await nodding()).toBe(0); // quiet, so no nod
+  await heard(page, "well I", false);
+  await expect.poll(nodding).toBe(1);
+  await shot(page, "b2-listening");
+});
+
+test("Bounce stays still for people who turn motion off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await setUp(page);
+  await slowVoice(page);
+  await start(page);
+  await expect(page.getByTestId("bounce-character")).toHaveAttribute("data-mood", "talking");
+  expect(await mouths(page)).toBe(1);
+  expect(await page.evaluate(() => document.querySelector("[data-testid=bounce-character]")!.getAnimations({ subtree: true }).length)).toBe(0);
+});
