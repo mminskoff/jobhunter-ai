@@ -3,7 +3,7 @@
 
 /** How wide and how tall the mouth is, next to its widest open shape. */
 export type MouthShape = "shut" | "small" | "open" | "wide" | "round";
-export const MOUTH: Record<MouthShape, [number, number]> = { shut: [0.85, 0.2], small: [0.72, 0.36], open: [0.92, 1], wide: [1.12, 0.55], round: [0.58, 0.82] };
+export const MOUTH: Record<MouthShape, [number, number]> = { shut: [0.9, 0.26], small: [0.8, 0.42], open: [0.92, 1], wide: [1.12, 0.55], round: [0.56, 0.8] };
 
 /** The shape a mouth makes near this spot in the words. English spelling is loose, so this only has to look right. */
 export function shapeAt(text: string, at: number): MouthShape {
