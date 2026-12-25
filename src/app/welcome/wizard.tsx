@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Briefcase, Check, Code, FileUp, GraduationCap, HardHat, HeartPulse, Loader2, Lock, Palette, Pencil,
-  Search, ShoppingBag, Sparkles, Truck, UtensilsCrossed, Wrench,
+  ArrowLeft, ArrowRight, Briefcase, Calculator, Check, Code, Cog, Compass, Database, Factory, FileUp, GraduationCap, Hammer, HandHeart, Handshake,
+  HardHat, HeartPulse, Loader2, Lock, Megaphone, Monitor, Palette, Pencil, Scale, Scissors, Search, ShoppingBag, Sparkles, SprayCan, Truck, Users,
+  UtensilsCrossed, Wrench,
 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,12 @@ import { payProblem, payText, type Pay } from "@/lib/profiles/pay";
 import { AddTag, Chip, Segmented, toggle } from "@/components/pickers";
 import { FieldError, FieldGroup, FormField, RequiredTag } from "@/components/form-field";
 import { emailProblem, focusFirstProblem, needed, phoneProblem } from "@/lib/forms";
-import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
+import { groupFields, maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
 import { cleanRole } from "@/lib/profiles/roles";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Wrench, HardHat, Code, Palette, HeartPulse, UtensilsCrossed, Truck, ShoppingBag, Briefcase, GraduationCap, Sparkles,
+  Compass, Database, Monitor, Megaphone, Handshake, Calculator, Users, Scale, HandHeart, Hammer, Factory, Cog, Scissors, SprayCan,
 };
 
 const STEPS = ["Welcome", "Resume", "About you", "Industry", "Role", "Preferences", "Review"] as const;
@@ -77,7 +79,7 @@ const EMPTY: Draft = {
 
 /** Says an answer was filled in from the resume, so nobody wonders why it's already picked. */
 function FromResume({ testId, className, children }: { testId: string; className?: string; children: React.ReactNode }) {
-  return <p className={cn("flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2 text-[14px]", className)} data-testid={testId}><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>{children}</span></p>;
+  return <p className={cn("flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-[14px]", className)} data-testid={testId}><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /><span>{children}</span></p>;
 }
 
 /* ---------------- The wizard ---------------- */
@@ -246,7 +248,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
   const pct = Math.round((d.step / (shown.length - 1)) * 100);
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-3xl flex-col px-5 py-6 sm:py-10">
         {/* Header and progress */}
         <header className="mb-8">
@@ -258,30 +260,30 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
             {(!hosted || hasProfile) && <Link href="/" className="text-[13px] text-muted-foreground hover:text-foreground" data-testid="wizard-exit">{hosted ? "Back to my profile" : "Exit setup"}</Link>}
             {canLogIn && !hasProfile && <Link href="/login" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground" data-testid="wizard-login">Already have a login? Log in</Link>}
           </div>
-          {deleted && d.step === 0 && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Your profile and everything in it are deleted. You&apos;re welcome back anytime.</p>}
+          {deleted && d.step === 0 && <p role="status" className="rounded-md border border-success/20 bg-success-soft px-3 py-2 text-sm text-success">Your profile and everything in it are deleted. You&apos;re welcome back anytime.</p>}
           {d.step > 0 && (
             <div aria-label={`Step ${d.step + 1} of ${shown.length}: ${shown[d.step]}`}>
               <div className="mb-2 flex items-baseline justify-between text-[12px] sm:hidden">
                 <span className="font-medium text-foreground">{STEPS[d.step]}</span>
                 <span className="text-muted-foreground">Step {d.step + 1} of {shown.length}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-stone-200/80 sm:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="bg-brand h-full rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-full bg-secondary-hover sm:hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-primary rounded-full transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
               </div>
               <ol className="mt-4 hidden sm:flex">
                 {shown.map((s, i) => (
                   <li key={s} className="relative flex-1">
-                    {i > 0 && <span aria-hidden className={cn("absolute top-3.5 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-stone-200")} />}
+                    {i > 0 && <span aria-hidden className={cn("absolute top-3.5 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-secondary-hover")} />}
                     <button
                       type="button"
                       disabled={i > d.step}
                       aria-current={i === d.step ? "step" : undefined}
                       onClick={() => go(i)}
-                      className={cn("group relative z-10 mx-auto flex flex-col items-center gap-1.5 text-[12px] transition-colors", i < d.step ? "text-foreground hover:text-primary" : i === d.step ? "font-semibold text-primary" : "text-stone-500")}
+                      className={cn("group relative z-10 mx-auto flex flex-col items-center gap-1.5 text-[12px] transition-colors", i < d.step ? "text-foreground hover:text-primary" : i === d.step ? "font-semibold text-primary" : "text-muted-foreground")}
                     >
                       <span className={cn(
                         "grid size-7 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-all",
-                        i < d.step ? "bg-primary text-white" : i === d.step ? "bg-brand text-white shadow-[0_2px_10px_-2px_rgb(107_78_255/0.6)] ring-4 ring-primary/15" : "border border-stone-300 bg-white text-stone-500",
+                        i < d.step ? "bg-primary text-white" : i === d.step ? "bg-primary text-white ring-4 ring-primary/15" : "border border-border bg-card text-muted-foreground",
                       )}>
                         {i < d.step ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
                       </span>
@@ -298,7 +300,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         <main key={d.step} className="flex-1 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {d.step === 0 && (
             <div className="py-6 text-center sm:py-12">
-              <BrandMark className="mx-auto mb-6 size-16 shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)]" />
+              <BrandMark className="mx-auto mb-6 size-16" />
               <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Welcome to Sprung Back</h1>
               <p className="mx-auto mt-3 max-w-md text-[15px] text-muted-foreground">Let&apos;s find your next job. Setup takes about two minutes, then Sprung Back does the looking for you every day. Have your resume handy if you can. Your answers save as you go.</p>
               <div className="mx-auto mt-12 grid max-w-2xl gap-x-4 gap-y-8 text-left sm:grid-cols-3">
@@ -307,9 +309,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   { icon: Search, title: "Job details", body: "Your field, roles, level, location and pay." },
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
-                  <div key={title} className="relative rounded-2xl border border-stone-200/80 bg-white p-5 pt-7 shadow-card">
-                    <span className="bg-brand absolute -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-white shadow-[0_4px_12px_-2px_rgb(107_78_255/0.55)] ring-4 ring-[#f8f6fb]">{i + 1}</span>
-                    <Icon className="absolute top-5 right-5 size-5 text-primary/70" aria-hidden />
+                  <div key={title} className="relative rounded-2xl border border-border bg-card p-5 pt-7 shadow-card">
+                    <span className="absolute bg-foreground -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-white ring-4 ring-background">{i + 1}</span>
+                    <Icon className="absolute top-5 right-5 size-5 text-muted-foreground" aria-hidden />
                     <div className="pr-7 text-[15px] font-semibold">{title}</div>
                     <p className="mt-1 text-[13px] text-muted-foreground">{body}</p>
                   </div>
@@ -332,7 +334,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) upload(f); }}
                   className={cn(
                     "relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed bg-white/70 px-6 py-14 text-center transition-all",
-                    dragging ? "scale-[1.01] border-primary bg-primary/5" : "border-stone-300",
+                    dragging ? "scale-[1.01] border-primary bg-primary/5" : "border-border",
                   )}
                 >
                   {uploading ? (
@@ -343,7 +345,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     </>
                   ) : (
                     <>
-                      <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><FileUp className="size-5" /></span>
+                      <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-muted text-foreground"><FileUp className="size-5" /></span>
                       <div className="text-[15px] font-semibold">Drop your resume here</div>
                       <p className="mt-1 text-[13px] text-muted-foreground">PDF or Word, up to 8 MB</p>
                       <Button className="mt-5" onClick={() => fileRef.current?.click()} data-testid="choose-resume">Choose a file</Button>
@@ -352,10 +354,10 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   )}
                 </div>
               ) : (
-                <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-card" data-testid="resume-summary">
+                <div className="rounded-3xl border border-success/20 bg-card p-5 shadow-card" data-testid="resume-summary">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <span className="grid size-10 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Check className="size-5" /></span>
+                      <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success"><Check className="size-5" /></span>
                       <div>
                         <div className="text-[15px] font-semibold">Got it: {d.resume.file}</div>
                         <div className="text-[12px] text-muted-foreground">
@@ -364,9 +366,9 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                         </div>
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => set({ resume: null })}>Use a different file</Button>
+                    <Button variant="tertiary" size="sm" onClick={() => set({ resume: null })}>Use a different file</Button>
                   </div>
-                  {d.resume.note && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[12px] text-amber-800">{d.resume.note}</p>}
+                  {d.resume.note && <p className="mt-3 rounded-xl bg-warning-soft px-3 py-2 text-[12px] text-warning">{d.resume.note}</p>}
                   {d.resume.jobs.length > 0 && (
                     <ul className="mt-4 space-y-1.5 border-t pt-4">
                       {d.resume.jobs.slice(0, 4).map((j, i) => (
@@ -374,11 +376,11 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                       ))}
                     </ul>
                   )}
-                  {d.resume.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{d.resume.skills.slice(0, 12).map((s) => <span key={s} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[12px]">{s}</span>)}</div>}
+                  {d.resume.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{d.resume.skills.slice(0, 12).map((s) => <span key={s} className="rounded-full bg-muted px-2.5 py-0.5 text-[12px]">{s}</span>)}</div>}
                   {d.resume.unverified > 0 && <p className="mt-3 text-[12px] text-muted-foreground">{d.resume.unverified} {d.resume.unverified === 1 ? "line wasn't" : "lines weren't"} worded exactly like your file, so they&apos;re marked for you to check later.</p>}
                 </div>
               )}
-              {uploadError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{uploadError}</p>}
+              {uploadError && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{uploadError}</p>}
             </div>
           )}
 
@@ -388,7 +390,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">A bit about you</h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">{d.resume ? "We filled in what we found. Fix anything that's off." : "Used for your profile and to fill in applications."}</p>
               </div>
-              <div className="space-y-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card sm:p-6">
+              <div className="space-y-5 rounded-3xl border border-border bg-card p-5 shadow-card sm:p-6">
                 <FormField label="Full name" required error={problem("name")} className="max-w-md">
                   {(c) => <Input {...c} autoFocus autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} onBlur={leave("name")} data-testid="wiz-name" />}
                 </FormField>
@@ -414,31 +416,38 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 {guess && <FromResume testId="field-guess" className="mt-3">We picked <span className="font-medium">{guess.label}</span> from your resume. Not right? Tap it to remove it, then pick another.</FromResume>}
               </div>
               <FieldError text={problem("industries")} />
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
-                {industries.map((ind) => {
-                  const Icon = ICONS[ind.icon] ?? Sparkles;
-                  const on = d.industries.includes(ind.id);
-                  return (
-                    <button
-                      key={ind.id}
-                      type="button"
-                      aria-pressed={on}
-                      data-testid={`industry-${ind.id}`}
-                      onClick={() => toggleIndustry(ind)}
-                      className={cn(
-                        "group relative flex items-start gap-3 rounded-2xl border bg-white p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md",
-                        on ? "border-primary ring-2 ring-primary/25" : "border-stone-200/80",
-                      )}
-                    >
-                      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-white" : "bg-stone-100 text-stone-600 group-hover:bg-primary/10 group-hover:text-primary")}><Icon className="size-5" /></span>
-                      <span className="min-w-0">
-                        <span className="block text-[14px] font-semibold leading-snug">{ind.label}</span>
-                        <span className="block text-[12px] text-muted-foreground">{ind.blurb}</span>
-                      </span>
-                      {on && <Check className="absolute top-3 right-3 size-4 text-primary" />}
-                    </button>
-                  );
-                })}
+              <div className="space-y-6" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
+                {groupFields(industries).map(({ group, fields }) => (
+                  <section key={group} aria-label={group}>
+                    <h2 className="mb-2.5 text-[14px] font-semibold text-foreground">{group}</h2>
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {fields.map((ind) => {
+                        const Icon = ICONS[ind.icon] ?? Sparkles;
+                        const on = d.industries.includes(ind.id);
+                        return (
+                          <button
+                            key={ind.id}
+                            type="button"
+                            aria-pressed={on}
+                            data-testid={`industry-${ind.id}`}
+                            onClick={() => toggleIndustry(ind)}
+                            className={cn(
+                              "group relative flex items-start gap-3 rounded-2xl border bg-card p-3 pr-8 text-left shadow-card transition-all hover:-translate-y-0.5 sm:p-4 sm:pr-8 hover:shadow-md",
+                              on ? "border-primary ring-2 ring-primary/25" : "border-border",
+                            )}
+                          >
+                            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-white" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary")}><Icon className="size-5" /></span>
+                            <span className="min-w-0">
+                              <span className="block text-[14px] font-semibold leading-snug">{ind.label}</span>
+                              <span className="block text-[12px] text-muted-foreground">{ind.blurb}</span>
+                            </span>
+                            {on && <Check className="absolute top-3 right-3 size-4 text-primary" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
               </div>
             </div>
           )}
@@ -451,7 +460,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               </div>
               {guessedRoles.length > 0 && <FromResume testId="role-guess">We picked <span className="font-medium">{guessedRoles.join(", ")}</span> from your resume. Tap {guessedRoles.length > 1 ? "one" : "it"} to remove it, or add more.</FromResume>}
               <FieldError text={problem("roles") ?? roleNote} />
-              <div role="group" aria-label="Roles" data-problem={problem("roles") ? "true" : undefined} className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
+              <div role="group" aria-label="Roles" data-problem={problem("roles") ? "true" : undefined} className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-card">
                 {picked.filter((i) => i.roles.length > 0).map((ind) => (
                   <div key={ind.id} data-testid={`role-chips-${ind.id}`}>
                     {picked.length > 1 && <div className="mb-2 text-[12px] font-medium tracking-wide text-muted-foreground uppercase">{ind.label}</div>}
@@ -481,7 +490,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">{d.roles.length} of {roleLimit} picked</p>
-              <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card" data-testid="wiz-levels">
+              <div className="rounded-3xl border border-border bg-card p-5 shadow-card" data-testid="wiz-levels">
                 <LevelQuestion value={d.levels} onChange={(levels) => set({ levels })} />
                 <div className="mt-6"><YearsQuestion value={d.years} fromResume={Boolean(d.resume) && d.yearsGuessed} onChange={(years) => set({ years, yearsGuessed: false })} /></div>
               </div>
@@ -494,7 +503,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">What matters to you?</h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">We use these to rank jobs, not to hide them.</p>
               </div>
-              <div className="space-y-6 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-card">
+              <div className="space-y-6 rounded-3xl border border-border bg-card p-5 shadow-card">
                 <FieldGroup title={`How far from ${d.near || "you"}?`}>
                   <Segmented label="Distance" value={d.radiusMiles} onChange={(v) => set({ radiusMiles: v })} options={[10, 25, 50, 100].map((n) => ({ value: n, label: `${n} mi` }))} />
                 </FieldGroup>
@@ -533,7 +542,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">Looks good?</h1>
                 <p className="mt-1 text-[14px] text-muted-foreground">We&apos;ll create {d.name.split(" ")[0] || "your"}&apos;s profile and start the first search right away.</p>
               </div>
-              <div className="divide-y rounded-3xl border border-stone-200/80 bg-white shadow-card" data-testid="review">
+              <div className="divide-y rounded-3xl border border-border bg-card shadow-card" data-testid="review">
                 {[
                   { step: 1, label: "Resume", value: d.resume ? d.resume.file : "Skipped (add one later in Resume Studio)" },
                   { step: 2, label: "You", value: [d.name, d.near, d.email, d.phone].filter(Boolean).join(" · ") },
@@ -562,22 +571,22 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                 ))}
               </div>
-              <div className="rounded-2xl bg-white/70 px-4 py-3 text-[13px] text-muted-foreground ring-1 ring-stone-200/80">
+              <div className="rounded-2xl bg-white/70 px-4 py-3 text-[13px] text-muted-foreground ring-1 ring-border">
                 <b className="font-medium text-foreground">Where jobs come from: </b>
                 {[
                   "company job boards (Greenhouse, Lever, Workday and more)",
                   adzuna ? `Adzuna's job search near ${d.near || "you"}` : null,
                 ].filter(Boolean).join(" and ")}
-                {!adzuna ? ". Connect Adzuna in Settings for local jobs too" : ""}.
+                {!adzuna && !hosted ? ". Connect Adzuna in Settings for local jobs too" : ""}.
               </div>
-              {createError && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{createError}</p>}
+              {createError && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">{createError}</p>}
             </div>
           )}
         </main>
 
         {/* Footer */}
-        <footer className="sticky bottom-0 mt-10 flex items-center justify-between gap-3 border-t border-stone-200/70 bg-[#f5f3f0]/90 py-4 backdrop-blur">
-          {d.step > 0 ? <Button variant="ghost" onClick={() => go(d.step - 1)} disabled={creating}><ArrowLeft /> <span>Back<span className="hidden sm:inline"> to {STEPS[d.step - 1].toLowerCase()}</span></span></Button> : <span />}
+        <footer className="sticky bottom-0 mt-10 flex items-center justify-between gap-3 border-t border-border bg-background/90 py-4 backdrop-blur">
+          {d.step > 0 ? <Button variant="tertiary" onClick={() => go(d.step - 1)} disabled={creating}><ArrowLeft /> <span>Back<span className="hidden sm:inline"> to {STEPS[d.step - 1].toLowerCase()}</span></span></Button> : <span />}
           <div className="flex items-center gap-3">
             {d.step === 0 && <Button size="lg" onClick={() => go(1)} data-testid="wiz-start">Get started <ArrowRight /></Button>}
             {d.step > 0 && d.step < STEPS.length - 1 && (

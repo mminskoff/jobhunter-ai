@@ -117,14 +117,17 @@ test("find a coach, choose a time, and nothing is booked", async ({ page }) => {
   await page.getByRole("link", { name: "Coaches", exact: true }).click();
   await expect(page.getByTestId("example-note")).toBeVisible();
   await expect(page.getByTestId("coach-card")).toHaveCount(6);
+  await expect(page.getByTestId("coach-photo")).toHaveCount(6);
   await shot(page, "5-coaches");
-  await page.getByRole("button", { name: "Show my matches" }).click();
-  await expect(page.getByTestId("coach-matches").getByTestId("coach-card").first()).toContainText("Helps with interviews");
+  await page.getByRole("link", { name: "Interviews", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Interviews", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("coach-card").first()).toContainText("Knows your field");
   await page.goto("/coaches");
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("Language").selectOption("Spanish");
-  await page.getByRole("button", { name: "Apply" }).click();
+  await page.getByRole("button", { name: "Show coaches" }).click();
   await expect(page.getByRole("status")).toContainText("1 coach");
-  await page.getByRole("link", { name: "Pick a time with Luis Example" }).click();
+  await page.getByRole("link", { name: "Luis Example" }).click();
   await expect(page.getByTestId("example-note")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Pick a time to go on.")).toBeVisible();
@@ -141,10 +144,12 @@ test("find a coach, choose a time, and nothing is booked", async ({ page }) => {
 
 test("coach pages fit on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/coaches?choose=1&need=pay&style=direct", "/coaches/nora"]) {
+  for (const path of ["/coaches?help=pay&style=direct", "/coaches/nora"]) {
     await page.goto(path);
     await expect(page.getByTestId("example-note")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
   await shot(page, "8-coach-phone");
+  await page.goto("/coaches");
+  await shot(page, "9-coaches-phone");
 });

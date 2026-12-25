@@ -24,7 +24,7 @@ export function CoverLetterCard({ jobId, letter, llm, paused, hasGeneral }: { jo
     <section id="cover-letter" className="scroll-mt-6 space-y-3 rounded-2xl border bg-card p-5" aria-label="Cover letter" data-testid="cover-letter">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="grid size-8 place-items-center rounded-lg bg-violet-50 text-violet-600"><FileText className="size-4" /></span>
+          <span className="grid size-8 place-items-center rounded-lg bg-accent text-accent-foreground"><FileText className="size-4" /></span>
           <div>
             <h2>Cover letter</h2>
             <p className="text-xs text-muted-foreground">
@@ -34,34 +34,34 @@ export function CoverLetterCard({ jobId, letter, llm, paused, hasGeneral }: { jo
         </div>
         <div className="flex flex-wrap items-center gap-2">
         {hasGeneral
-          ? <ActionButton url={`/api/jobs/${jobId}/cover-letter`} body={{ from: "general" }} label="Use my general letter" busyLabel="Copying…" variant="ghost" confirm={letter ? "This replaces the letter below. Continue?" : undefined} testId="use-general-letter" />
+          ? <ActionButton url={`/api/jobs/${jobId}/cover-letter`} body={{ from: "general" }} label="Use my general letter" busyLabel="Copying…" variant="tertiary" className="-ml-3" confirm={letter ? "This replaces the letter below. Continue?" : undefined} testId="use-general-letter" />
           : <Link href="/profile#cover-letter" className="text-[13px] text-primary hover:underline">Add a general letter</Link>}
-        <ActionButton url={`/api/jobs/${jobId}/cover-letter`} label={letter ? "Redraft" : `Draft cover letter${cost}`} busyLabel="Drafting…" variant={letter ? "ghost" : "outline"} confirm={letter?.edited ? "Redrafting replaces your edits. Continue?" : undefined} testId="draft-cover-letter" />
+        <ActionButton url={`/api/jobs/${jobId}/cover-letter`} label={letter ? "Redraft" : `Draft cover letter${cost}`} busyLabel="Drafting…" variant={letter ? "tertiary" : "secondary"} confirm={letter?.edited ? "Redrafting replaces your edits. Continue?" : undefined} testId="draft-cover-letter" />
         </div>
       </div>
-      {letter?.note && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{letter.note}</p>}
+      {letter?.note && <p className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">{letter.note}</p>}
       {letter && (
         <>
           {problems.length > 0 ? (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert" data-testid="letter-problems">
+            <div className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-xs text-danger" role="alert" data-testid="letter-problems">
               <b>Fix before using:</b>
               <ul className="mt-1 list-disc pl-4">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
             </div>
           ) : letter.method === "general" ? (
             <p className="text-xs text-muted-foreground" data-testid="letter-general">This is your own letter, so its claims aren&apos;t checked. Read it once before you send it.</p>
           ) : !letter.edited ? (
-            <p className="text-xs text-emerald-700" data-testid="letter-ok">✓ Every claim traces to your resume, your bio or the job posting.{warns.length ? ` ${warns.length} note${warns.length === 1 ? "" : "s"} to glance at.` : ""}</p>
+            <p className="text-xs text-success" data-testid="letter-ok">✓ Every claim traces to your resume, your bio or the job posting.{warns.length ? ` ${warns.length} note${warns.length === 1 ? "" : "s"} to glance at.` : ""}</p>
           ) : (
             <p className="text-xs text-muted-foreground">Your edits aren&apos;t re-checked. Keep them to things your resume supports.</p>
           )}
           <Textarea value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} className="min-h-64 font-[inherit] text-sm leading-relaxed" aria-label="Cover letter text" />
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy letter"}</Button>
-            <Button size="sm" variant="outline" disabled={text === letter.text} onClick={async () => {
+            <Button size="sm" variant="secondary" disabled={text === letter.text} onClick={async () => {
               setErr(null);
               try { await api(`/api/jobs/${jobId}/cover-letter`, "PUT", { text }); setSaved(true); router.refresh(); } catch (e) { setErr((e as Error).message); }
             }}>Save edits</Button>
-            {saved && <span className="text-xs text-emerald-700">Saved</span>}
+            {saved && <span className="text-xs text-success">Saved</span>}
           </div>
           <ErrorNote text={err} />
         </>

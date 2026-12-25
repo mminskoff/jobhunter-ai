@@ -37,7 +37,7 @@ export function MyData({ email }: { email: string | null }) {
       <div className="space-y-2">
         <h2>Your data</h2>
         <p className="text-muted-foreground">Get a copy of your resume, applications, notes and settings in one zip file.</p>
-        <a href="/api/my-data" download className={buttonVariants({ variant: "outline", size: "sm" })}><Download aria-hidden />Download my data</a>
+        <a href="/api/my-data" download className={buttonVariants({ variant: "secondary", size: "sm" })}><Download aria-hidden />Download my data</a>
       </div>
       <div className="space-y-3 border-t pt-4">
         <h3 className="text-[14px] font-semibold">Delete everything</h3>
@@ -49,11 +49,11 @@ export function MyData({ email }: { email: string | null }) {
             <ErrorNote text={err} />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="destructive" disabled={busy}>{busy ? "Deleting…" : "Yes, delete everything"}</Button>
-              <Button type="button" variant="ghost" onClick={cancel} disabled={busy}>Keep my profile</Button>
+              <Button type="button" variant="tertiary" onClick={cancel} disabled={busy}>Keep my profile</Button>
             </div>
           </form>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setAsking(true)}>Delete everything…</Button>
+          <Button variant="secondary" size="sm" onClick={() => setAsking(true)}>Delete everything…</Button>
         )}
       </div>
     </section>

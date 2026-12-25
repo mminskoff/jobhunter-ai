@@ -20,7 +20,7 @@ export function AppRow({ jobId, status, appliedAt, notes }: { jobId: string; sta
     <>
       <TableCell className="align-top whitespace-normal">
         <NativeSelect aria-label="Status" className="!w-40" value={status} onChange={(e) => post({ status: e.target.value })}>{APPLICATION_STATUSES.map((s) => <option key={s}>{s}</option>)}</NativeSelect>
-        {err && <div className="text-xs text-red-700">{err}</div>}
+        {err && <div className="text-xs text-danger">{err}</div>}
       </TableCell>
       <TableCell className="align-top whitespace-normal"><Input aria-label="Applied date" type="date" className="!w-36" defaultValue={appliedAt} onBlur={(e) => e.target.value !== appliedAt && post({ appliedAt: e.target.value || null })} /></TableCell>
       <TableCell className="align-top whitespace-normal"><Input aria-label="Notes" className="min-w-56" value={n} onChange={(e) => setN(e.target.value)} onBlur={() => n !== notes && post({ notes: n })} /></TableCell>

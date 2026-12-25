@@ -30,10 +30,10 @@ export default async function Applications({ searchParams }: { searchParams: Pro
     <div className="max-w-7xl space-y-4">
       <PageHeader title="Applications" description="Every status change is saved with a history. Jobs still at “Discovered” are hidden unless you filter for them." actions={mailConfigured() ? <CheckEmailButton lastScan={lastScan?.toISOString() ?? null} /> : <Link href="/settings#job-email" className="text-xs text-muted-foreground hover:text-foreground">Connect email →</Link>} />
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/applications" className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${!status && !flaggedOnly ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border hover:bg-accent"}`}>Active</Link>
+        <Link href="/applications" className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${!status && !flaggedOnly ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>Active</Link>
         <Link href="/applications?flag=1" className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${flaggedOnly ? "bg-orange-600 text-white ring-orange-600" : "bg-orange-50 text-orange-700 ring-orange-600/20 hover:bg-orange-100"}`}><Flag className="size-3 fill-current" />Follow up<span className={flaggedOnly ? "opacity-80" : ""}>{flags.size}</span></Link>
         {APPLICATION_STATUSES.map((s) => (
-          <Link key={s} href={`/applications?status=${encodeURIComponent(s)}`} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${status === s ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border hover:bg-accent"}`}>{s}<span className={status === s ? "opacity-80" : "text-muted-foreground"}>{countOf(s)}</span></Link>
+          <Link key={s} href={`/applications?status=${encodeURIComponent(s)}`} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${status === s ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>{s}<span className={status === s ? "opacity-80" : "text-muted-foreground"}>{countOf(s)}</span></Link>
         ))}
       </div>
       {apps.length === 0 ? <Empty icon={<Inbox className="size-5" />}>No applications here yet. Mark a job “Interested” or tailor a resume to start tracking it.</Empty> : (

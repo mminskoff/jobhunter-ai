@@ -21,10 +21,10 @@ export function ResumeImport({ hasProfile }: { hasProfile: boolean }) {
   };
   const overwrite = () => !hasProfile || window.confirm("Re-importing replaces your master profile (including your edits and confirmations). Tailored versions already created keep their own snapshot. Continue?");
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex gap-2">
-        <Button variant="outline" onClick={() => overwrite() && run(() => api("/api/profile/import", "POST", { overwrite: true }))}>{hasProfile ? "Re-import project resume" : "Import project resume"}</Button>
-        <label className={buttonVariants({ variant: "outline", size: "sm", className: "cursor-pointer" })}>Upload PDF/DOCX…
+    <div className="flex flex-col gap-2 md:items-end">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" onClick={() => overwrite() && run(() => api("/api/profile/import", "POST", { overwrite: true }))}>{hasProfile ? "Re-import project resume" : "Import project resume"}</Button>
+        <label className={buttonVariants({ variant: "secondary", className: "cursor-pointer" })}>Upload PDF/DOCX…
           <input type="file" accept=".pdf,.docx" className="hidden" onChange={async (e) => {
             const f = e.target.files?.[0]; if (!f || !overwrite()) return;
             const fd = new FormData(); fd.append("file", f); fd.append("overwrite", "true");
@@ -32,7 +32,7 @@ export function ResumeImport({ hasProfile }: { hasProfile: boolean }) {
           }} />
         </label>
       </div>
-      {msg && <span className="text-xs text-emerald-700">{msg}</span>}
+      {msg && <span className="text-xs text-success">{msg}</span>}
       <ErrorNote text={err} />
     </div>
   );
@@ -48,22 +48,22 @@ function FactRow({ fact, label }: { fact: Fact; label?: string }) {
     try { await api("/api/profile", "PATCH", { action: "updateFact", id: fact.id, ...body }); setEdit(false); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <div className={`py-2 border-t border-stone-100 ${fact.ambiguous ? "bg-amber-50/60" : ""}`} data-testid="fact">
-      <div className="flex items-start gap-3">
-        <code className="text-[11px] text-stone-400 w-20 shrink-0 pt-0.5">{fact.id}</code>
+    <div className={`py-2 border-t border-border ${fact.ambiguous ? "bg-warning-soft" : ""}`} data-testid="fact">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+        <code className="text-[11px] text-muted-foreground w-20 shrink-0 pt-0.5">{fact.id}</code>
         <div className="flex-1 text-sm">
           {label && <span className="font-semibold mr-1">{label}</span>}
           {edit ? (
             <div className="space-y-1">
               <Textarea aria-label={`Edit ${fact.id}`} className="h-24" value={text} onChange={(e) => setText(e.target.value)} />
-              <p className="text-[11px] text-stone-500">Editing a resume fact changes its status to “confirmed by you”. Use **double asterisks** for bold.</p>
-              <div className="flex gap-2"><Button onClick={() => patch({ text })}>Save</Button><Button variant="outline" onClick={() => { setEdit(false); setText(fact.text); }}>Cancel</Button></div>
+              <p className="text-[11px] text-muted-foreground">Editing a resume fact changes its status to “confirmed by you”. Use **double asterisks** for bold.</p>
+              <div className="flex gap-2"><Button onClick={() => patch({ text })}>Save</Button><Button variant="tertiary" onClick={() => { setEdit(false); setText(fact.text); }}>Cancel</Button></div>
             </div>
           ) : <Rich text={fact.text} />}
-          <div className="text-[11px] text-stone-400 mt-0.5">{fact.sourceRef}{fact.reviewNote ? ` · ⚠ ${fact.reviewNote}` : ""}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">{fact.sourceRef}{fact.reviewNote ? ` · ⚠ ${fact.reviewNote}` : ""}</div>
           <ErrorNote text={err} />
         </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1">
           <FactBadge status={fact.status} />
           <select aria-label={`Status of ${fact.id}`} className="text-xs border rounded px-1 py-0.5" value={fact.status} onChange={(e) => patch({ status: e.target.value })}>
             <option value="verified">verified (resume)</option><option value="user_confirmed">confirmed by you</option><option value="unverified">unverified</option><option value="ai_suggestion">AI suggestion</option>
@@ -88,19 +88,19 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
       <div className="flex justify-between items-start">
         <div>
           <h2>Master career profile</h2>
-          <p className="text-xs text-stone-500 mt-1">{counts.verified} verified · {counts.user_confirmed} confirmed by you · {counts.unverified} unverified · {counts.ai_suggestion} AI suggestions. Only verified and confirmed facts can be used in tailored resumes.</p>
+          <p className="text-xs text-muted-foreground mt-1">{counts.verified} verified · {counts.user_confirmed} confirmed by you · {counts.unverified} unverified · {counts.ai_suggestion} AI suggestions. Only verified and confirmed facts can be used in tailored resumes.</p>
         </div>
         <div className="text-right text-sm">
           <div className="font-semibold">{profile.contact.name}</div>
-          <div className="text-stone-600">{profile.contact.headline}</div>
-          <div className="text-xs text-stone-500">{profile.contact.website} · {profile.contact.email} · {profile.contact.phone}</div>
+          <div className="text-muted-foreground">{profile.contact.headline}</div>
+          <div className="text-xs text-muted-foreground">{profile.contact.website} · {profile.contact.email} · {profile.contact.phone}</div>
         </div>
       </div>
-      {profile.extractionWarnings.length > 0 && <div className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">Extraction notes: {profile.extractionWarnings.join(" ")}</div>}
+      {profile.extractionWarnings.length > 0 && <div className="rounded border border-warning/20 bg-warning-soft p-2 text-xs text-warning">Extraction notes: {profile.extractionWarnings.join(" ")}</div>}
       <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Summary</h3><FactRow fact={profile.summary} /></div>
       {profile.employers.map((e) => (
         <div key={e.id}>
-          <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">{e.name} <span className="text-stone-500 normal-case font-normal">{e.dates}</span></h3>
+          <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">{e.name} <span className="text-muted-foreground normal-case font-normal">{e.dates}</span></h3>
           {e.roles.map((r) => (
             <div key={r.id} className="mt-2">
               <div className="text-sm"><b>{r.unit}</b> · {r.title}</div>
@@ -115,11 +115,11 @@ export function ProfileEditor({ profile }: { profile: MasterProfile }) {
       <div><h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Education</h3>{profile.education.map((f) => <FactRow key={f.id} fact={f} />)}</div>
       <div>
         <h3 className="text-sm font-semibold text-primary uppercase tracking-wider">Your additions</h3>
-        <p className="text-xs text-stone-500">Facts not on the resume (e.g. a tool you use). Mark them “confirmed by you” only if true; they’re then usable as evidence for matching.</p>
+        <p className="text-xs text-muted-foreground">Facts not on the resume (e.g. a tool you use). Mark them “confirmed by you” only if true; they’re then usable as evidence for matching.</p>
         {profile.additions.map((f) => <FactRow key={f.id} fact={f} />)}
         <FormField label="Add a fact" hint="For example, Designed onboarding flows for B2B admin tools." error={addError} className="mt-3">{(c) => <div className="flex gap-2">
           <Input {...c} value={add} onChange={(e) => { setAdd(e.target.value); setAddError(undefined); }} />
-          <Button variant="outline" onClick={async () => { if (!add.trim()) { setAddError("Type the fact first, then add it."); return; } setErr(null); try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Add as confirmed</Button>
+          <Button variant="secondary" onClick={async () => { if (!add.trim()) { setAddError("Type the fact first, then add it."); return; } setErr(null); try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (e) { setErr((e as Error).message); } }}>Add as confirmed</Button>
         </div>}</FormField>
         <ErrorNote text={err} />
       </div>

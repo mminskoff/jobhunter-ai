@@ -9,7 +9,7 @@ import { LevelQuestion, LimitsQuestion, PayQuestion, YearsQuestion } from "@/com
 import { PlaceInput } from "@/components/place-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { focusFirstProblem, needed } from "@/lib/forms";
-import { maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
+import { groupFields, maxRoles, type IndustryPreset } from "@/lib/profiles/industries";
 import { cleanRole } from "@/lib/profiles/roles";
 import { payProblem } from "@/lib/profiles/pay";
 import type { SearchInput } from "@/lib/profiles/search";
@@ -74,7 +74,14 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
     <form ref={form} onSubmit={submit} noValidate className="space-y-4">
       <Panel title="The job">
         <FieldGroup title="Field" hint="Pick one or more." required error={show("fields")}>
-          <div className="flex flex-wrap gap-2">{fields.map((f) => <Chip key={f.id} on={d.industries.includes(f.id)} onClick={() => { setRoleNote(undefined); set({ industries: toggle(d.industries, f.id) }); }}>{f.label}</Chip>)}</div>
+          <div className="space-y-3">
+            {groupFields(fields).map((g) => (
+              <div key={g.group} role="group" aria-label={g.group}>
+                <div className="mb-1.5 text-xs font-medium text-muted-foreground">{g.group}</div>
+                <div className="flex flex-wrap gap-2">{g.fields.map((f) => <Chip key={f.id} on={d.industries.includes(f.id)} onClick={() => { setRoleNote(undefined); set({ industries: toggle(d.industries, f.id) }); }}>{f.label}</Chip>)}</div>
+              </div>
+            ))}
+          </div>
         </FieldGroup>
         <FieldGroup title="Roles" hint={`Up to ${limit}. We also catch other names for the same job.`} required error={show("roles") ?? roleNote}>
           <div className="flex flex-wrap gap-2">
@@ -123,7 +130,7 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
       <ErrorNote text={err} />
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background/95 py-4 backdrop-blur">
         <Button type="submit" disabled={busy || !dirty}>{busy ? "Saving…" : "Save and search again"}</Button>
-        <Link href="/" className={buttonVariants({ variant: "ghost" })}>Cancel</Link>
+        <Link href="/" className={buttonVariants({ variant: "tertiary" })}>Cancel</Link>
         {!dirty && <span className="text-[13px] text-muted-foreground">Nothing changed yet.</span>}
       </div>
     </form>

@@ -189,15 +189,15 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             </div>
             {cam.take && (
               <div className="flex flex-wrap gap-1">
-                <Button variant="ghost" size="sm" asChild><a href={cam.take.url} download={`practice-${at + 1}.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}><Download /> Save a copy</a></Button>
-                <Button variant="ghost" size="sm" onClick={cam.deleteTake}><Trash2 /> Delete video</Button>
+                <Button variant="tertiary" size="sm" asChild><a href={cam.take.url} download={`practice-${at + 1}.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}><Download /> Save a copy</a></Button>
+                <Button variant="tertiary" size="sm" onClick={cam.deleteTake}><Trash2 /> Delete video</Button>
               </div>
             )}
           </div>
           <Textarea id="answer" aria-describedby="answer-help" className="min-h-40 text-base leading-relaxed" maxLength={6000} value={answer} onChange={(e) => { setAnswer(e.target.value); setChecked(false); setFeedback(null); }} />
           <div className="flex flex-wrap items-center gap-2">
             {ai && <Button disabled={asking || answer.trim().length < 20} onClick={() => void pointers()}>{asking ? "Listening back…" : "Get pointers"}</Button>}
-            <Button variant={ai ? "outline" : "default"} disabled={!answer.trim()} onClick={() => { setErr(null); setChecked(true); }}>Quick check</Button>
+            <Button variant={ai ? "secondary" : "default"} disabled={!answer.trim()} onClick={() => { setErr(null); setChecked(true); }}>Quick check</Button>
             <span className="text-sm text-muted-foreground">{ai ? "Pointers send only your words to the AI, for about 1¢. Quick check is free." : "Free. AI pointers are off in this copy."}</span>
           </div>
           {cam.take && <p className="text-sm text-muted-foreground">Your video is only in this tab. It&apos;s gone when you record again or move on.</p>}
@@ -231,13 +231,13 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
               <p className="text-sm text-muted-foreground">Shows: {q.shows}</p>
             </div>
           </div>
-          <div><Button variant="outline" size="sm" onClick={() => say(q.text)}><Volume2 /> Hear it</Button></div>
+          <div><Button variant="tertiary" size="sm" onClick={() => say(q.text)}><Volume2 /> Hear it</Button></div>
           {starTips}
         </Card>
         {answerPanel}
         <div className="flex flex-wrap gap-2">
-          <Button variant={checked || feedback ? "default" : "outline"} onClick={() => go(at + 1)}>{last ? "Finish" : "Next question"}</Button>
-          {!last && <Button variant="ghost" onClick={finish}>End practice</Button>}
+          <Button variant={checked || feedback ? "default" : "secondary"} onClick={() => go(at + 1)}>{last ? "Finish" : "Next question"}</Button>
+          {!last && <Button variant="tertiary" onClick={finish}>End practice</Button>}
         </div>
       </div>
     );
@@ -257,7 +257,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             {cam.take ? <video key={cam.take.url} src={cam.take.url} controls playsInline className="size-full object-contain" aria-label="Your recording" data-testid="practice-take" /> : <Preview stream={cam.stream} />}
             {!cam.take && cam.hidden && <p className="absolute inset-0 grid place-items-center text-white">Your camera is off</p>}
             {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm font-medium text-white tabular-nums"><span className="size-2.5 rounded-full bg-red-500" /> Recording {clock(cam.seconds)}</span>}
-            {!cam.take && <Name>{cam.muted ? <><MicOff className="size-3.5 text-red-700" aria-hidden /> You&apos;re muted</> : "You"}</Name>}
+            {!cam.take && <Name>{cam.muted ? <><MicOff className="size-3.5 text-danger" aria-hidden /> You&apos;re muted</> : "You"}</Name>}
           </div>
         </div>
         <div className="mx-auto max-w-3xl space-y-1 text-center">
@@ -272,7 +272,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             {!cam.take && <Control icon={cam.hidden ? VideoOff : Video} label={cam.hidden ? "Start camera" : "Stop camera"} onClick={cam.toggleCamera} />}
             <Control icon={Volume2} label="Hear it" disabled={cam.recording} onClick={() => say(q.text)} />
             {cam.recording ? <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" variant="destructive" onClick={cam.stop}><Square className="fill-current" /> Stop</Button>
-              : <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" variant={cam.take ? "outline" : "default"} onClick={record}><Circle className="fill-current" /> {cam.take ? "Record again" : "Record my answer"}</Button>}
+              : <Button size="lg" className="order-first w-full lg:order-none lg:w-auto" variant={cam.take ? "secondary" : "default"} onClick={record}><Circle className="fill-current" /> {cam.take ? "Record again" : "Record my answer"}</Button>}
             <Control icon={Lightbulb} label={showTips ? "Hide tips" : "Story tips"} onClick={() => setTips(!showTips)} />
             <Control icon={SkipForward} label={last ? "Finish" : "Next question"} onClick={() => go(at + 1)} />
             <Control icon={PhoneOff} label="End practice" danger onClick={finish} />

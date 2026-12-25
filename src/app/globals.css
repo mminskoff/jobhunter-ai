@@ -5,51 +5,60 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* JobHunter theme: calm neutral surfaces like Claude and ChatGPT, soft depth, rounded controls, and a violet accent with a warm gradient for brand moments. */
-  --radius: 0.75rem;
-  --background: #fafaf8;
-  --foreground: #1b1b1a;
+  /* Black, white and plain grays. Purple (primary) is saved for things people can press, match dots, the logo and Bounce. */
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #171717;
   --card: #ffffff;
-  --card-foreground: #1b1b1a;
+  --card-foreground: #171717;
   --popover: #ffffff;
-  --popover-foreground: #1b1b1a;
+  --popover-foreground: #171717;
   --primary: #6b4eff;
   --primary-foreground: #ffffff;
-  --secondary: #f3f2ef;
-  --secondary-foreground: #1b1b1a;
-  --muted: #f3f2ef;
-  --muted-foreground: #6e6d68;
-  --accent: #f1efff;
-  --accent-foreground: #3b2a99;
+  --secondary: #ededed;
+  --secondary-hover: #e0e0e0;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #616161;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
   --destructive: #d14343;
-  --border: #ebeae6;
-  --input: #e2e1dc;
+  /* Status: the plain name is for text, icons and solid fills; -soft is the background behind it. */
+  --success: #047857;
+  --success-soft: #e3f9ee;
+  --warning: #92400e;
+  --warning-soft: #fdf3d7;
+  --danger: #b91c1c;
+  --danger-soft: #fde8e8;
+  --info: #0369a1;
+  --info-soft: #e4f3fd;
+  --border: #eaeaea;
+  --input: #d9d9d9;
   --ring: #9d8bff;
   --chart-1: #6b4eff;
   --chart-2: #0d9488;
   --chart-3: #f59e0b;
   --chart-4: #ef6b4a;
-  --chart-5: #78716c;
-  --sidebar: #f4f3f0;
-  --sidebar-foreground: #3a3936;
+  --chart-5: #737373;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #4d4d4d;
   --sidebar-primary: #6b4eff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9e7e2;
-  --sidebar-accent-foreground: #1b1b1a;
-  --sidebar-border: #e8e6e1;
+  --sidebar-accent: #ededed;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #eaeaea;
   --sidebar-ring: #9d8bff;
   --brand-gradient: linear-gradient(135deg, #6b4eff 0%, #b24dff 55%, #ff7a59 100%);
 }
 
 html { font-size: 16px; }
 body {
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 15px;
-  font-feature-settings: "cv11", "ss01", "ss03";
   -webkit-font-smoothing: antialiased;
 }
 
-/* Display headings in Inter, slightly tightened. */
+/* Display headings, slightly tightened. */
 h1 { @apply text-[30px] leading-tight font-semibold tracking-[-0.028em]; }
 h2 { @apply text-base font-semibold tracking-tight; }
 h3 { @apply tracking-tight; }
@@ -77,6 +86,15 @@ h3 { @apply tracking-tight; }
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -105,6 +123,7 @@ h3 { @apply tracking-tight; }
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
+  --secondary-hover: oklch(0.32 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
@@ -138,7 +157,7 @@ h3 { @apply tracking-tight; }
   }
 }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
-.shadow-card { box-shadow: 0 1px 2px rgb(16 16 15 / 0.04), 0 2px 8px -2px rgb(16 16 15 / 0.04); }
+.shadow-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.03); }
 .bg-brand { background-image: var(--brand-gradient); }
 .text-brand { background-image: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 ::selection { background: #e4ddff; }

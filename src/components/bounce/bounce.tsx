@@ -175,8 +175,8 @@ export function Bounce() {
 
   if (!open) {
     return (
-      <Button ref={button} size="lg" onClick={() => setOpen(true)} data-testid="bounce-open" className="fixed right-4 bottom-4 z-40 h-12 gap-2 pr-5 pl-4 text-[15px] shadow-[0_8px_24px_-6px_rgb(107_78_255/0.6)] md:right-6 md:bottom-6">
-        <Spring className="size-5" /> Ask Bounce
+      <Button ref={button} variant="secondary" size="lg" onClick={() => setOpen(true)} data-testid="bounce-open" className="fixed right-4 bottom-4 z-40 size-12 gap-2 border bg-card p-0 text-[15px] shadow-lg hover:bg-secondary md:right-6 md:bottom-6 md:w-auto md:pr-5 md:pl-4">
+        <Spring className="size-5 text-primary" /> <span className="sr-only md:not-sr-only">Ask Bounce</span>
       </Button>
     );
   }
@@ -220,7 +220,7 @@ export function Bounce() {
                   const a = answers[key];
                   return <SuggestionCard key={key} s={s} answer={a} onYes={() => void accept(key, s)} onNo={() => answer(key, { state: "no" })} onUndo={() => { if (a?.state === "done") void takeBack(key, a.done); }} />;
                 })}
-                {m.retry && <Button variant="outline" size="sm" onClick={() => ask(m.retry!)} disabled={thinking}>Try again</Button>}
+                {m.retry && <Button variant="secondary" size="sm" onClick={() => ask(m.retry!)} disabled={thinking}>Try again</Button>}
               </li>
             ))}
           </ul>
@@ -231,7 +231,7 @@ export function Bounce() {
         <div className="shrink-0 space-y-3 border-t p-4">
           {choices.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Things to ask">
-              {choices.map((c) => <Button key={c} variant="outline" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px] whitespace-normal" onClick={() => void press(c)}>{ACTION_LABELS[c]}</Button>)}
+              {choices.map((c) => <Button key={c} variant="secondary" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px] whitespace-normal" onClick={() => void press(c)}>{ACTION_LABELS[c]}</Button>)}
             </div>
           )}
           <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">

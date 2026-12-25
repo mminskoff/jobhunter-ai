@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
+import "@fontsource-variable/geist";
 import "./globals.css";
 import { AppSidebar } from "@/components/app-sidebar";
 import { loadFollowUpFlags } from "@/lib/apps/flags";

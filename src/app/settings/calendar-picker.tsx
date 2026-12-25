@@ -18,7 +18,7 @@ export function CalendarPicker() {
   }, []);
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5">
-      <CalendarDays className="size-4 text-primary" />
+      <CalendarDays className="size-4 text-muted-foreground" />
       <label htmlFor="interview-calendar" className="font-medium">Add interviews to</label>
       <select
         id="interview-calendar"
@@ -42,7 +42,7 @@ export function CalendarPicker() {
         {cals?.map((c) => <option key={c} value={c}>{c.trim()}</option>)}
         {cals && selected && !cals.includes(selected) && <option value={selected}>{selected.trim()} (not found)</option>}
       </select>
-      {msg && <span className={`text-xs ${msg.ok ? "text-emerald-700" : "text-red-700"}`} role="status">{msg.text}</span>}
+      {msg && <span className={`text-xs ${msg.ok ? "text-success" : "text-danger"}`} role="status">{msg.text}</span>}
       <p className="w-full text-xs text-muted-foreground">Shared iCloud calendars show here if you can edit them. Events you add there are visible to everyone it&apos;s shared with.</p>
     </div>
   );

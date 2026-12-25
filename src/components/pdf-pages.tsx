@@ -37,7 +37,7 @@ export function PdfPages({ src, label }: { src: string; label: string }) {
           canvas.setAttribute("role", "img");
           canvas.setAttribute("aria-label", `${label}, page ${n} of ${pdf.numPages}`);
           canvas.dataset.testid = "pdf-page";
-          canvas.className = "block rounded-sm bg-white shadow-md ring-1 ring-black/5";
+          canvas.className = "block rounded-sm bg-card shadow-md ring-1 ring-black/5";
           await page.render({ canvasContext: canvas.getContext("2d")!, viewport, canvas }).promise;
           canvases.push(canvas);
           if (cancelled) return;
@@ -59,7 +59,7 @@ export function PdfPages({ src, label }: { src: string; label: string }) {
       <div className="text-xs text-muted-foreground" aria-live="polite">
         {state.status === "loading" && "Drawing pages…"}
         {state.status === "ready" && `${state.pages} ${state.pages === 1 ? "page" : "pages"}`}
-        {state.status === "error" && <span className="text-red-700">{state.message}</span>}
+        {state.status === "error" && <span className="text-danger">{state.message}</span>}
       </div>
       <div ref={box} className="space-y-4" aria-label={label} />
     </div>

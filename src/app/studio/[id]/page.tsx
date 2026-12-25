@@ -49,8 +49,8 @@ export default async function Review({ params }: { params: Promise<{ id: string 
         description={<>{v.job.companyName} · {v.job.title} · {proposal.method === "llm" ? `AI (${proposal.model})` : "deterministic"} · {v.status}</>}
       />
       <Card className="block gap-0 py-0 p-4 text-sm space-y-1.5">
-        <div><span className="font-medium">Job emphasizes:</span> {analysis.keywords.slice(0, 10).map((k) => <Badge variant="outline" key={k.term} className={`border-transparent mr-1 ${k.inProfile ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{conceptLabel(k.term)}</Badge>)}</div>
-        {proposal.notes.map((n, i) => <p key={i} className="text-stone-600 text-xs">• {n}</p>)}
+        <div><span className="font-medium">Job emphasizes:</span> {analysis.keywords.slice(0, 10).map((k) => <Badge variant="outline" key={k.term} className={`border-transparent mr-1 ${k.inProfile ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}`}>{conceptLabel(k.term)}</Badge>)}</div>
+        {proposal.notes.map((n, i) => <p key={i} className="text-muted-foreground text-xs">• {n}</p>)}
       </Card>
       <ReviewClient
         versionId={v.id}

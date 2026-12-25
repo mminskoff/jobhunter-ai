@@ -39,7 +39,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
     <div className="space-y-4">
       <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Match weights</h2>
-        <p className="text-xs text-stone-500">Relative weights (total {total}; they’re normalized). Unknown compensation/location is excluded rather than penalized.</p>
+        <p className="text-xs text-muted-foreground">Relative weights (total {total}; they’re normalized). Unknown compensation/location is excluded rather than penalized.</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {(Object.keys(s.weights) as (keyof AppSettings["weights"])[]).map((k) => (
             <div key={k}><Label htmlFor={`w-${k}`} className="mb-1.5 text-[13px]">{nice(k)}</Label><Input id={`w-${k}`} type="number" min={0} value={s.weights[k]} onChange={(e) => setS({ ...s, weights: { ...s.weights, [k]: Number(e.target.value) } })} /></div>
@@ -48,7 +48,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Seniority preference</h2>
-        <p className="text-xs text-stone-500">Fit score (0–100) per level. Defaults prioritize Senior/Staff/Principal/Lead IC roles and deprioritize people management.</p>
+        <p className="text-xs text-muted-foreground">Fit score (0–100) per level. Defaults prioritize Senior/Staff/Principal/Lead IC roles and deprioritize people management.</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {Object.entries(s.seniorityFit).map(([k, v]) => (
             <div key={k}><Label htmlFor={`s-${k}`} className="mb-1.5 text-[13px]">{nice(k)}</Label><Input id={`s-${k}`} type="number" min={0} max={100} value={v} onChange={(e) => setS({ ...s, seniorityFit: { ...s.seniorityFit, [k]: Number(e.target.value) } })} /></div>
@@ -57,7 +57,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section id="search-terms" className="scroll-mt-4 rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Search terms (role families)</h2>
-        <p className="text-xs text-stone-500">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
+        <p className="text-xs text-muted-foreground">One title phrase per line. Matching ignores word order and normalizes synonyms (Sr.→Senior, User Experience→UX, designer/design). Earlier families take precedence.</p>
         {s.roles.families.map((f, i) => (
           <div key={f.id} className="space-y-3 rounded-xl border p-3">
             <div className="max-w-xs"><Label htmlFor={`fam-${i}`} className="mb-1.5 text-[13px]">Group {i + 1} name</Label><Input id={`fam-${i}`} value={f.label} onChange={(e) => { const fam = [...s.roles.families]; fam[i] = { ...f, label: e.target.value }; setS({ ...s, roles: { ...s.roles, families: fam } }); }} /></div>
@@ -81,10 +81,10 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-3">
         <h2>Application pre-fill</h2>
-        <p className="text-xs text-stone-500">Your name, contact details, links and address are in <Link href="/profile" className="text-primary hover:underline">My profile</Link>. Work authorization, sponsorship, salary and consent questions are never filled; you answer those.</p>
+        <p className="text-xs text-muted-foreground">Your name, contact details, links and address are in <Link href="/profile" className="text-primary hover:underline">My profile</Link>. Work authorization, sponsorship, salary and consent questions are never filled; you answer those.</p>
         <div className="border-t pt-3">
           <h3 className="text-sm font-medium">Voluntary self-identification</h3>
-          <p className="mb-2 text-xs text-stone-500">Optional. Fill answers these questions with what you choose here; anything left on &ldquo;Leave for me&rdquo; stays for you. Stored only on this computer. You still review every form before you submit.</p>
+          <p className="mb-2 text-xs text-muted-foreground">Optional. Fill answers these questions with what you choose here; anything left on &ldquo;Leave for me&rdquo; stays for you. Stored only on this computer. You still review every form before you submit.</p>
           <div className="max-w-md space-y-4">
             {SELF_ID.map(([k, label, opts]) => (
               <div key={k}>
@@ -100,10 +100,10 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
         </div>
       </section>
       <ErrorNote text={err} />
-      {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
+      {msg && <p role="status" className="text-sm text-success">{msg}</p>}
       <div className="flex gap-2">
         <Button onClick={() => save(s)}>Save & rescore all jobs</Button>
-        <Button variant="ghost" onClick={() => window.confirm("Reset all settings to defaults? Your current choices will be lost.") && save({ ...s, reset: true })}>Reset to defaults</Button>
+        <Button variant="tertiary" onClick={() => window.confirm("Reset all settings to defaults? Your current choices will be lost.") && save({ ...s, reset: true })}>Reset to defaults</Button>
       </div>
     </div>
   );

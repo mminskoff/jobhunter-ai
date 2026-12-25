@@ -30,14 +30,14 @@ export function ApplyFlow(p: {
 
   return (
     <section className="rounded-2xl border bg-card text-card-foreground shadow-card" aria-label="Apply" data-testid="apply-flow">
-      <ol className="flex flex-wrap border-b bg-stone-50/60 text-[13px]" aria-label="Steps">
+      <ol className="flex flex-wrap border-b bg-muted text-[13px]" aria-label="Steps">
         {STEPS.map((label, i) => {
           const n = i + 1;
           const state = n < step ? "done" : n === step ? "current" : "todo";
           return (
             <li key={label} aria-current={state === "current" ? "step" : undefined}
-              className={`relative flex min-w-36 flex-1 items-center gap-2.5 px-5 py-3.5 ${state === "current" ? "font-semibold text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary" : state === "done" ? "font-medium text-emerald-700" : "text-muted-foreground"}`}>
-              <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "current" ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : state === "done" ? "bg-emerald-500 text-white" : "border bg-card"}`}>
+              className={`relative flex min-w-36 flex-1 items-center gap-2.5 px-5 py-3.5 ${state === "current" ? "font-semibold text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary" : state === "done" ? "font-medium text-success" : "text-muted-foreground"}`}>
+              <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "current" ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : state === "done" ? "bg-success text-white" : "border bg-card"}`}>
                 {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : n}
               </span>
               {label}
@@ -78,7 +78,7 @@ export function ApplyFlow(p: {
                   {p.applicationUrl ? (
                     <a href={p.applicationUrl} target="_blank" rel="noreferrer" className={buttonVariants()} data-testid="open-application">Open application <ArrowUpRight /></a>
                   ) : (
-                    <p className="text-amber-800">No application link is saved for this job. Apply from the company&apos;s careers page.</p>
+                    <p className="text-warning">No application link is saved for this job. Apply from the company&apos;s careers page.</p>
                   )}
                 </div>
               </li>
@@ -132,5 +132,5 @@ function Step({ title, text, children }: { title: string; text: string; children
 }
 
 const Num = ({ n }: { n: number }) => (
-  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{n}</span>
+  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-foreground">{n}</span>
 );

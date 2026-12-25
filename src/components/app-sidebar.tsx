@@ -50,13 +50,13 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         aria-current={active ? "page" : undefined}
         className={cn(
           "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] transition-colors",
-          active ? "bg-card font-medium text-foreground shadow-card ring-1 ring-black/[0.04]" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
+          active ? "bg-sidebar-accent font-medium text-foreground" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
         )}
       >
-        <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
+        <Icon className={cn("size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} />
         {label}
         {href === "/applications" && followUps > 0 && (
-          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-orange-100 px-1.5 py-0.5 text-[11px] font-semibold text-orange-700">
+          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning">
             <Flag className="size-2.5 fill-current" />{followUps}
           </span>
         )}
@@ -64,7 +64,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
     );
   };
   return (
-    <nav className="flex w-full shrink-0 flex-col bg-sidebar px-3 py-3 md:sticky md:top-0 md:h-screen md:w-64 md:py-5" aria-label="Main">
+    <nav className="flex w-full shrink-0 flex-col border-b bg-sidebar px-3 py-3 md:sticky md:border-r md:border-b-0 md:top-0 md:h-screen md:w-64 md:py-5" aria-label="Main">
       <div className="flex items-center justify-between md:mb-5">
       <Link href="/" className="flex items-center gap-2.5 px-2" onClick={() => setOpen(false)}>
         <BrandMark />
@@ -84,7 +84,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         href="/jobs/new"
         className="mb-2 flex items-center gap-2 rounded-xl border border-sidebar-border bg-card px-3 py-2 text-[14px] font-medium text-foreground shadow-card transition-colors hover:bg-accent hover:text-accent-foreground"
       >
-        <span className="grid size-5 place-items-center rounded-full bg-primary/10 text-primary"><Plus className="size-3.5" /></span> Add job
+        <span className="grid size-5 place-items-center rounded-full bg-secondary text-foreground"><Plus className="size-3.5" /></span> Add job
       </Link>
       <SearchBox className="mb-6" key={path} />
       <div className="flex-1 space-y-5 overflow-y-auto">
@@ -99,8 +99,8 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         {coaches && item("/coaches", "Coaches", HeartHandshake)}
         {item("/profile", "My profile", UserRound)}
         {item("/settings", "Settings", Settings)}
-        <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground ring-1 ring-black/[0.04]">
-          <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-emerald-500" : "bg-stone-300")} />
+        <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground border">
+          <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-success" : "bg-secondary-hover")} />
           {llm ? "AI on" : "AI off"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}
         </div>

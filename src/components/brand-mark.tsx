@@ -6,7 +6,7 @@ import { cn } from "cn";
 export function BrandMark({ className }: { className?: string }) {
   const cut = useId();
   return (
-    <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-[28%] bg-primary shadow-[0_2px_8px_-2px_rgb(107_78_255/0.5)]", className)}>
+    <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-[28%] bg-primary", className)}>
       <svg viewBox="0 0 40 40" className="size-[76%]">
         <mask id={cut} maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
           <circle cx="20" cy="20" r="20" fill="#fff" />

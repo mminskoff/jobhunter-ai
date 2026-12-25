@@ -13,7 +13,7 @@ export default defineConfig({
   use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "rm -f prisma/e2e.db prisma/e2e.db-journal && npx prisma db push --skip-generate && npx tsx scripts/setup.ts && npx next dev -p 3100",
+    command: "rm -f prisma/e2e.db prisma/e2e.db-journal && npx prisma db push --skip-generate && npx tsx scripts/setup.ts && npx next " + (process.env.E2E_BUILT === "1" ? "start" : "dev") + " -p 3100", // E2E_BUILT=1 tests a finished build in .next-e2e, like the live app. The dev server can reload mid-click.
     url: "http://localhost:3100/api/health",
     timeout: 180_000,
     reuseExistingServer: false,

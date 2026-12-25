@@ -47,7 +47,7 @@ export function SpendPanel({ initial, llm }: { initial: Summary; llm: boolean })
           <div className="text-xs text-muted-foreground">this month{s.cap > 0 ? ` of ${usd(s.cap)} cap` : " · no cap"} · {usd(s.allTime)} all time</div>
         </div>
       </div>
-      {s.cap > 0 && <Progress value={pct} className={pct >= 90 ? "[&>div]:bg-orange-500" : ""} aria-label="Share of monthly cap used" />}
+      {s.cap > 0 && <Progress value={pct} className={pct >= 90 ? "[&>div]:bg-warning" : ""} aria-label="Share of monthly cap used" />}
       {!llm && <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">No API key is set, so nothing is being spent.</p>}
       <div className="divide-y rounded-lg border">
         {(Object.keys(LABELS) as Feature[]).map((f) => {
@@ -60,7 +60,7 @@ export function SpendPanel({ initial, llm }: { initial: Summary; llm: boolean })
               </div>
               <label className="inline-flex items-center gap-2 text-xs">
                 <input type="checkbox" checked={!s.paused[f]} onChange={(e) => put({ paused: { [f]: !e.target.checked } })} data-testid={`enable-${f}`} />
-                {s.paused[f] ? <span className="font-medium text-orange-600">Paused</span> : "On"}
+                {s.paused[f] ? <span className="font-medium text-warning">Paused</span> : "On"}
               </label>
             </div>
           );
@@ -71,8 +71,8 @@ export function SpendPanel({ initial, llm }: { initial: Summary; llm: boolean })
           <Label htmlFor="cap" className="mb-1 text-xs text-muted-foreground">Monthly cap in dollars</Label><p id="cap-hint" className="mb-1.5 text-xs text-muted-foreground">Enter 0 for no cap.</p>
           <Input id="cap" aria-describedby="cap-hint" type="number" min={0} step={5} value={cap} onChange={(e) => setCap(e.target.value)} className="w-36" />
         </div>
-        <Button variant="outline" onClick={() => put({ monthlyCapUsd: Number(cap) })}>Save cap</Button>
-        {saved && <span className="text-xs text-emerald-700">Saved</span>}
+        <Button variant="secondary" onClick={() => put({ monthlyCapUsd: Number(cap) })}>Save cap</Button>
+        {saved && <span className="text-xs text-success">Saved</span>}
       </div>
       <p className="text-xs text-muted-foreground">When the cap is reached, paid features stop and say why. Tailoring then falls back to the free deterministic mode.</p>
       <ErrorNote text={err} />

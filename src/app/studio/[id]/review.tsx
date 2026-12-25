@@ -31,8 +31,8 @@ function Diff({ a, b }: { a: string; b: string }) {
   return (
     <span>
       {parts.map((p, i) =>
-        p.added ? <ins key={i} className="bg-emerald-100 text-emerald-900 no-underline">{p.value}</ins>
-        : p.removed ? <del key={i} className="bg-red-100 text-red-800">{p.value}</del>
+        p.added ? <ins key={i} className="bg-success-soft text-success no-underline">{p.value}</ins>
+        : p.removed ? <del key={i} className="bg-danger-soft text-danger">{p.value}</del>
         : <span key={i}>{p.value}</span>,
       )}
     </span>
@@ -42,11 +42,11 @@ function Diff({ a, b }: { a: string; b: string }) {
 const blocking = (c: ResumeChange) => c.issues.some((i) => i.severity === "block");
 
 const TRUST_BADGE: Record<TrustLevel, { text: string; cls: string }> = {
-  blocked: { text: "⛔ Judge found a problem", cls: "bg-red-100 text-red-800" },
-  read: { text: "Read this one", cls: "bg-amber-100 text-amber-800" },
-  edited: { text: "Your wording: not judged", cls: "bg-amber-100 text-amber-800" },
-  skim: { text: "✓ Judge: safe to skim", cls: "bg-emerald-100 text-emerald-800" },
-  order: { text: "Order only", cls: "bg-stone-100 text-stone-600" },
+  blocked: { text: "⛔ Judge found a problem", cls: "bg-danger-soft text-danger" },
+  read: { text: "Read this one", cls: "bg-warning-soft text-warning" },
+  edited: { text: "Your wording: not judged", cls: "bg-warning-soft text-warning" },
+  skim: { text: "✓ Judge: safe to skim", cls: "bg-success-soft text-success" },
+  order: { text: "Order only", cls: "bg-muted text-muted-foreground" },
 };
 
 function JudgeChecks({ c }: { c: ResumeChange }) {
@@ -58,13 +58,13 @@ function JudgeChecks({ c }: { c: ResumeChange }) {
     <div className={`text-xs space-y-0.5 ${stale ? "opacity-60" : ""}`} data-testid="judge-checks">
       <div className="flex flex-wrap gap-x-3 gap-y-0.5">
         {r.checks.map((ch) => (
-          <span key={ch.key} className={ch.ok ? "text-emerald-700" : "text-red-700 font-medium"}>{ch.ok ? "✓" : "✗"} {ch.label}</span>
+          <span key={ch.key} className={ch.ok ? "text-success" : "text-danger font-medium"}>{ch.ok ? "✓" : "✗"} {ch.label}</span>
         ))}
-        <span className="text-stone-600">Job fit {r.jobFit}/5</span>
+        <span className="text-muted-foreground">Job fit {r.jobFit}/5</span>
       </div>
-      {r.checks.filter((ch) => ch.ok && ch.note).map((ch) => <div key={ch.key} className="text-stone-500">{ch.label}: {ch.note}</div>)}
-      {stale && <div className="text-stone-500">These checks were for the AI&apos;s wording, before your edit.</div>}
-      {!stale && c.editedText !== undefined && <div className="text-stone-500">Checked against your edited wording.</div>}
+      {r.checks.filter((ch) => ch.ok && ch.note).map((ch) => <div key={ch.key} className="text-muted-foreground">{ch.label}: {ch.note}</div>)}
+      {stale && <div className="text-muted-foreground">These checks were for the AI&apos;s wording, before your edit.</div>}
+      {!stale && c.editedText !== undefined && <div className="text-muted-foreground">Checked against your edited wording.</div>}
     </div>
   );
 }
@@ -106,19 +106,19 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     <div className="mt-1 space-y-1" data-testid={`change-${c.id}`}>
       {c.issues.length > 0 && (
         <ul className="text-xs space-y-0.5">
-          {c.issues.map((i, k) => <li key={k} className={i.severity === "block" ? "text-red-700" : "text-amber-700"}>{i.severity === "block" ? "⛔ Unsupported: " : "⚠ "}{i.message}</li>)}
+          {c.issues.map((i, k) => <li key={k} className={i.severity === "block" ? "text-danger" : "text-warning"}>{i.severity === "block" ? "⛔ Unsupported: " : "⚠ "}{i.message}</li>)}
         </ul>
       )}
-      <div className="text-[11px] text-stone-500">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
+      <div className="text-[11px] text-muted-foreground">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
       {!locked && (
         <div className="flex flex-wrap gap-1.5 items-center text-xs">
-          <Badge variant="outline" className={`border-transparent ${c.decision === "accepted" ? "bg-emerald-100 text-emerald-800" : c.decision === "rejected" ? "bg-stone-200 text-stone-600" : "bg-amber-100 text-amber-800"}`}>{c.decision}</Badge>
-          <Button variant="outline" size="sm" disabled={blocking(c) && !c.userConfirmed} onClick={() => act({ type: "accept", changeId: c.id })}>Accept</Button>
-          <Button variant="outline" size="sm" onClick={() => act({ type: "reject", changeId: c.id })}>Reject</Button>
-          {(c.kind === "modified" || c.kind === "summary") && <Button variant="outline" size="sm" onClick={() => { setEditing(c.id); setDraft(effectiveText(c)); }}>Edit wording</Button>}
-          {c.editedText !== undefined && <Button variant="outline" size="sm" onClick={() => act({ type: "restore", changeId: c.id })}>{c.userCreated ? "Restore original" : "Restore proposed"}</Button>}
+          <Badge variant="outline" className={`border-transparent ${c.decision === "accepted" ? "bg-success-soft text-success" : c.decision === "rejected" ? "bg-secondary-hover text-muted-foreground" : "bg-warning-soft text-warning"}`}>{c.decision}</Badge>
+          <Button variant="secondary" size="sm" disabled={blocking(c) && !c.userConfirmed} onClick={() => act({ type: "accept", changeId: c.id })}>Accept</Button>
+          <Button variant="tertiary" size="sm" onClick={() => act({ type: "reject", changeId: c.id })}>Reject</Button>
+          {(c.kind === "modified" || c.kind === "summary") && <Button variant="tertiary" size="sm" onClick={() => { setEditing(c.id); setDraft(effectiveText(c)); }}>Edit wording</Button>}
+          {c.editedText !== undefined && <Button variant="tertiary" size="sm" onClick={() => act({ type: "restore", changeId: c.id })}>{c.userCreated ? "Restore original" : "Restore proposed"}</Button>}
           {blocking(c) && (
-            <label className="inline-flex items-center gap-1 text-red-800">
+            <label className="inline-flex items-center gap-1 text-danger">
               <input type="checkbox" checked={Boolean(c.userConfirmed)} onChange={(e) => act({ type: "confirm", changeId: c.id, confirmed: e.target.checked })} />
               I confirm this is true
             </label>
@@ -128,7 +128,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       {editing === c.id && (
         <div className="space-y-1">
           <Textarea aria-label="Edit wording" className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <div className="flex gap-2"><Button size="sm" onClick={async () => { await act({ type: "edit", changeId: c.id, text: draft }); setEditing(null); }}>Save & re-check</Button><Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button></div>
+          <div className="flex gap-2"><Button size="sm" onClick={async () => { await act({ type: "edit", changeId: c.id, text: draft }); setEditing(null); }}>Save & re-check</Button><Button variant="tertiary" size="sm" onClick={() => setEditing(null)}>Cancel</Button></div>
         </div>
       )}
     </div>
@@ -137,7 +137,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   const FactView = ({ f, side, prefix }: { f: Fact; side: "left" | "right"; prefix?: string }) => {
     const c = byTarget.get(f.id);
     const changed = c && c.decision !== "rejected";
-    if (side === "left") return <span className={changed ? "bg-yellow-50" : ""}>{prefix}<Rich text={f.text} /></span>;
+    if (side === "left") return <span className={changed ? "bg-warning-soft" : ""}>{prefix}<Rich text={f.text} /></span>;
     return (
       <span>
         {prefix}
@@ -147,7 +147,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         {editing === `fact-${f.id}` && (
           <span className="block space-y-1 mt-1">
             <Textarea aria-label={`Edit ${f.id}`} className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <span className="flex gap-2"><Button size="sm" onClick={async () => { await act({ type: "editFact", factId: f.id, text: draft }); setEditing(null); }}>Save as change</Button><Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button></span>
+            <span className="flex gap-2"><Button size="sm" onClick={async () => { await act({ type: "editFact", factId: f.id, text: draft }); setEditing(null); }}>Save as change</Button><Button variant="tertiary" size="sm" onClick={() => setEditing(null)}>Cancel</Button></span>
           </span>
         )}
       </span>
@@ -156,29 +156,29 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
 
   const Doc = ({ doc, side }: { doc: ResumeDoc; side: "left" | "right" }) => (
     <div className="text-[13px] leading-5 space-y-3">
-      <div className="border-b-2 border-stone-900 pb-2">
+      <div className="border-b-2 border-foreground pb-2">
         <div className="text-xl font-bold text-primary">{doc.contact.name}</div>
-        <div className="text-stone-600">{doc.contact.headline}</div>
+        <div className="text-muted-foreground">{doc.contact.headline}</div>
       </div>
       <p>{FactView({ f: doc.summary, side })}</p>
       <div className="text-[11px] font-bold tracking-widest text-primary">EXPERIENCE</div>
       {doc.employers.map((e) => (
         <div key={e.id} className="space-y-2">
-          <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-stone-500">{e.dates}</span></div>
+          <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-muted-foreground">{e.dates}</span></div>
           {e.roles.map((r) => {
             const rc = reorderBy.get(r.id);
             const origOrder = base.employers.flatMap((x) => x.roles).find((x) => x.id === r.id)?.bullets.map((b) => b.id) ?? [];
             return (
               <div key={r.id}>
                 <div><b>{r.unit}</b> · {r.title}</div>
-                {side === "right" && rc && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5 my-1">Reordered bullets: {rc.proposed}{Controls({ c: rc })}</div>}
-                {side === "left" && rc && rc.decision !== "rejected" && <div className="text-[11px] text-sky-700">order will change</div>}
+                {side === "right" && rc && <div className="text-xs bg-info-soft border border-info/20 rounded p-1.5 my-1">Reordered bullets: {rc.proposed}{Controls({ c: rc })}</div>}
+                {side === "left" && rc && rc.decision !== "rejected" && <div className="text-[11px] text-info">order will change</div>}
                 <ul className="list-disc pl-5 space-y-1">
                   {r.bullets.map((b, i) => {
                     const from = origOrder.indexOf(b.id);
                     return (
                       <li key={b.id}>
-                        {side === "right" && from !== i && <Badge variant="outline" className="border-transparent bg-sky-100 text-sky-800 mr-1">moved {from + 1}→{i + 1}</Badge>}
+                        {side === "right" && from !== i && <Badge variant="outline" className="border-transparent bg-info-soft text-info mr-1">moved {from + 1}→{i + 1}</Badge>}
                         {FactView({ f: b, side })}
                       </li>
                     );
@@ -192,11 +192,11 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <div className="text-[11px] font-bold tracking-widest text-primary">{doc.earlierLabel.toUpperCase()}</div>
       <ul className="list-disc pl-5 space-y-1">{doc.earlier.map((er) => <li key={er.id}>{FactView({ f: er.fact, side, prefix: `${er.company} · ${er.title}, ${er.dates} — ` })}</li>)}</ul>
       <div className="text-[11px] font-bold tracking-widest text-primary">SKILLS</div>
-      {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-sky-50 border border-sky-200 rounded p-1.5">Reordered skill groups{Controls({ c: reorderBy.get("skills")! })}</div>}
+      {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-info-soft border border-info/20 rounded p-1.5">Reordered skill groups{Controls({ c: reorderBy.get("skills")! })}</div>}
       {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b>{FactView({ f: s.fact, side })}</div>)}
       <div className="text-[11px] font-bold tracking-widest text-primary">RECOGNITION · EDUCATION</div>
-      <p className="text-stone-700">{doc.recognition.map((f) => f.text).join(" · ")}</p>
-      <p className="text-stone-700">{doc.education.map((f) => f.text).join(" · ")}</p>
+      <p className="text-foreground">{doc.recognition.map((f) => f.text).join(" · ")}</p>
+      <p className="text-foreground">{doc.education.map((f) => f.text).join(" · ")}</p>
     </div>
   );
 
@@ -228,10 +228,10 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
     const mixed = isText && groups.size > 1;
     const t = trustLevel(c);
     return (
-      <Card className={`block gap-0 py-0 p-3 space-y-2 ${t === "blocked" ? "border-red-300" : ""}`} data-testid="change-card" data-trust={t}>
+      <Card className={`block gap-0 py-0 p-3 space-y-2 ${t === "blocked" ? "border-danger/20" : ""}`} data-testid="change-card" data-trust={t}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Badge variant="outline" className={`border-transparent ${isText ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"}`}>{kindLabel}</Badge>
-          <span className="font-medium text-stone-700">{loc}</span>
+          <Badge variant="outline" className={`border-transparent ${isText ? "bg-accent text-accent-foreground" : "bg-info-soft text-info"}`}>{kindLabel}</Badge>
+          <span className="font-medium text-foreground">{loc}</span>
           {isText && <Badge variant="outline" className={`border-transparent ${TRUST_BADGE[t].cls}`}>{TRUST_BADGE[t].text}</Badge>}
         </div>
         {isText && <p className="text-sm leading-6"><Diff a={c.original} b={effectiveText(c)} /></p>}
@@ -240,17 +240,17 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
             {c.proposedOrder.map((id, i) => {
               const from = c.originalOrder!.indexOf(id);
               return (
-                <li key={id} className={from !== i ? "" : "text-stone-500"}>
-                  {from > i && <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800 mr-1">↑ was {from + 1}</Badge>}
-                  {from < i && from >= 0 && <Badge variant="outline" className="border-transparent bg-stone-100 text-stone-600 mr-1">↓ was {from + 1}</Badge>}
+                <li key={id} className={from !== i ? "" : "text-muted-foreground"}>
+                  {from > i && <Badge variant="outline" className="border-transparent bg-success-soft text-success mr-1">↑ was {from + 1}</Badge>}
+                  {from < i && from >= 0 && <Badge variant="outline" className="border-transparent bg-muted text-muted-foreground mr-1">↓ was {from + 1}</Badge>}
                   {short(where.get(id)?.text || id)}
                 </li>
               );
             })}
           </ol>
         )}
-        {!isText && !(c.originalOrder && c.proposedOrder) && <p className="text-sm text-stone-700">{c.proposed}</p>}
-        {mixed && <p className="text-xs text-amber-700">⚠ Combines facts from {groups.size} different roles. Check nothing is credited to the wrong job.</p>}
+        {!isText && !(c.originalOrder && c.proposedOrder) && <p className="text-sm text-foreground">{c.proposed}</p>}
+        {mixed && <p className="text-xs text-warning">⚠ Combines facts from {groups.size} different roles. Check nothing is credited to the wrong job.</p>}
         {isText && <JudgeChecks c={c} />}
         {Controls({ c })}
       </Card>
@@ -274,10 +274,10 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   };
 
   const STATUS: Record<CoverageRow["status"], { text: string; cls: string }> = {
-    same: { text: "Their words", cls: "bg-emerald-100 text-emerald-800" },
-    different: { text: "Related wording", cls: "bg-amber-100 text-amber-800" },
-    dropped: { text: "Dropped in this version", cls: "bg-red-100 text-red-800" },
-    unproven: { text: "Not on your resume", cls: "bg-stone-100 text-stone-600" },
+    same: { text: "Their words", cls: "bg-success-soft text-success" },
+    different: { text: "Related wording", cls: "bg-warning-soft text-warning" },
+    dropped: { text: "Dropped in this version", cls: "bg-danger-soft text-danger" },
+    unproven: { text: "Not on your resume", cls: "bg-muted text-muted-foreground" },
   };
 
   const CoverageLine = ({ r }: { r: CoverageRow }) => (
@@ -285,24 +285,24 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="outline" className={`border-transparent ${STATUS[r.status].cls}`}>{STATUS[r.status].text}</Badge>
         <span className="font-medium">{r.label}</span>
-        {r.mustHave && <Badge variant="outline" className="border-transparent bg-violet-100 text-violet-800">must-have</Badge>}
+        {r.mustHave && <Badge variant="outline" className="border-transparent bg-accent text-accent-foreground">must-have</Badge>}
       </div>
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-muted-foreground">
         {r.status === "same" && <>Your resume uses the posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;.</>}
         {r.status === "different" && <>The posting says &ldquo;{r.postingPhrase}&rdquo;; your resume says &ldquo;{r.resumePhrase}&rdquo;{r.fact ? ` (${r.fact.where})` : ""}. Use their words only if they describe what you did. Related terms can mean different things.</>}
         {r.status === "dropped" && <>Your original says &ldquo;{r.resumePhrase}&rdquo;{r.fact ? ` (${r.fact.where})` : ""}, but this version no longer does. Check whether a rewrite removed it.</>}
         {r.status === "unproven" && <>The posting asks for this (&ldquo;{r.postingPhrase}&rdquo;) and nothing on your resume shows it. Don&apos;t add it unless it&apos;s true; address it in a cover letter or interview instead.</>}
       </p>
       {r.status === "different" && r.fact && !locked && editing !== `scr-${r.fact.id}` && (
-        <Button variant="outline" size="sm" onClick={() => { setEditing(`scr-${r.fact!.id}`); setDraft(r.fact!.text); }}>Edit this line</Button>
+        <Button variant="tertiary" size="sm" onClick={() => { setEditing(`scr-${r.fact!.id}`); setDraft(r.fact!.text); }}>Edit this line</Button>
       )}
       {r.fact && editing === `scr-${r.fact.id}` && (
         <div className="space-y-1">
-          <p className="text-[11px] text-stone-500">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
+          <p className="text-[11px] text-muted-foreground">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
           <Textarea aria-label="Edit line" className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
           <div className="flex gap-2">
             <Button size="sm" disabled={saving} onClick={() => saveLine(r.fact!.id, draft)}>{saving ? "Saving & checking…" : "Save as change"}</Button>
-            <Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button variant="tertiary" size="sm" onClick={() => setEditing(null)}>Cancel</Button>
           </div>
         </div>
       )}
@@ -317,7 +317,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       <div className="space-y-4" aria-label="Screening check">
         <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 space-y-2">
           <h2 className="text-sm font-semibold">How a screener sees this version</h2>
-          <p className="text-xs text-stone-500">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
+          <p className="text-xs text-muted-foreground">Applicant-tracking systems and AI screeners match your resume against the posting. Nobody outside knows their exact scoring, but matching the posting&apos;s own words, where true, helps both machines and recruiters. This never suggests adding anything you haven&apos;t done.</p>
           <p className="text-sm" data-testid="coverage-summary">
             <b>Must-haves:</b> {count(must, "same")} of {must.length} in their words · {count(must, "different")} related wording · {count(must, "dropped")} dropped · {count(must, "unproven")} not on your resume
           </p>
@@ -325,12 +325,12 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         </section>
         <details className="rounded-2xl border bg-card text-card-foreground shadow-card p-4" data-testid="parser-view">
           <summary className="text-sm font-semibold cursor-pointer">What a parser reads</summary>
-          <p className="text-xs text-stone-500 my-2">
+          <p className="text-xs text-muted-foreground my-2">
             {screening.parsed
               ? `Text pulled from your exported PDF (${new Date(screening.parsed.at).toLocaleString()}). Export again after changing anything.`
               : "Preview of this version as plain text. After you approve and export, this shows the text pulled from the real PDF."}
           </p>
-          <pre className="text-xs whitespace-pre-wrap bg-stone-50 rounded p-3 max-h-[480px] overflow-auto">{screening.parsed?.text ?? docText(preview)}</pre>
+          <pre className="text-xs whitespace-pre-wrap bg-muted rounded p-3 max-h-[480px] overflow-auto">{screening.parsed?.text ?? docText(preview)}</pre>
         </details>
       </div>
     );
@@ -356,8 +356,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   return (
     <div className="space-y-4">
       <Card className="block gap-0 py-0 p-3 flex flex-wrap items-center gap-3 sticky top-0 z-10">
-        <span className="text-sm">{changes.length} changes · {pending} pending · <span className={blocked ? "text-red-700" : ""}>{blocked} unsupported</span></span>
-        {!locked && <Button variant="outline" onClick={() => act({ type: "acceptAllSafe" })}>Accept all changes with no issues</Button>}
+        <span className="text-sm">{changes.length} changes · {pending} pending · <span className={blocked ? "text-danger" : ""}>{blocked} unsupported</span></span>
+        {!locked && <Button variant="secondary" onClick={() => act({ type: "acceptAllSafe" })}>Accept all changes with no issues</Button>}
         {!locked && (
           <Button data-testid="approve" disabled={busy || approveBlockers.length > 0} title={approveBlockers.join(" ")} onClick={async () => {
  setBusy(true); setErr(null);
@@ -372,10 +372,10 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
  try { await api(`/api/versions/${versionId}/export`); router.refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
  }}>{busy ? "Exporting…" : "Export PDF + DOCX"}</Button>
         )}
-        {locked && <Badge variant="outline" className="border-transparent bg-emerald-100 text-emerald-800">Approved — locked</Badge>}
+        {locked && <Badge variant="outline" className="border-transparent bg-success-soft text-success">Approved — locked</Badge>}
         <ol className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Steps" data-testid="steps">
           {STEPS.map((label, n) => (
-            <li key={label} aria-current={step === n + 1 ? "step" : undefined} className={step === n + 1 ? "font-semibold text-primary" : step > n + 1 ? "text-emerald-700" : "text-muted-foreground"}>
+            <li key={label} aria-current={step === n + 1 ? "step" : undefined} className={step === n + 1 ? "font-semibold text-primary" : step > n + 1 ? "text-success" : "text-muted-foreground"}>
               {step > n + 1 ? "✓" : `${n + 1}.`} {label}
             </li>
           ))}
@@ -396,10 +396,10 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           {exports.map((e) => (
             <div key={e.id} className="flex gap-3 items-center">
               <a className="text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
-              <Badge variant="outline" className={`border-transparent ${e.validation.ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{e.validation.ok ? "validated" : "validation failed"}</Badge>
-              {e.pageCount != null && <span className="text-xs text-stone-500">{e.pageCount} pages</span>}
-              {e.validation.missing.length > 0 && <span className="text-xs text-red-700">missing: {e.validation.missing.join(", ")}</span>}
-              {e.validation.warnings.map((w, i) => <span key={i} className="text-xs text-amber-700">{w}</span>)}
+              <Badge variant="outline" className={`border-transparent ${e.validation.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{e.validation.ok ? "validated" : "validation failed"}</Badge>
+              {e.pageCount != null && <span className="text-xs text-muted-foreground">{e.pageCount} pages</span>}
+              {e.validation.missing.length > 0 && <span className="text-xs text-danger">missing: {e.validation.missing.join(", ")}</span>}
+              {e.validation.warnings.map((w, i) => <span key={i} className="text-xs text-warning">{w}</span>)}
             </div>
           ))}
         </Card>
@@ -414,7 +414,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       </Tabs>
       {view === "changes" && (
         <div className="space-y-4" aria-label="Changes only">
-          {changes.length === 0 && <p className="text-sm text-stone-500">No changes proposed. The tailored resume is identical to the original.</p>}
+          {changes.length === 0 && <p className="text-sm text-muted-foreground">No changes proposed. The tailored resume is identical to the original.</p>}
           {textChanges.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold">Wording changes ({textChanges.length})</h2>
@@ -422,15 +422,15 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
                 {judged ? (
                   <>
                     <b>Read closely: {(tally.blocked ?? 0) + (tally.read ?? 0) + (tally.edited ?? 0)}</b>
-                    {(tally.blocked ?? 0) > 0 && <span className="text-red-700"> ({tally.blocked} with a problem)</span>}
-                    {" · "}<span className="text-emerald-700">Safe to skim: {tally.skim ?? 0}</span>
-                    <span className="text-xs text-stone-500"> · The judge checks each rewrite against your resume for support, the right job, exact numbers, inflation and meaning. Problems are listed first.</span>
+                    {(tally.blocked ?? 0) > 0 && <span className="text-danger"> ({tally.blocked} with a problem)</span>}
+                    {" · "}<span className="text-success">Safe to skim: {tally.skim ?? 0}</span>
+                    <span className="text-xs text-muted-foreground"> · The judge checks each rewrite against your resume for support, the right job, exact numbers, inflation and meaning. Problems are listed first.</span>
                   </>
                 ) : (
-                  <span className="text-amber-700">No judge review on this draft. Read every wording change.</span>
+                  <span className="text-warning">No judge review on this draft. Read every wording change.</span>
                 )}
               </p>
-              <p className="text-xs text-stone-500"><del className="bg-red-100 text-red-800">removed</del> · <ins className="bg-emerald-100 text-emerald-900 no-underline">added</ins> · everything else is unchanged from your resume.</p>
+              <p className="text-xs text-muted-foreground"><del className="bg-danger-soft text-danger">removed</del> · <ins className="bg-success-soft text-success no-underline">added</ins> · everything else is unchanged from your resume.</p>
               {textChanges.map((c) => <Fragment key={c.id}>{ChangeCard({ c })}</Fragment>)}
             </section>
           )}
@@ -452,7 +452,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           </p>
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Page size">
             {([["both", "Side by side"], ["tailored", "New only, large"], ["original", "Original only, large"]] as const).map(([k, l]) => (
-              <Button key={k} size="sm" variant={pagesLayout === k ? "default" : "outline"} aria-pressed={pagesLayout === k} onClick={() => setPagesLayout(k)}>{l}</Button>
+              <Button key={k} size="sm" variant={pagesLayout === k ? "default" : "secondary"} aria-pressed={pagesLayout === k} onClick={() => setPagesLayout(k)}>{l}</Button>
             ))}
             <a className="ml-auto text-sm text-primary underline" href={`/api/versions/${versionId}/preview?v=${docStamp}`} target="_blank" rel="noreferrer">Open new PDF ↗</a>
           </div>
@@ -464,8 +464,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       )}
       {view === "full" && (
         <div className="grid grid-cols-2 gap-4">
-          <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4" aria-label="Original resume"><div className="text-xs font-medium text-stone-500 mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
-          <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-stone-500 mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
+          <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4" aria-label="Original resume"><div className="text-xs font-medium text-muted-foreground mb-3">LEFT — ORIGINAL (unchanged)</div>{Doc({ doc: base, side: "left" })}</section>
+          <section className="rounded-2xl border bg-card text-card-foreground shadow-card p-4" aria-label="Tailored resume"><div className="text-xs font-medium text-muted-foreground mb-3">RIGHT — PROPOSED (green = added, red = removed, blue = moved)</div>{Doc({ doc: preview, side: "right" })}</section>
         </div>
       )}
     </div>

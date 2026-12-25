@@ -15,7 +15,7 @@ const LINK = "font-medium text-primary underline underline-offset-4";
 
 function Shell({ title, intro, step, children }: { title: string; intro?: string; /** Shown above the title. */ step?: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgb(107_78_255/0.10),transparent_60%),linear-gradient(to_bottom,#faf9f7,#f3f1ee)]">
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-10">
         <Link href="/" className="mb-6 flex items-center gap-2.5 self-start"><BrandMark /><span className="text-[15px] font-semibold tracking-[-0.02em]">Sprung Back</span></Link>
         <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-card">
@@ -28,7 +28,7 @@ function Shell({ title, intro, step, children }: { title: string; intro?: string
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  return <p role="status" className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{children}</span></p>;
+  return <p role="status" className="flex items-start gap-2 rounded-md border border-success/20 bg-success-soft px-3 py-2 text-sm text-success"><CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{children}</span></p>;
 }
 
 export function PasswordInput({ control, value, onChange, fresh }: { control: ControlProps; value: string; onChange: (v: string) => void; fresh?: boolean }) {
@@ -90,7 +90,7 @@ function Resend({ email }: { email: string }) {
     setState("busy"); setErr(null);
     try { await api("/api/account/resend", "POST", { email }); setState("sent"); } catch (e) { setErr((e as Error).message); setState("idle"); }
   };
-  return <div className="space-y-2">{state === "sent" ? <Note>Sent again. It can take a minute to arrive.</Note> : <Button type="button" variant="outline" disabled={state === "busy"} onClick={send}>{state === "busy" ? "Sending…" : "Send the email again"}</Button>}<ErrorNote text={err} /></div>;
+  return <div className="space-y-2">{state === "sent" ? <Note>Sent again. It can take a minute to arrive.</Note> : <Button type="button" variant="secondary" disabled={state === "busy"} onClick={send}>{state === "busy" ? "Sending…" : "Send the email again"}</Button>}<ErrorNote text={err} /></div>;
 }
 
 export function LoginForm({ confirmed }: { confirmed: boolean }) {
@@ -145,7 +145,7 @@ export function SignupForm({ initialEmail, welcome = false }: { initialEmail: st
         <Button type="submit" className="w-full" disabled={f.busy}>{f.busy ? "Adding your login…" : "Add my login"}</Button>
       </form>
       {welcome ? (
-        <div className="space-y-1 text-center"><Link href={home} className={buttonVariants({ variant: "ghost", className: "w-full" })}>Skip for now</Link><p className="text-[13px] text-muted-foreground">You can add one later from the menu.</p></div>
+        <div className="space-y-1 text-center"><Link href={home} className={buttonVariants({ variant: "tertiary", className: "w-full" })}>Skip for now</Link><p className="text-[13px] text-muted-foreground">You can add one later from the menu.</p></div>
       ) : (
         <div className="space-y-2 text-sm text-muted-foreground"><p>Already have one? <Link href="/login" className={LINK}>Log in</Link></p><p><Link href="/" className={LINK}>Not now</Link></p></div>
       )}

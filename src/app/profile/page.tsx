@@ -27,7 +27,7 @@ export default async function MyProfile() {
         {parts.map((p) => (
           <li key={p.id}>
             <Link href={`#${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-[13px] hover:bg-accent">
-              {p.done ? <Check className="size-3.5 text-emerald-600" aria-hidden /> : <Circle className="size-3.5 text-muted-foreground" aria-hidden />}
+              {p.done ? <Check className="size-3.5 text-success" aria-hidden /> : <Circle className="size-3.5 text-muted-foreground" aria-hidden />}
               {p.label}<span className="sr-only">{p.done ? "(added)" : "(not added yet)"}</span>
             </Link>
           </li>

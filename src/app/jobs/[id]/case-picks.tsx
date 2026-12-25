@@ -25,7 +25,7 @@ function Breakdown({ c }: { c: ScoredCase }) {
 function SentToggle({ on, onToggle, disabled }: { on: boolean; onToggle: () => void; disabled: boolean }) {
   return (
     <button type="button" onClick={onToggle} disabled={disabled} aria-pressed={on}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset transition ${on ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "text-muted-foreground ring-border hover:bg-muted"}`}>
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset transition ${on ? "bg-success-soft text-success ring-success/20" : "text-muted-foreground ring-border hover:bg-muted"}`}>
       {on && <Check className="size-3" />}{on ? "Sent" : "Mark sent"}
     </button>
   );
@@ -51,7 +51,7 @@ export function CasePicksCard({ jobId, picks, caseCount, sent: initialSent, llm,
     <section id="case-studies" className="scroll-mt-6 space-y-4 rounded-2xl border bg-card p-5 shadow-card" aria-label="Case studies to lead with" data-testid="case-picks">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="grid size-8 place-items-center rounded-lg bg-sky-50 text-sky-600"><FolderOpen className="size-4" /></span>
+          <span className="grid size-8 place-items-center rounded-lg bg-info-soft text-info"><FolderOpen className="size-4" /></span>
           <div>
             <h2>Case studies to lead with</h2>
             <p className="text-xs text-muted-foreground">
@@ -63,7 +63,7 @@ export function CasePicksCard({ jobId, picks, caseCount, sent: initialSent, llm,
         {!caseCount ? (
           <Link href="/settings#portfolio" className="text-sm text-primary hover:underline">Import your portfolio first</Link>
         ) : cannot ? <span className="text-xs text-muted-foreground">{cannot}</span> : (
-          <ActionButton url={`/api/jobs/${jobId}/case-picks`} label={picks ? "Re-score" : "Pick case studies (about 3¢)"} busyLabel="Scoring…" variant={picks ? "ghost" : "outline"} testId="pick-cases" />
+          <ActionButton url={`/api/jobs/${jobId}/case-picks`} label={picks ? "Re-score" : "Pick case studies (about 3¢)"} busyLabel="Scoring…" variant={picks ? "tertiary" : "secondary"} testId="pick-cases" />
         )}
       </div>
 
@@ -73,7 +73,7 @@ export function CasePicksCard({ jobId, picks, caseCount, sent: initialSent, llm,
             {picks.picks.map((c, i) => (
               <li key={c.slug} className="rounded-xl border bg-background/60 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-foreground">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium hover:underline">{c.title}<ArrowUpRight className="size-3.5" /></a>
@@ -92,7 +92,7 @@ export function CasePicksCard({ jobId, picks, caseCount, sent: initialSent, llm,
           </ol>
 
           {picks.gap && (
-            <p className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><TriangleAlert className="mt-0.5 size-4 shrink-0" /><span><span className="font-medium">Not covered by your portfolio:</span> {picks.gap}</span></p>
+            <p className="flex gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning"><TriangleAlert className="mt-0.5 size-4 shrink-0" /><span><span className="font-medium">Not covered by your portfolio:</span> {picks.gap}</span></p>
           )}
 
           {picks.others.length > 0 && (
@@ -115,7 +115,7 @@ export function CasePicksCard({ jobId, picks, caseCount, sent: initialSent, llm,
             </details>
           )}
           <p className="text-xs text-muted-foreground">Mark what you actually send. Once a case study has gone out 5 times, its own screen rate starts moving its score.</p>
-          {err && <p className="text-xs text-red-700" role="alert">{err}</p>}
+          {err && <p className="text-xs text-danger" role="alert">{err}</p>}
         </>
       )}
     </section>

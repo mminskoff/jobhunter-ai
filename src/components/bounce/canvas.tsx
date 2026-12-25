@@ -33,13 +33,13 @@ export function Canvas({ view, busy, onBack, backLabel, onClose, onJob, onAsk, o
   return (
     <section aria-label={`Canvas: ${canvasTitle(view)}`} data-testid="bounce-canvas" className="flex min-w-0 flex-1 flex-col bg-background">
       <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
-        <Button variant="ghost" size="sm" className="-ml-2 h-11 lg:hidden" onClick={onClose}><ArrowLeft /> Chat</Button>
+        <Button variant="tertiary" size="sm" className="-ml-2 h-11 lg:hidden" onClick={onClose}><ArrowLeft /> Chat</Button>
         <h2 className="min-w-0 truncate">{canvasTitle(view)}</h2>
         <Button variant="ghost" size="icon" className="ml-auto hidden lg:inline-flex" aria-label="Close canvas" onClick={onClose}><X /></Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-4 py-6 lg:px-8 lg:py-8">
-          {onBack && <Button variant="ghost" size="sm" className="mb-4 -ml-3" onClick={onBack}><ArrowLeft /> {backLabel}</Button>}
+          {onBack && <Button variant="tertiary" size="sm" className="mb-4 -ml-3" onClick={onBack}><ArrowLeft /> {backLabel}</Button>}
           {view.kind === "today" && (
             <ol className="space-y-3">{view.items.map((t, i) => <Today key={`${t.kind}-${t.jobId}-${i}`} item={t} n={i + 1} busy={busy} onJob={onJob} onAsk={onAsk} onChanged={onChanged} />)}</ol>
           )}
@@ -56,7 +56,7 @@ export function Canvas({ view, busy, onBack, backLabel, onClose, onJob, onAsk, o
                         <span className="block text-[15px] font-medium">{a.company}</span>
                         <span className="block text-sm text-muted-foreground">{a.title}</span>
                       </span>
-                      <span className={`max-w-[40%] text-right text-[13px] ${a.due ? "font-medium text-orange-700" : "text-muted-foreground"}`}>{a.note}</span>
+                      <span className={`max-w-[40%] text-right text-[13px] ${a.due ? "font-medium text-warning" : "text-muted-foreground"}`}>{a.note}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
                     </button>
                   </li>
@@ -86,7 +86,7 @@ function Today({ item: t, n, busy, onJob, onAsk, onChanged }: { item: TodayItem;
           {t.kind === "followup" && t.status && <ActionButton url={`/api/applications/${id}`} body={{ status: t.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" onDone={onChanged} />}
           {t.kind === "ready" && id && <Link href={`/jobs/${id}`} className={buttonVariants({ size: "sm" })}>Go to the application</Link>}
           {t.kind === "match" && id && <Button size="sm" onClick={() => onJob(id)}>See how it fits</Button>}
-          {t.kind !== "match" && id && <Button size="sm" variant="outline" onClick={() => onJob(id)}>See the job</Button>}
+          {t.kind !== "match" && id && <Button size="sm" variant="secondary" onClick={() => onJob(id)}>See the job</Button>}
         </div>
       </div>
     </li>
@@ -127,17 +127,17 @@ function Job({ job, busy, onAsk, onOffer }: { job: JobFull; busy: boolean } & Pi
       </div>
       <div className="flex flex-wrap gap-2">
         <Link href={`/jobs/${job.id}`} className={buttonVariants({ size: "sm" })}>Open the full job</Link>
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => onAsk(talking ? `Help me get ready for my next call with ${job.company} about ${job.title}.` : `Is ${job.title} at ${job.company} a good fit for me?`)}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={() => onAsk(talking ? `Help me get ready for my next call with ${job.company} about ${job.title}.` : `Is ${job.title} at ${job.company} a good fit for me?`)}>
           {talking ? "Help me get ready" : "Is it a good fit?"}
         </Button>
-        <Link href={`/jobs/${jobId}/practice`} className={buttonVariants({ size: "sm", variant: "outline" })}>Practice interview</Link>
-        {fresh && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "stage", jobId, stage: "Interested" })}>Save job</Button>}
-        {before && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "resume", jobId })}>Tailor my resume</Button>}
-        {before && !fresh && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "stage", jobId, stage: "Applied" })}>I applied</Button>}
-        {talking && <Button size="sm" variant="outline" onClick={() => onOffer({ do: "prep", jobId })}>Research interviews</Button>}
+        <Link href={`/jobs/${jobId}/practice`} className={buttonVariants({ size: "sm", variant: "secondary" })}>Practice interview</Link>
+        {fresh && <Button size="sm" variant="secondary" onClick={() => onOffer({ do: "stage", jobId, stage: "Interested" })}>Save job</Button>}
+        {before && <Button size="sm" variant="secondary" onClick={() => onOffer({ do: "resume", jobId })}>Tailor my resume</Button>}
+        {before && !fresh && <Button size="sm" variant="secondary" onClick={() => onOffer({ do: "stage", jobId, stage: "Applied" })}>I applied</Button>}
+        {talking && <Button size="sm" variant="secondary" onClick={() => onOffer({ do: "prep", jobId })}>Research interviews</Button>}
       </div>
-      <Points title="On your resume" items={job.have} icon={<Check className="mt-0.5 size-4 shrink-0 text-emerald-700" />} />
-      <Points title="Not found on your resume" items={job.missing} icon={<CircleHelp className="mt-0.5 size-4 shrink-0 text-amber-700" />} />
+      <Points title="On your resume" items={job.have} icon={<Check className="mt-0.5 size-4 shrink-0 text-success" />} />
+      <Points title="Not found on your resume" items={job.missing} icon={<CircleHelp className="mt-0.5 size-4 shrink-0 text-warning" />} />
       <Points title="The posting doesn't say" items={job.unknown} icon={<Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" />} />
     </div>
   );

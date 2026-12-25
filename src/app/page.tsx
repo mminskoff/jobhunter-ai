@@ -1,30 +1,24 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { ArrowRight, Briefcase, Building2, Send, SlidersHorizontal, Sparkles, MessagesSquare } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { CompanyAvatar, FollowUpChip, PageHeader, Stat, ScoreBadge, money } from "@/components/common";
-import { getProfileMeta } from "@/lib/profile/store";
+import { AppStatusBadge, FollowUpChip, money } from "@/components/common";
+import { getProfile, getProfileMeta } from "@/lib/profile/store";
+import type { TodayItem } from "@/lib/bounce/types";
 import { buildJobWhere, parseFilters, withMyLevels } from "@/lib/jobs/filter";
 import { FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
 import { loadFollowUpFlags } from "@/lib/apps/flags";
-import { bulkState } from "@/lib/scout/bulk";
 import { localDate } from "@/lib/text";
 import { ActionButton } from "@/components/client";
-import { AppStatusBadge } from "@/components/common";
-import { BellRing, CalendarClock, CalendarHeart, Users } from "lucide-react";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
 import { fundingByCompany } from "@/lib/companies/funding";
 import { ContactsBadge, FundingBadge } from "@/components/signals";
-import { SearchBox } from "@/components/search-box";
-import { Mail } from "lucide-react";
 import { getSettings } from "@/lib/settings";
 import { searchSummary } from "@/lib/profiles/search";
 import { jobNoun } from "@/lib/profiles/track";
 import { weekLine, weekReview } from "@/lib/review/week";
 import { SearchNow } from "@/components/search-now";
-import { currentProfileId, hostedMode } from "@/lib/profiles/registry";
+import { currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -43,228 +37,197 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const looking = searchSummary(settings);
   const general = settings.track.kind === "general";
   // Job email is only for your own profile on this Mac (never the tester copy).
-  const showMail = !hostedMode() && (await currentProfileId()) === "default";
-  const [companies, verified, errors, jobs, high, applied, interviews, top, meta, nextCount, byStatus] = await Promise.all([
-    prisma.company.count(),
-    prisma.company.count({ where: { verificationStatus: { in: ["verified", "verified_no_matches"] } } }),
-    prisma.company.count({ where: { verificationStatus: { in: ["invalid_board", "feed_error", "rate_limited"] } } }),
+  const profileId = await currentProfileId();
+  const showMail = !hostedMode() && profileId === "default";
+  const fullName = (await getProfile())?.contact.name || otherProfiles().find((p) => p.id === profileId)?.name || "";
+  const firstName = fullName.trim().split(/\s+/)[0];
+  const [jobs, high, applied, best, meta, nextCount, byStatus] = await Promise.all([
     prisma.job.count({ where: buildJobWhere(mine({})) }),
     prisma.job.count({ where: buildJobWhere(mine({ minScore: "75" })) }),
     prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
-    prisma.application.count({ where: { status: { in: ["Recruiter Screen", "Interviewing"] } } }),
     prisma.job.findMany({
       where: NEXT_BEST,
       orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }],
-      take: 10,
+      take: 40,
     }),
     getProfileMeta(),
     prisma.job.count({ where: NEXT_BEST }),
     prisma.application.groupBy({ by: ["status"], _count: true }),
   ]);
+  // The same job posted in several cities shows once.
+  const top = best.filter((j, i) => best.findIndex((o) => o.companyName === j.companyName && o.title === j.title) === i).slice(0, 5);
   const active = await prisma.application.findMany({
     where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing"] } },
     include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
   });
   const [due, week] = await Promise.all([loadFollowUpFlags(), weekReview()]);
   const flaggedJobs = new Map((await prisma.job.findMany({ where: { id: { in: due.map((d) => d.jobId) } }, select: { id: true, title: true, companyName: true } })).map((j) => [j.id, j]));
-  const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 5, include: { job: { select: { id: true, title: true, companyName: true } } } });
+  const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 3, include: { job: { select: { id: true, title: true, companyName: true } } } });
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [newToday, bulk] = await Promise.all([
-    prisma.job.count({ where: { AND: [buildJobWhere(mine({ minScore: "60" })), { discoveredAt: { gte: since } }] } }),
-    bulkState(),
-  ]);
+  const newToday = await prisma.job.count({ where: { AND: [buildJobWhere(mine({ minScore: "60" })), { discoveredAt: { gte: since } }] } });
   // Referral leads: strong matches you haven't applied to, at companies where you know someone.
-  const [knownCompanies, funding, connCount] = await Promise.all([companiesWithContacts(), fundingByCompany(), prisma.connection.count()]);
+  const [knownCompanies, funding] = await Promise.all([companiesWithContacts(), fundingByCompany()]);
   const leads = knownCompanies.length
     ? await prisma.job.findMany({
         where: { AND: [NEXT_BEST, buildJobWhere(mine({ minScore: "75" })), { companyName: { in: knownCompanies } }] },
         orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }],
-        take: 6,
+        take: 4,
       })
     : [];
   const contacts = await contactsByCompany([...top, ...leads].map((j) => j.companyName));
   const interviewing = active.filter((a) => a.status !== "Applied");
   const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
+  const [next, ...later] = week.next;
+  const then = later.filter((t, i) => t.title !== next?.title && later.findIndex((o) => o.title === t.title) === i);
+  const restDue = due.filter((d) => d.jobId !== (next?.kind === "followup" ? next.jobId : null) && flaggedJobs.has(d.jobId));
+  const stages = PIPELINE.filter((s) => countOf(s) > 0);
+  const searchHref = general ? "/looking-for" : "/settings#search-terms";
   return (
-    <div className="max-w-6xl">
-      <PageHeader
-        title="Overview"
-        description={<>Find a strong match, tailor your resume from real facts, then apply. {meta?.sourceFile ? <>Resume: <span className="text-foreground">{meta.sourceFile}</span></> : <Link className="text-primary underline" href="/studio">Import your resume to start</Link>}</>}
-        actions={<Link href="/jobs?minScore=75" className={buttonVariants()}><Sparkles /> Browse high matches</Link>}
-      />
-      <SearchBox size="lg" className="mb-4" />
-      <section aria-label="What you're looking for" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="looking-for">
-        <SlidersHorizontal className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
-        <p className="min-w-0 flex-1 text-[14px]"><span className="text-muted-foreground">Looking for </span><span className="font-medium">{looking.roles}</span>{looking.details && <span className="block text-[13px] text-muted-foreground">{looking.details}</span>}</p>
-        <Link href={general ? "/looking-for" : "/settings#search-terms"} className={buttonVariants({ variant: "outline", size: "sm" })}>Change<span className="sr-only"> what you&apos;re looking for</span></Link>
-      </section>
+    <div className="mx-auto max-w-4xl space-y-10">
+      <header className="space-y-2">
+        <h1>{firstName ? `Hi, ${firstName}` : "Overview"}</h1>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted-foreground" aria-label="Your numbers">
+          <Count n={jobs} label={`open ${noun} jobs`} href="/jobs" />
+          <Count n={high} label="strong matches" href="/jobs?minScore=75" />
+          <Count n={applied} label="applied" href="/applications?status=Applied" />
+          {newToday > 0 && <Count n={newToday} label="new today" href={`/jobs?minScore=60&since=${localDate(since)}`} />}
+        </ul>
+        <div className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground" data-testid="looking-for">
+          <p className="min-w-0">Looking for <span className="text-foreground">{looking.roles}</span>{looking.details && <>. {looking.details}</>}</p>
+          <Link href={searchHref} className="font-medium text-primary hover:underline">Change<span className="sr-only"> what you&apos;re looking for</span></Link>
+        </div>
+      </header>
+
       {(sp.welcome || sp.updated || (general && jobs === 0)) && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3.5" data-testid="welcome-banner">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted px-5 py-4" data-testid="welcome-banner">
           <div>
             <div className="text-[15px] font-semibold">{sp.welcome ? "You're all set. Your first search is running." : sp.updated ? "Saved. We're searching with your new choices." : `No ${noun} jobs yet.`}</div>
-            <p className="text-[13px] text-muted-foreground">
-              New matches show up here as they&apos;re found and scored. This can take a few minutes.
-            </p>
+            <p className="text-[13px] text-muted-foreground">New matches show up here as they&apos;re found and scored. This can take a few minutes.</p>
           </div>
           <SearchNow watch label="Search again" />
         </div>
       )}
 
-      {byStatus.some((c) => c.status !== "Discovered") && (
-        <section aria-label="Your week" className="mb-5 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card" data-testid="week-card">
-          <CalendarHeart className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
-          <p className="min-w-0 flex-1 text-[14px]"><span className="font-medium">{weekLine(week)}</span><span className="block text-[13px] text-muted-foreground">Last 7 days: {week.sent.length} sent, {week.heard.length} heard back{week.letGo.length > 0 && `, ${week.letGo.length} okay to let go`}</span></p>
-          <Link href="/review" className={buttonVariants({ variant: "outline", size: "sm" })}>Friday review</Link>
+      {/* The one card on the page: a single thing to do next. */}
+      <section aria-label="Do this next" className="rounded-2xl border p-5 sm:p-6" data-testid="do-next">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            <p className="text-[13px] text-muted-foreground">Do this next</p>
+            <h2 className="mt-1 text-lg">{next ? next.title : meta?.sourceFile ? "You're all caught up" : "Add your resume"}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{next ? next.note : meta?.sourceFile ? "Look through your jobs, or take the rest of the day off." : "We use it to score jobs and to tailor what you send."}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {next?.kind === "followup" && next.jobId && <ActionButton url={`/api/applications/${next.jobId}`} body={{ status: next.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" variant="secondary" className="h-9 px-4" testId={`followed-up-${next.jobId}`} />}
+            <Link href={next ? nextHref(next) : meta?.sourceFile ? "/jobs" : "/studio"} className={buttonVariants()}>{next ? NEXT_LABEL[next.kind] : meta?.sourceFile ? "See jobs" : "Add resume"}</Link>
+          </div>
+        </div>
+        {then.length > 0 && (
+          <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">Then: {then.map((t, i) => <span key={`${t.kind}-${t.jobId}-${i}`}>{i > 0 && ", "}<Link href={nextHref(t)} className="text-foreground underline-offset-4 hover:underline">{t.title.charAt(0).toLowerCase() + t.title.slice(1)}</Link></span>)}</p>
+        )}
+      </section>
+
+      <Rows title="Best jobs for you" more={nextCount > 0 && <Link href="/jobs?minScore=60" className={MORE}>See all {nextCount}</Link>}>
+        {top.length === 0 ? (
+          <li className="py-4 text-sm text-muted-foreground">
+            No scored jobs yet. {general ? <Link className="text-primary underline" href="/settings#job-sources">Search for jobs</Link> : <Link className="text-primary underline" href="/companies">Refresh company feeds</Link>} or <Link className="text-primary underline" href="/jobs/new">add a job</Link>.
+          </li>
+        ) : top.map((j) => (
+          <Row key={j.id} href={`/jobs/${j.id}`} title={j.title} note={[j.companyName, j.location ?? "Location unknown", j.salaryMin || j.salaryMax ? money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency) : ""].filter(Boolean).join(" · ")}
+            extra={(funding.has(j.companyName) || contacts.has(j.companyName)) && <span className="mt-1.5 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} />}</span>}>
+            <MatchDot score={j.matchScore} />
+          </Row>
+        ))}
+      </Rows>
+
+      {stages.length > 0 && (
+        <section aria-label="Pipeline">
+          <SectionTitle title="Your applications" more={<Link href="/applications" className={MORE}>Open tracker</Link>} />
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 border-t py-4 text-sm text-muted-foreground">
+            {stages.map((s) => <Count key={s} n={countOf(s)} label={s} href={`/applications?status=${encodeURIComponent(s)}`} />)}
+          </ul>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t pt-4 text-sm" data-testid="week-card">
+            <p>{weekLine(week)} <span className="text-muted-foreground">Last 7 days: {week.sent.length} sent, {week.heard.length} heard back{week.letGo.length > 0 && `, ${week.letGo.length} okay to let go`}.</span></p>
+            <Link href="/review" className={MORE}>Friday review</Link>
+          </div>
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={`Open ${noun} jobs`} value={jobs} href="/jobs" icon={<Briefcase />} hint={newToday ? `${newToday} new good matches in the last day` : "In your locations"} />
-        <Stat label="High matches" value={high} href="/jobs?minScore=75" icon={<Sparkles />} hint="Scoring 75 or more" />
-        <Stat label="Applied" value={applied} href="/applications?status=Applied" icon={<Send />} tone="good" hint="Including later stages" />
-        <Stat label="Screens & interviews" value={interviews} href="/applications?status=Interviewing" icon={<MessagesSquare />} tone="good" />
-      </div>
-
-      <Card className="mt-4 gap-0 overflow-hidden py-0" aria-label="Pipeline">
-        <div className="flex items-center justify-between border-b px-5 py-3">
-          <h2>Pipeline</h2>
-          <Link href="/applications" className="text-[13px] text-muted-foreground hover:text-foreground">Open tracker →</Link>
-        </div>
-        <ol className="grid grid-cols-4 gap-px bg-border lg:grid-cols-7">
-          {PIPELINE.map((s) => (
-            <li key={s}>
-              <Link href={`/applications?status=${encodeURIComponent(s)}`} className="block h-full bg-card px-4 py-3 transition-colors hover:bg-stone-50">
-                <div className={`text-xl font-semibold tabular-nums ${countOf(s) ? "text-foreground" : "text-stone-300"}`}>{countOf(s)}</div>
-                <div className="mt-0.5 text-xs leading-tight text-muted-foreground">{s}</div>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </Card>
-
-      <div className="mt-4 grid gap-4 *:min-w-0 lg:grid-cols-3">
-        <Card className="gap-0 py-0 lg:col-span-2">
-          <div className="flex items-center justify-between border-b px-5 py-3">
-            <div>
-              <h2>Next best jobs to work on</h2>
-              <p className="text-xs text-muted-foreground" data-testid="next-best-count">Top {top.length} of {nextCount} {noun} jobs scoring 60+ that you haven&apos;t started</p>
-            </div>
-            <Link href="/jobs?minScore=60" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary">See all {nextCount} <ArrowRight className="size-3.5" /></Link>
-          </div>
-          {top.length === 0 ? (
-            <p className="p-5 text-sm text-muted-foreground">
-              No scored jobs yet. {general ? <Link className="underline" href="/settings#job-sources">Search for jobs</Link> : <Link className="underline" href="/companies">Refresh company feeds</Link>} or <Link className="underline" href="/jobs/new">add a job</Link>.
-            </p>
-          ) : (
-            <ul className="divide-y">
-              {top.map((j) => (
-                <li key={j.id}>
-                  <Link href={`/jobs/${j.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-stone-50">
-                    <CompanyAvatar name={j.companyName} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{j.title}</div>
-                      <div className="truncate text-xs text-muted-foreground">{j.companyName} · {j.location ?? "Location unknown"} · {j.remoteType}</div>
-                      {(funding.has(j.companyName) || contacts.has(j.companyName)) && <div className="mt-1 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} />}</div>}
-                    </div>
-                    <div className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:block">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</div>
-                    <ScoreBadge score={j.matchScore} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <div className="space-y-4">
-          {showMail && <Card className="gap-0 py-0" aria-label="Latest job email" data-testid="latest-emails">
-            <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
-              <span className="flex items-center gap-2"><Mail className="size-4 text-primary" /><h2>Latest job email</h2></span>
-              <Link href="/inbox" className="text-sm text-primary hover:underline">Inbox →</Link>
-            </div>
-            {latestEmails.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">No job email yet. <Link className="text-primary underline" href="/inbox">Check your inbox</Link>.</p>
-            ) : (
-              <ul className="divide-y">
-                {latestEmails.map((e) => (
-                  <li key={e.id}>
-                    <Link href={e.job ? `/jobs/${e.job.id}#emails` : "/inbox"} className="block px-5 py-3 hover:bg-muted/40">
-                      <span className="block truncate text-sm font-medium">{e.subject || "(no subject)"}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{e.job?.companyName ?? e.fromName} · {e.sentAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}{e.kind !== "other" ? ` · ${{ interview: "Interview", canceled: "Canceled", rejection: "Rejection", next_steps: "Next steps", applied: "Application received" }[e.kind] ?? ""}` : ""}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>}
-          <Card className="gap-0 py-0" aria-label="Referral leads" data-testid="referral-leads">
-            <div className="flex items-center gap-2 border-b px-5 py-3"><Users className="size-4 text-primary" /><h2>Referral leads</h2></div>
-            {connCount === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">Know someone at one of these companies? Open the job and add them under <b>Who you know here</b>. Strong matches where you know someone show up in this list.</p>
-            ) : leads.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">None of the people you&apos;ve saved work at companies with an open job scoring 75+ that you haven&apos;t applied to.</p>
-            ) : (
-              <ul className="divide-y">
-                {leads.map((j) => (
-                  <li key={j.id}>
-                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
-                      <span className="min-w-0"><span className="block truncate text-sm font-medium">{j.title}</span><span className="text-xs text-muted-foreground">{j.companyName} · you know {contacts.get(j.companyName)?.length ?? 0}</span></span>
-                      <ScoreBadge score={j.matchScore} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card className="gap-0 py-0" aria-label="Follow-ups" data-testid="followups">
-            <div className="flex items-center gap-2 border-b px-5 py-3"><BellRing className="size-4 text-primary" /><h2>Follow-ups</h2>{due.length > 6 && <Link href="/applications?flag=1" className="ml-auto text-xs text-muted-foreground hover:text-foreground">All {due.length} →</Link>}</div>
-            {due.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">Nothing to follow up. A flag appears a week after you apply (5 days during interviews) if nothing has changed, or flag any job yourself.</p>
-            ) : (
-              <ul className="divide-y">
-                {due.slice(0, 6).map((f) => {
-                  const j = flaggedJobs.get(f.jobId);
-                  if (!j) return null;
-                  return (
-                    <li key={f.jobId} className="space-y-1.5 px-5 py-3">
-                      <Link href={`/jobs/${f.jobId}`} className="block text-sm font-medium hover:text-primary">{j.title}</Link>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><FollowUpChip compact kind={f.kind} quietDays={f.quietDays} />{j.companyName} · {f.status}</div>
-                      <ActionButton url={`/api/applications/${f.jobId}`} body={{ status: f.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" variant="outline" testId={`followed-up-${f.jobId}`} />
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-          <Card className="gap-0 py-0" aria-label="Interviews">
-            <div className="flex items-center gap-2 border-b px-5 py-3"><CalendarClock className="size-4 text-primary" /><h2>In interviews</h2></div>
-            {interviewing.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted-foreground">No screens or interviews yet. When one is scheduled, set the job&apos;s status and open its interview prep.</p>
-            ) : (
-              <ul className="divide-y">
-                {interviewing.map((a) => (
-                  <li key={a.jobId}>
-                    <Link href={`/jobs/${a.jobId}#prep`} className="flex items-center justify-between gap-2 px-5 py-3 hover:bg-stone-50">
-                      <span className="min-w-0"><span className="block truncate text-sm font-medium">{a.job.title}</span><span className="text-xs text-muted-foreground">{a.job.companyName} · open interview prep</span></span>
-                      <AppStatusBadge status={a.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card className="gap-3 p-5">
-            <h2>Company feeds</h2>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Companies tracked</span><Link href="/companies" className="font-medium tabular-nums">{companies}</Link></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Verified feeds</span><Link href="/companies?status=verified" className="font-medium tabular-nums">{verified}</Link></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Feeds with errors</span><Link href="/companies?status=errors" className={`font-medium tabular-nums ${errors ? "text-orange-600" : ""}`}>{errors}</Link></div>
-            </div>
-            <p className="text-xs text-muted-foreground" data-testid="last-refresh">{bulk ? (bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total}` : `Last refreshed ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${bulk.newJobs} new jobs`) : "Not refreshed yet"}</p>
-            {newToday > 0 && <Link href={`/jobs?minScore=60&since=${localDate(since)}`} className="text-xs font-medium text-primary">See {newToday} new good matches →</Link>}
-            <Link href="/companies" className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })}><Building2 /> Manage companies</Link>
-          </Card>
-        </div>
+      {/* These only show up when there is something in them. */}
+      <div className="grid gap-10 *:min-w-0 empty:hidden md:grid-cols-2">
+        {interviewing.length > 0 && (
+          <Rows title="In interviews">
+            {interviewing.map((a) => <Row key={a.jobId} href={`/jobs/${a.jobId}#prep`} title={a.job.companyName} note={a.job.title}><AppStatusBadge status={a.status} /></Row>)}
+          </Rows>
+        )}
+        {restDue.length > 0 && (
+          <Rows title="Follow-ups" testId="followups" more={restDue.length > 4 && <Link href="/applications?flag=1" className={MORE}>See all {due.length}</Link>}>
+            {restDue.slice(0, 4).map((f) => {
+              const j = flaggedJobs.get(f.jobId)!;
+              return <Row key={f.jobId} href={`/jobs/${f.jobId}`} title={j.companyName} note={j.title}><FollowUpChip compact kind={f.kind} quietDays={f.quietDays} /></Row>;
+            })}
+          </Rows>
+        )}
+        {leads.length > 0 && (
+          <Rows title="People you know" testId="referral-leads">
+            {leads.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={j.companyName} note={j.title}><span className="text-[13px] text-muted-foreground">You know {contacts.get(j.companyName)?.length ?? 0}</span></Row>)}
+          </Rows>
+        )}
+        {showMail && latestEmails.length > 0 && (
+          <Rows title="Latest job email" testId="latest-emails" more={<Link href="/inbox" className={MORE}>Inbox</Link>}>
+            {latestEmails.map((e) => <Row key={e.id} href={e.job ? `/jobs/${e.job.id}#emails` : "/inbox"} title={e.subject || "(no subject)"} note={[e.job?.companyName ?? e.fromName, EMAIL_KIND[e.kind]].filter(Boolean).join(" · ")}><span className="text-[13px] text-muted-foreground tabular-nums">{e.sentAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></Row>)}
+          </Rows>
+        )}
       </div>
     </div>
+  );
+}
+
+const MORE = "shrink-0 text-sm font-medium text-primary hover:underline";
+const EMAIL_KIND: Record<string, string> = { interview: "Interview", canceled: "Canceled", rejection: "Rejection", next_steps: "Next steps", applied: "Application received" };
+const NEXT_LABEL: Record<TodayItem["kind"], string> = { call: "Get ready", followup: "Open the job", ready: "Finish applying", match: "See the job" };
+const nextHref = (t: TodayItem) => (!t.jobId ? "/inbox" : t.kind === "call" ? `/jobs/${t.jobId}#prep` : `/jobs/${t.jobId}`);
+
+function Count({ n, label, href }: { n: number; label: string; href: string }) {
+  return <li><Link href={href} className="hover:text-foreground"><span className="font-semibold text-foreground tabular-nums">{n}</span> {label}</Link></li>;
+}
+
+function SectionTitle({ title, more }: { title: string; more?: React.ReactNode }) {
+  return <div className="flex items-baseline justify-between gap-4 pb-3"><h2>{title}</h2>{more}</div>;
+}
+
+/** A titled list of plain rows with thin lines between them, used instead of a card. */
+function Rows({ title, more, testId, children }: { title: string; more?: React.ReactNode; testId?: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} data-testid={testId}>
+      <SectionTitle title={title} more={more} />
+      <ul className="divide-y border-t">{children}</ul>
+    </section>
+  );
+}
+
+function Row({ href, title, note, extra, children }: { href: string; title: string; note: string; extra?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="group flex items-center justify-between gap-4 py-3.5">
+        <span className="min-w-0">
+          <span className="block truncate text-[15px] font-medium group-hover:underline group-hover:underline-offset-4">{title}</span>
+          <span className="block truncate text-sm text-muted-foreground">{note}</span>
+          {extra}
+        </span>
+        <span className="shrink-0">{children}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** The match in words, with the score. The dot is filled for a strong match, so it doesn't rely on color. */
+function MatchDot({ score }: { score: number | null }) {
+  const strong = (score ?? 0) >= 75;
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-muted-foreground" title="Match score (helps you choose, not a prediction)">
+      <span aria-hidden className={`size-2 rounded-full ${strong ? "bg-primary" : "border-2 border-primary"}`} />
+      <span>{strong ? "Strong" : "Good"}<span className="hidden sm:inline"> match</span></span>
+      <span className="w-6 text-right tabular-nums">{score}</span>
+    </span>
   );
 }

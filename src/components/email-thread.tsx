@@ -19,7 +19,7 @@ export function EmailThread({ emails }: { emails: JobEmail[] }) {
   return (
     <section id="emails" data-testid="email-thread" className="rounded-2xl border bg-card p-5 text-sm scroll-mt-4">
       <div className="mb-3 flex items-center gap-2">
-        <Mail className="size-4 text-primary" />
+        <Mail className="size-4 text-muted-foreground" />
         <h2>Emails</h2>
         <span className="text-xs text-muted-foreground">{emails.length}</span>
       </div>
@@ -46,7 +46,7 @@ export function EmailItem({ e, job }: { e: JobEmail; job?: { id: string; title: 
             </span>
             {e.summary && <span className="mt-1 block text-[13px] text-foreground/80">{e.summary}</span>}
             {e.meetingStart && (
-              <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-violet-700">
+              <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-accent-foreground">
                 <CalendarCheck className="size-3.5" />
                 {when(e.meetingStart)}
                 {e.calendarStatus === "added" ? " · on your calendar" : e.calendarStatus === "failed" ? " · couldn't add to Calendar" : e.calendarStatus === "canceled" ? " · removed from calendar" : ""}

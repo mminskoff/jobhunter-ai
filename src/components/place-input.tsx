@@ -69,7 +69,7 @@ export function PlaceInput({ control, value, onChange, onBlur, className, ...res
           else if (e.key === "Escape") { e.preventDefault(); close(); }
         }}
       />
-      <ul id={listId} role="listbox" aria-label="Places" hidden={!showing} className="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-lg">
+      <ul id={listId} role="listbox" aria-label="Places" hidden={!showing} className="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-border bg-card p-1 shadow-lg">
         {items.map((label, i) => (
           <li
             key={label}

@@ -71,9 +71,9 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
       </span>
       {pages > 1 && (
         <span className="flex items-center gap-2">
-          {pageNo > 1 ? <Link href={pageHref(pageNo - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>← Previous</Link> : <span className={buttonVariants({ variant: "outline", size: "sm", className: "pointer-events-none opacity-40" })}>← Previous</span>}
+          {pageNo > 1 ? <Link href={pageHref(pageNo - 1)} className={buttonVariants({ variant: "secondary", size: "sm" })}>← Previous</Link> : <span className={buttonVariants({ variant: "secondary", size: "sm", className: "pointer-events-none opacity-40" })}>← Previous</span>}
           <span className="tabular-nums text-muted-foreground">Page {pageNo} of {pages}</span>
-          {pageNo < pages ? <Link href={pageHref(pageNo + 1)} className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="next-page">Next →</Link> : <span className={buttonVariants({ variant: "outline", size: "sm", className: "pointer-events-none opacity-40" })}>Next →</span>}
+          {pageNo < pages ? <Link href={pageHref(pageNo + 1)} className={buttonVariants({ variant: "secondary", size: "sm" })} data-testid="next-page">Next →</Link> : <span className={buttonVariants({ variant: "secondary", size: "sm", className: "pointer-events-none opacity-40" })}>Next →</span>}
         </span>
       )}
     </nav>
@@ -104,7 +104,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     const q = p.toString();
     return q ? `/jobs?${q}` : "/jobs";
   };
-  const chip = (active: boolean) => `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`;
+  const chip = (active: boolean) => `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${active ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground/80 ring-border hover:bg-accent"}`;
   // Levels add up: Senior and Principal shows both.
   const anyLevel = settings.track.levels?.length ? chipHref({ seniority: "any" }, false) : chipHref({ seniority: "" }, true);
   const levelHref = (l: Seniority) => {
@@ -132,7 +132,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         actions={
           <>
             <SearchNow label="Refresh jobs" watch={Boolean(refresh?.running)} updated={lastRun ? timeAgo(lastRun) : undefined} />
-            <Link href="/jobs/new" className={buttonVariants({ variant: "outline" })}><Plus /> Add job</Link>
+            <Link href="/jobs/new" className={buttonVariants({ variant: "secondary", size: "sm" })}><Plus /> Add job</Link>
           </>
         }
       />
@@ -163,8 +163,8 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
             <Label htmlFor="sort" className={field}>Sort by</Label>
             <NativeSelect id="sort" name="sort" defaultValue={f.sort}><option value="score">Best match</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="company">Company</option><option value="title">Role</option><option value="status">Furthest along</option></NativeSelect>
           </div>
-          <Button>Search</Button>
-          <Link href="/jobs" className={buttonVariants({ variant: "ghost" })}>Reset</Link>
+          <Button variant="secondary">Search</Button>
+          <Link href="/jobs" className={buttonVariants({ variant: "tertiary" })}>Reset</Link>
         </div>
         <details className="group mt-2" open={advancedSet}>
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
@@ -221,7 +221,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
             <TableHeader className="bg-muted/50"><TableRow><SortHead k="score" className="w-16">Match</SortHead><SortHead k="title">Role</SortHead><SortHead k="company">Company</SortHead><TableHead>Location</TableHead><SortHead k="salary">Salary</SortHead><SortHead k="status">Status</SortHead><SortHead k="newest">Found</SortHead></TableRow></TableHeader>
             <TableBody>
               {jobs.map((j) => (
-                <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-emerald-50/50 shadow-[inset_3px_0_0_var(--color-emerald-500)]" : ""}`}>
+                <TableRow key={j.id} data-testid="job-row" data-status={j.application?.status ?? "Discovered"} className={`${j.listingStatus === "closed" ? "opacity-50" : ""} ${APPLIED_OR_LATER.has(j.application?.status ?? "") ? "bg-success-soft shadow-[inset_3px_0_0_var(--color-emerald-500)]" : ""}`}>
                   <TableCell className="py-3 align-top"><ScoreBadge score={j.matchScore} /></TableCell>
                   <TableCell className="max-w-96 py-3 align-top whitespace-normal">
                     <Link href={`/jobs/${j.id}`} className="font-medium text-foreground hover:text-primary">{j.title}</Link>

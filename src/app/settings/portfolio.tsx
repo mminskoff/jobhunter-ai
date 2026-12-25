@@ -16,7 +16,7 @@ export function PortfolioPanel({ site, cases, minSends }: { site: string | null;
             {" "}Each job page then picks the 2 that fit best. Importing is free; picking costs about 3¢ per job.
           </p>
         </div>
-        {site && <ActionButton url="/api/portfolio/import" label={cases.length ? "Re-import" : "Import case studies"} busyLabel="Reading your site…" variant={cases.length ? "ghost" : "outline"} testId="import-portfolio" />}
+        {site && <ActionButton url="/api/portfolio/import" label={cases.length ? "Re-import" : "Import case studies"} busyLabel="Reading your site…" variant={cases.length ? "tertiary" : "secondary"} testId="import-portfolio" />}
       </div>
       {cases.length > 0 && (
         <>

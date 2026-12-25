@@ -62,7 +62,7 @@ function Section({ title, note, empty, children }: { title: string; note?: strin
 
 function MaybeLink({ href, children }: { href: string | null; children: React.ReactNode }) {
   const look = "flex items-center gap-3 px-5 py-3";
-  return href ? <Link href={href} className={`${look} group hover:bg-stone-50`}>{children}<ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" /></Link> : <div className={look}>{children}</div>;
+  return href ? <Link href={href} className={`${look} group hover:bg-muted`}>{children}<ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" /></Link> : <div className={look}>{children}</div>;
 }
 
 function Row({ job, children }: { job: ReviewJob; children?: React.ReactNode }) {

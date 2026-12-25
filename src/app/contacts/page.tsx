@@ -11,9 +11,9 @@ const NO_REPLY = /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer|alert
 // Shared mailboxes, not people.
 const SHARED = /^(careers?|jobs|recruiting|recruitment|talent|hr|hiring|apply|applications|team|hello|info)@/i;
 const TONE: Record<string, string> = {
-  hiring: "bg-violet-50 text-violet-700 ring-violet-600/20",
-  design: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  recruiting: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  hiring: "bg-accent text-accent-foreground ring-border",
+  design: "bg-info-soft text-info ring-info/20",
+  recruiting: "bg-success-soft text-success ring-success/20",
   other: "bg-muted text-muted-foreground ring-transparent",
 };
 
@@ -50,7 +50,7 @@ export default async function Contacts() {
       <PageHeader title="Contacts" description="People who can help with the jobs you're pursuing: people you know at those companies, and the people who've emailed you about them." />
 
       <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-card" aria-label="Connections at your companies">
-        <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h2>People you know at companies you&apos;re applying to</h2></div>
+        <div className="flex items-center gap-2"><Users className="size-4 text-muted-foreground" /><h2>People you know at companies you&apos;re applying to</h2></div>
         {connCount === 0 ? (
           <p className="text-sm text-muted-foreground">No one yet. Open a <Link href="/jobs" className="text-primary hover:underline">job</Link> and look for <b>Who you know here</b> to find your LinkedIn connections there and add them.</p>
         ) : companies.length === 0 ? (
@@ -84,7 +84,7 @@ export default async function Contacts() {
       </section>
 
       <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-card" aria-label="People who emailed you">
-        <div className="flex items-center gap-2"><Mail className="size-4 text-primary" /><h2>Recruiters and hiring contacts who emailed you</h2></div>
+        <div className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" /><h2>Recruiters and hiring contacts who emailed you</h2></div>
         {people.size === 0 ? (
           <Empty icon={<Mail className="size-5" />}>No one yet. When you click Check email, people who write to you about a tracked job show up here.</Empty>
         ) : (
