@@ -37,5 +37,5 @@ export function Preview({ stream }: { stream: MediaStream | null }) {
 }
 
 export function Line({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <li className="flex gap-2.5">{ok ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Good" /> : <CircleHelp className="mt-0.5 size-4 shrink-0 text-warning" aria-label="Look at this" />}<span>{children}</span></li>;
+  return <li className="flex gap-3">{ok ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Good" /> : <CircleHelp className="mt-0.5 size-4 shrink-0 text-warning" aria-label="Look at this" />}<span>{children}</span></li>;
 }

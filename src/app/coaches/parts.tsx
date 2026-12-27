@@ -11,7 +11,7 @@ export function ExampleNote() {
   );
 }
 export function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[13px]/5 text-secondary-foreground">{children}</span>;
+  return <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-[13px]/5 text-secondary-foreground">{children}</span>;
 }
 export const ExampleTag = () => <span className="inline-flex shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">Example</span>;
 

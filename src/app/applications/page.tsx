@@ -44,7 +44,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
               {apps.map((a) => (
                 <TableRow key={a.id} data-testid="application-row">
                   <TableCell className="align-top whitespace-normal"><ScoreBadge score={a.job.matchScore} /></TableCell>
-                  <TableCell className="align-top whitespace-normal"><div className="flex items-start gap-2.5"><CompanyAvatar name={a.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/jobs/${a.jobId}`}>{a.job.title}</Link><div className="text-xs text-muted-foreground">{a.job.companyName}{a.appliedAt && <> · applied {daysSince(a.appliedAt)}d ago</>}</div>{flags.get(a.jobId) && <div className="mt-1"><FollowUpChip kind={flags.get(a.jobId)!.kind} quietDays={flags.get(a.jobId)!.quietDays} /></div>}</div></div></TableCell>
+                  <TableCell className="align-top whitespace-normal"><div className="flex items-start gap-3"><CompanyAvatar name={a.job.companyName} /><div><Link className="font-medium hover:text-primary" href={`/jobs/${a.jobId}`}>{a.job.title}</Link><div className="text-xs text-muted-foreground">{a.job.companyName}{a.appliedAt && <> · applied {daysSince(a.appliedAt)}d ago</>}</div>{flags.get(a.jobId) && <div className="mt-1"><FollowUpChip kind={flags.get(a.jobId)!.kind} quietDays={flags.get(a.jobId)!.quietDays} /></div>}</div></div></TableCell>
                   <AppRow jobId={a.jobId} status={a.status} appliedAt={(a.appliedAt ? localDate(a.appliedAt) : "")} notes={a.notes} />
                   <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(a.updatedAt)}</TableCell>
                 </TableRow>

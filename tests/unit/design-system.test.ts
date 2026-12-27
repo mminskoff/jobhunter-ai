@@ -43,6 +43,11 @@ describe("one design system", () => {
     expect(loose).toEqual([]);
   });
 
+  it("gaps are on the 4px steps, with 2 and 6 for tight spots", () => {
+    const off = files.flatMap((f) => (readFileSync(f, "utf8").match(/(?<![\w-])(?:p|m|gap|space|inset|top|right|bottom|left|start|end)[xytblrse]?(?:-[xy])?-(?:[2-9]\.5|\[\d+px\])/g) ?? []).map((c) => `${f}: ${c}`));
+    expect(off).toEqual([]);
+  });
+
   it("the Tab outline is easy to see", () => {
     for (const on of ["background", "muted", "sidebar"]) expect(contrast("ring", on)).toBeGreaterThanOrEqual(3);
   });

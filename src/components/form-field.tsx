@@ -52,7 +52,7 @@ export function FormField({ label, hint, error, required, id, className, childre
 export function FieldGroup({ title, hint, required, error, children }: { title: string; hint?: string; required?: boolean; error?: string; children: React.ReactNode }) {
   const id = useId();
   return (
-    <section role="group" aria-labelledby={`${id}-title`} aria-describedby={error ? `${id}-error` : undefined} data-problem={error ? "true" : undefined} className="space-y-2.5">
+    <section role="group" aria-labelledby={`${id}-title`} aria-describedby={error ? `${id}-error` : undefined} data-problem={error ? "true" : undefined} className="space-y-3">
       <div>
         <h3 className="text-sm font-semibold"><span id={`${id}-title`}>{title}</span>{required !== undefined && <RequiredTag required={required} />}</h3>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}

@@ -148,7 +148,7 @@ function Points({ title, items, icon }: { title: string; items: string[]; icon: 
   return (
     <div className="rounded-2xl border bg-card p-5 shadow-card">
       <h3 className="mb-3 text-[15px]/6 font-semibold">{title}</h3>
-      <ul className="space-y-2 text-sm">{items.map((t) => <li key={t} className="flex gap-2.5">{icon}<span>{t}</span></li>)}</ul>
+      <ul className="space-y-2 text-sm">{items.map((t) => <li key={t} className="flex gap-3">{icon}<span>{t}</span></li>)}</ul>
     </div>
   );
 }

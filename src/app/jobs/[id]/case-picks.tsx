@@ -25,7 +25,7 @@ function Breakdown({ c }: { c: ScoredCase }) {
 function SentToggle({ on, onToggle, disabled }: { on: boolean; onToggle: () => void; disabled: boolean }) {
   return (
     <button type="button" onClick={onToggle} disabled={disabled} aria-pressed={on}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition ${on ? "bg-success-soft text-success ring-success/20" : "text-muted-foreground ring-border hover:bg-muted"}`}>
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset transition ${on ? "bg-success-soft text-success ring-success/20" : "text-muted-foreground ring-border hover:bg-muted"}`}>
       {on && <Check className="size-3" />}{on ? "Sent" : "Mark sent"}
     </button>
   );

@@ -33,10 +33,10 @@ export function PickTime({ name, price, minutes, days, times }: { name: string; 
         <dl className="space-y-2 text-[15px]/6">
           <Fact k="Coach" v={name} /><Fact k="When" v={`${days[day].long}, ${time}`} /><Fact k="Length" v={`${minutes} minutes, by video`} /><Fact k="Price" v={`$${price}`} />
         </dl>
-        <fieldset className="space-y-2.5">
+        <fieldset className="space-y-3">
           <legend className="mb-2 text-sm font-semibold">What can your coach see first?</legend>
           {([["goals", "What you're looking for"], ["resume", "Your resume"], ["practice", "Practice answers you choose"]] as const).map(([k, label]) => (
-            <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[15px]/6"><input type="checkbox" className="size-4 accent-primary" checked={share[k]} onChange={() => setShare({ ...share, [k]: !share[k] })} />{label}</label>
+            <label key={k} className="flex cursor-pointer items-center gap-3 text-[15px]/6"><input type="checkbox" className="size-4 accent-primary" checked={share[k]} onChange={() => setShare({ ...share, [k]: !share[k] })} />{label}</label>
           ))}
           <p className="text-sm text-muted-foreground">Nothing is shared unless you tick it.</p>
         </fieldset>

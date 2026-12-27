@@ -49,7 +49,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors",
+          "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors",
           active ? "bg-sidebar-accent font-medium text-foreground" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
         )}
       >
@@ -66,7 +66,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
   return (
     <nav className="flex w-full shrink-0 flex-col border-b bg-sidebar px-3 py-3 md:sticky md:border-r md:border-b-0 md:top-0 md:h-screen md:w-64 md:py-5" aria-label="Main">
       <div className="flex items-center justify-between md:mb-5">
-      <Link href="/" className="flex items-center gap-2.5 px-2" onClick={() => setOpen(false)}>
+      <Link href="/" className="flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
         <BrandMark />
         <span className="leading-5">
           <span className="block text-base font-semibold tracking-[-0.02em] text-foreground">Sprung Back</span>

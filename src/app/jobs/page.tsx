@@ -65,7 +65,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     return q ? `/jobs?${q}` : "/jobs";
   };
   const Pager = () => (
-    <nav className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]/5" aria-label="Pages">
+    <nav className="flex items-center justify-between gap-3 px-4 py-3 text-[13px]/5" aria-label="Pages">
       <span className="text-muted-foreground" data-testid="showing">
         {count ? `Showing ${skip + 1}–${skip + jobs.length} of ${count}` : "No jobs"}
       </span>
@@ -141,8 +141,8 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
         <div className="flex flex-wrap items-end gap-2">
           <div className="relative min-w-64 flex-1">
             <Label htmlFor="q" className={field}>Search title, company or description</Label>
-            <Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" />
-            <Input id="q" name="q" defaultValue={f.q} className="pl-8" />
+            <Search className="pointer-events-none absolute bottom-0 left-3 h-9 w-4 text-muted-foreground" />
+            <Input id="q" name="q" defaultValue={f.q} className="pl-9" />
           </div>
           <div className="w-40">
             <Label htmlFor="family" className={field}>Role</Label>
@@ -228,7 +228,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
                     <div className="mt-0.5 text-xs text-muted-foreground">{familyLabel(j.roleFamily, settings.roles)}{j.seniority && j.seniority !== "unknown" && ` · ${LEVEL_LABELS[j.seniority as Seniority] ?? j.seniority}`}{j.listingStatus === "closed" && " · closed"}</div>
                   </TableCell>
                   <TableCell className="py-3 align-top whitespace-normal">
-                    <div className="flex items-center gap-2.5"><CompanyAvatar name={j.companyName} /><div><div className="text-sm">{j.companyName}</div><div className="text-xs text-muted-foreground">{j.atsProvider}</div>{(funding.has(j.companyName) || contacts.has(j.companyName)) && <div className="mt-1 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} names={contacts.get(j.companyName)!.map((c) => `${c.firstName} ${c.lastName}`.trim())} />}</div>}</div></div>
+                    <div className="flex items-center gap-3"><CompanyAvatar name={j.companyName} /><div><div className="text-sm">{j.companyName}</div><div className="text-xs text-muted-foreground">{j.atsProvider}</div>{(funding.has(j.companyName) || contacts.has(j.companyName)) && <div className="mt-1 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} names={contacts.get(j.companyName)!.map((c) => `${c.firstName} ${c.lastName}`.trim())} />}</div>}</div></div>
                   </TableCell>
                   <TableCell className="max-w-56 py-3 align-top text-xs whitespace-normal">{j.location ?? "Unknown"}<div className="text-muted-foreground capitalize">{j.remoteType}</div></TableCell>
                   <TableCell className="py-3 align-top text-xs whitespace-nowrap tabular-nums">{money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency)}</TableCell>

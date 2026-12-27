@@ -253,7 +253,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
         {/* Header and progress */}
         <header className="mb-8">
           <div className="mb-5 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <BrandMark />
               <span className="text-[15px]/6 font-semibold tracking-[-0.02em]">Sprung Back</span>
             </div>
@@ -273,7 +273,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <ol className="mt-4 hidden sm:flex">
                 {shown.map((s, i) => (
                   <li key={s} className="relative flex-1">
-                    {i > 0 && <span aria-hidden className={cn("absolute top-3.5 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-secondary-hover")} />}
+                    {i > 0 && <span aria-hidden className={cn("absolute top-4 right-1/2 left-[-50%] h-0.5 transition-colors duration-500", i <= d.step ? "bg-primary" : "bg-secondary-hover")} />}
                     <button
                       type="button"
                       disabled={i > d.step}
@@ -282,7 +282,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                       className={cn("group relative z-10 mx-auto flex flex-col items-center gap-1.5 text-xs transition-colors", i < d.step ? "text-foreground hover:text-primary" : i === d.step ? "font-semibold text-primary" : "text-muted-foreground")}
                     >
                       <span className={cn(
-                        "grid size-7 place-items-center rounded-full text-xs font-semibold tabular-nums transition-all",
+                        "grid size-8 place-items-center rounded-full text-xs font-semibold tabular-nums transition-all",
                         i < d.step ? "bg-primary text-primary-foreground" : i === d.step ? "bg-primary text-primary-foreground ring-4 ring-primary/15" : "border border-border bg-card text-muted-foreground",
                       )}>
                         {i < d.step ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
@@ -376,7 +376,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                       ))}
                     </ul>
                   )}
-                  {d.resume.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{d.resume.skills.slice(0, 12).map((s) => <span key={s} className="rounded-full bg-muted px-2.5 py-0.5 text-xs">{s}</span>)}</div>}
+                  {d.resume.skills.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{d.resume.skills.slice(0, 12).map((s) => <span key={s} className="rounded-full bg-muted px-2 py-0.5 text-xs">{s}</span>)}</div>}
                   {d.resume.unverified > 0 && <p className="mt-3 text-xs text-muted-foreground">{d.resume.unverified} {d.resume.unverified === 1 ? "line wasn't" : "lines weren't"} worded exactly like your file, so they&apos;re marked for you to check later.</p>}
                 </div>
               )}
@@ -419,8 +419,8 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               <div className="space-y-6" role="group" aria-label="Industry" data-problem={problem("industries") ? "true" : undefined}>
                 {groupFields(industries).map(({ group, fields }) => (
                   <section key={group} aria-label={group}>
-                    <h2 className="mb-2.5 text-sm font-semibold text-foreground">{group}</h2>
-                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    <h2 className="mb-3 text-sm font-semibold text-foreground">{group}</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {fields.map((ind) => {
                         const Icon = ICONS[ind.icon] ?? Sparkles;
                         const on = d.industries.includes(ind.id);
@@ -564,7 +564,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     ].filter(Boolean).join(" · "),
                   },
                 ].map((row) => (
-                  <div key={row.label} className="flex items-start gap-4 px-5 py-3.5">
+                  <div key={row.label} className="flex items-start gap-4 px-5 py-4">
                     <div className="w-24 shrink-0 text-[13px]/5 text-muted-foreground">{row.label}</div>
                     <div className="min-w-0 flex-1 text-sm">{row.value || <span className="text-muted-foreground">Not set</span>}</div>
                     <button type="button" onClick={() => go(row.step)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Pencil className="size-3" /> Edit</button>

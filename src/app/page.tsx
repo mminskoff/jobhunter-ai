@@ -208,7 +208,7 @@ function Rows({ title, more, testId, children }: { title: string; more?: React.R
 function Row({ href, title, note, extra, children }: { href: string; title: string; note: string; extra?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="group flex items-center justify-between gap-4 py-3.5">
+      <Link href={href} className="group flex items-center justify-between gap-4 py-4">
         <span className="min-w-0">
           <span className="block truncate text-[15px]/6 font-medium group-hover:underline group-hover:underline-offset-4">{title}</span>
           <span className="block truncate text-sm text-muted-foreground">{note}</span>

@@ -36,7 +36,7 @@ export function ApplyFlow(p: {
           const state = n < step ? "done" : n === step ? "current" : "todo";
           return (
             <li key={label} aria-current={state === "current" ? "step" : undefined}
-              className={`relative flex min-w-36 flex-1 items-center gap-2.5 px-5 py-3.5 ${state === "current" ? "font-semibold text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary" : state === "done" ? "font-medium text-success" : "text-muted-foreground"}`}>
+              className={`relative flex min-w-36 flex-1 items-center gap-3 px-5 py-4 ${state === "current" ? "font-semibold text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary" : state === "done" ? "font-medium text-success" : "text-muted-foreground"}`}>
               <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "current" ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : state === "done" ? "bg-success text-primary-foreground" : "border bg-card"}`}>
                 {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : n}
               </span>

@@ -17,7 +17,7 @@ function Shell({ title, intro, step, children }: { title: string; intro?: string
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-10">
-        <Link href="/" className="mb-6 flex items-center gap-2.5 self-start"><BrandMark /><span className="text-[15px]/6 font-semibold tracking-[-0.02em]">Sprung Back</span></Link>
+        <Link href="/" className="mb-6 flex items-center gap-3 self-start"><BrandMark /><span className="text-[15px]/6 font-semibold tracking-[-0.02em]">Sprung Back</span></Link>
         <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-card">
           <div>{step && <p className="mb-1 text-[13px]/5 font-medium text-primary">{step}</p>}<h1 className="text-[22px]/7 font-semibold tracking-[-0.02em]">{title}</h1>{intro && <p className="mt-1 text-sm text-muted-foreground">{intro}</p>}</div>
           {children}

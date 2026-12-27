@@ -14,7 +14,7 @@ export function Chip({ on, onClick, children, removable }: { on: boolean; onClic
       onClick={onClick}
       aria-pressed={on}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px]/5 font-medium transition-all",
+        "inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[13px]/5 font-medium transition-all",
         on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-border hover:bg-muted",
       )}
     >
@@ -35,7 +35,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn("rounded-full px-3.5 py-1.5 text-[13px]/5 font-medium transition-all", value === o.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+          className={cn("rounded-full px-4 py-1.5 text-[13px]/5 font-medium transition-all", value === o.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
         >
           {o.label}
         </button>

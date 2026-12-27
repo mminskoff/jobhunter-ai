@@ -36,7 +36,7 @@ export function EmailItem({ e, job }: { e: JobEmail; job?: { id: string; title: 
   return (
     <li className="rounded-xl border bg-background/60" data-testid="email-item">
       <details>
-        <summary className="flex cursor-pointer list-none items-start gap-3 px-3.5 py-3">
+        <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3">
           <span className={`mt-0.5 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tone}`}>{label}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{e.subject || "(no subject)"}</span>
@@ -55,10 +55,10 @@ export function EmailItem({ e, job }: { e: JobEmail; job?: { id: string; title: 
             {e.statusChange && <span className="mt-1 block text-xs text-muted-foreground">Status set to {e.statusChange}</span>}
           </span>
         </summary>
-        <pre className="max-h-96 overflow-auto whitespace-pre-wrap border-t px-3.5 py-3 font-sans text-[13px]/5 leading-5 text-foreground/80">{e.body}</pre>
+        <pre className="max-h-96 overflow-auto whitespace-pre-wrap border-t px-4 py-3 font-sans text-[13px]/5 leading-5 text-foreground/80">{e.body}</pre>
       </details>
         {e.meetingStart && e.kind !== "canceled" && (
-          <div className="flex items-center gap-2 border-t px-3.5 py-2.5">
+          <div className="flex items-center gap-2 border-t px-4 py-3">
             <ActionButton url={`/api/mail/${e.id}/calendar`} label={e.calendarStatus === "added" ? "Add to Calendar again" : "Add to Calendar"} busyLabel="Adding…" testId={`add-calendar-${e.id}`} />
             <span className="text-xs text-muted-foreground">{e.meetingStart < new Date() ? "This meeting already happened." : "Opens in your Mac's Calendar app."}</span>
           </div>

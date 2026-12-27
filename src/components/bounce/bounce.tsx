@@ -213,7 +213,7 @@ export function Bounce() {
             {messages.map((m) => (
               <li key={m.id} className={m.from === "you" ? "flex justify-end" : "space-y-3"}>
                 <span className="sr-only">{m.from === "you" ? "You: " : "Bounce: "}</span>
-                {m.text && <p className={cn("text-[15px]/6 leading-6 whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-foreground")}>{m.text}</p>}
+                {m.text && <p className={cn("text-[15px]/6 leading-6 whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-3 text-accent-foreground")}>{m.text}</p>}
                 {m.canvas && <CanvasCard view={m.canvas} showing={canvas === m.canvas} onOpen={() => show(m.canvas!)} />}
                 {m.suggestions?.map((s, i) => {
                   const key = `${m.id}-${i}`;
@@ -234,7 +234,7 @@ export function Bounce() {
               {choices.map((c) => <Button key={c} variant="secondary" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px]/5 whitespace-normal" onClick={() => void press(c)}>{ACTION_LABELS[c]}</Button>)}
             </div>
           )}
-          <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring">
+          <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-4 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring">
             <label htmlFor="bounce-input" className="sr-only">Ask Bounce</label>
             <textarea
               id="bounce-input" ref={input} rows={1} value={text} placeholder="Ask Bounce" maxLength={1000}
