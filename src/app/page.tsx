@@ -17,6 +17,7 @@ import { ContactsBadge, FundingBadge } from "@/components/signals";
 import { getSettings } from "@/lib/settings";
 import { searchSummary } from "@/lib/profiles/search";
 import { jobNoun } from "@/lib/profiles/track";
+import { APPLIED_STATUSES } from "@/lib/types";
 import { weekLine, weekReview } from "@/lib/review/week";
 import { SearchNow } from "@/components/search-now";
 import { currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
@@ -40,7 +41,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const firstName = fullName.trim().split(/\s+/)[0];
   const [posts, applied, meta, byStatus] = await Promise.all([
     listJobs(buildJobWhere(mine({}))),
-    prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
+    prisma.application.count({ where: { status: { in: APPLIED_STATUSES } } }),
     getProfileMeta(),
     prisma.application.groupBy({ by: ["status"], _count: true }),
   ]);
@@ -78,7 +79,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 xl:gap-x-0 xl:divide-x xl:border-y xl:py-4 ${newToday > 0 ? "xl:grid-cols-4" : "xl:grid-cols-3"}`} aria-label="Your numbers">
           <BigCount n={jobs} label={`open ${noun} jobs`} href="/jobs" icon={BriefcaseBusiness} color="bg-info-soft text-info" />
           <BigCount n={high} label="strong matches" href="/jobs?minScore=75" icon={Target} color="bg-primary/10 text-primary" />
-          <BigCount n={applied} label="applied" href="/applications?status=Applied" icon={Send} color="bg-success-soft text-success" />
+          <BigCount n={applied} label="applied" href="/applications?applied=all" icon={Send} color="bg-success-soft text-success" />
           {newToday > 0 && <BigCount n={newToday} label="new today" href={`/jobs?minScore=60&since=${since.toISOString()}`} icon={Clock} color="bg-warning-soft text-warning" />}
         </ul>
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground" data-testid="looking-for">

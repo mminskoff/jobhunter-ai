@@ -301,6 +301,15 @@ test("the same job shows once, and the tracked one is never hidden", async ({ pa
     await expect(page.getByTestId("showing")).toHaveText(new RegExp(`(^|of )${n} jobs?$`));
     await page.goto("/");
   }
+  // "Applied" counts jobs that moved on to an interview too, and opens all of them.
+  expect((await request.post(`/api/applications/${ids[0]}`, { data: { status: "Interviewing" } })).ok()).toBe(true);
+  await page.goto("/");
+  const applied = page.getByRole("list", { name: "Your numbers" }).getByRole("link", { name: /applied$/ });
+  const sent = Number((await applied.innerText()).match(/\d+/)![0]);
+  expect(sent).toBeGreaterThanOrEqual(2);
+  await applied.click();
+  await expect(page.getByRole("link", { name: /^All applied/ })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("application-row")).toHaveCount(sent);
 });
 
 test("the Jobs page works with a keyboard and on a small phone", async ({ page, request }) => {

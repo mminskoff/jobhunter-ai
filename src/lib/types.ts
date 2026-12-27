@@ -202,4 +202,7 @@ export const APPLICATION_STATUSES = [
   "Rejected",
   "Withdrawn",
 ] as const;
+
+/** Sent and still open. The "applied" number on Overview and the "All applied" list both use this, so they match. */
+export const APPLIED_STATUSES = ["Applied", "Recruiter Screen", "Interviewing", "Offer"];
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
