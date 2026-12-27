@@ -63,22 +63,37 @@ const STATUS_LABEL: Record<string, string> = {
   rate_limited: "Rate limited",
   unsupported: "Unsupported ATS",
 };
+const QUIET = "bg-muted text-muted-foreground";
+const PLAIN = "bg-secondary text-foreground";
 const APP_STATUS_TONE: Record<string, string> = {
-  Discovered: "bg-stone-50 text-stone-500 ring-stone-500/15",
-  Interested: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  "Resume Drafted": "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
-  "Ready to Apply": "bg-amber-50 text-amber-800 ring-amber-600/25",
-  Applied: "bg-emerald-600 text-white ring-emerald-700",
-  "Recruiter Screen": "bg-teal-50 text-teal-700 ring-teal-600/25",
-  Interviewing: "bg-violet-50 text-violet-700 ring-violet-600/25",
-  Offer: "bg-emerald-700 text-white ring-emerald-800",
-  Rejected: "bg-rose-50 text-rose-700 ring-rose-600/20",
-  Withdrawn: "bg-stone-100 text-stone-600 ring-stone-500/20",
+  Discovered: QUIET,
+  Interested: PLAIN,
+  "Resume Drafted": PLAIN,
+  "Ready to Apply": PLAIN,
+  Applied: PLAIN,
+  "Recruiter Screen": "bg-info-soft text-info",
+  Interviewing: "bg-info-soft text-info",
+  Offer: "bg-success-soft text-success",
+  Rejected: QUIET,
+  Withdrawn: QUIET,
 };
 
-/** Application stage as a colored pill: Applied and later stages in green so they stand out in lists. */
+/** Application stage as a small pill. Gray for most, blue once someone is talking to you, soft green for an offer. */
 export function AppStatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${APP_STATUS_TONE[status] ?? "bg-muted text-muted-foreground ring-transparent"}`}>{status}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS_TONE[status] ?? QUIET}`}>{status}</span>;
+}
+
+/** The match in words, with the score. The dot is filled for a strong match, so it doesn't rely on color. */
+export function MatchDot({ score }: { score: number | null }) {
+  const strong = (score ?? 0) >= 75, good = (score ?? 0) >= 60;
+  if (score == null) return <span className="text-sm text-muted-foreground">Not scored</span>;
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-muted-foreground" title="Match score (helps you choose, not a prediction)">
+      <span aria-hidden className={`size-2 rounded-full ${strong ? "bg-primary" : good ? "border-2 border-primary" : "border-2 border-muted-foreground"}`} />
+      <span>{strong ? "Strong" : good ? "Good" : "Low"}<span className="hidden sm:inline"> match</span></span>
+      <span className="w-6 text-right tabular-nums">{score}</span>
+    </span>
+  );
 }
 
 /** Follow-up flag: set by hand, or shown automatically once an application has been quiet long enough. */

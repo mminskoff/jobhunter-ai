@@ -240,27 +240,102 @@ test("jobs can be filtered to one or more levels", async ({ page, request }) => 
     expect(r.ok(), await r.text()).toBe(true);
   }
   await page.goto(`/jobs?company=${encodeURIComponent(mark)}`);
+  await settle(page);
   const rows = page.getByTestId("job-row");
+  const filters = page.getByTestId("filters-button");
   const levels = page.getByTestId("levels");
+  const on = page.getByTestId("active-filters");
   await expect(rows).toHaveCount(3);
-  await levels.getByRole("link", { name: /^Senior/ }).click();
-  await expect(rows).toHaveCount(1);
-  await levels.getByRole("link", { name: /^Principal/ }).click();
+  await expect(levels).toBeHidden();
+  await filters.click();
+  await levels.getByRole("checkbox", { name: /^Senior/ }).check();
+  await levels.getByRole("checkbox", { name: /^Principal/ }).check();
+  await page.getByRole("button", { name: "Show jobs" }).click();
   await expect(rows).toHaveCount(2);
   await expect(page).toHaveURL(/seniority=senior(%2C|,)principal/);
-  // The search box keeps the levels.
-  await page.getByRole("button", { name: "Search", exact: true }).last().click();
+  await expect(levels).toBeHidden();
+  await expect(filters).toBeFocused();
+  // Searching keeps the levels, and the levels keep the search.
+  await page.getByLabel("Search jobs", { exact: true }).fill("Principal");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(page).toHaveURL(/seniority=senior/);
+  // Each filter that's on can be cleared by itself.
+  await on.getByRole("link", { name: /“Principal”/ }).click();
   await expect(rows).toHaveCount(2);
-  await levels.getByRole("link", { name: /^Senior/ }).click();
+  await expect(page.getByLabel("Search jobs", { exact: true })).toHaveValue("");
+  await on.getByRole("link", { name: /Senior$/ }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("Principal Product Designer");
-  await page.screenshot({ path: "test-results/levels-jobs.png" });
-  await page.setViewportSize({ width: 390, height: 1000 });
-  await levels.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: "test-results/levels-jobs-phone.png" });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await levels.getByRole("link", { name: "Any level" }).click();
+  await on.getByRole("link", { name: /Principal$/ }).click();
   await expect(rows).toHaveCount(3);
+});
+
+test("the same job shows once, and the tracked one is never hidden", async ({ page, request }) => {
+  const mark = `Repeatco ${Date.now()}`;
+  const ids: string[] = [];
+  for (const [title, location] of [["Senior Product Designer", "Remote - US"], ["Senior Product Designer", "New York, NY"], ["Senior Product Designer", "Jersey City, NJ"], ["Staff Product Designer", "Remote - US"]]) {
+    const r = await request.post("/api/jobs", { data: { title, companyName: mark, location, description: `${title} for our design system. Work with product and engineering on Figma components in the United States.` } });
+    ids.push((await r.json()).id);
+  }
+  const url = `/jobs?company=${encodeURIComponent(mark)}`;
+  const rows = page.getByTestId("job-row");
+  await page.goto(url);
+  await settle(page);
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByTestId("showing")).toHaveText("2 jobs");
+  await page.getByTestId("repeats").click();
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByTestId("showing")).toHaveText("3 jobs");
+  // Applying to one city keeps that one in the list.
+  expect((await request.post(`/api/applications/${ids[2]}`, { data: { status: "Applied" } })).ok()).toBe(true);
+  await page.goto(url);
+  await expect(rows).toHaveCount(2);
+  await expect(page.locator('[data-status="Applied"]')).toContainText("Jersey City, NJ");
+  // Overview's numbers match the lists they open.
+  await page.goto("/");
+  for (const label of [/open .*jobs$/, /strong matches$/]) {
+    const link = page.getByRole("link", { name: label });
+    const n = (await link.innerText()).match(/\d+/)![0];
+    await page.goto((await link.getAttribute("href"))!);
+    await expect(page.getByTestId("showing")).toHaveText(new RegExp(`(^|of )${n} jobs?$`));
+    await page.goto("/");
+  }
+});
+
+test("the Jobs page works with a keyboard and on a small phone", async ({ page, request }) => {
+  const long = "Principal Product Designer, International Telecommunications and Infrastructure Platform";
+  await request.post("/api/jobs", { data: { title: long, companyName: "Longname Test Co", location: "Remote - US", description: `${long}. Lead our design system with engineers in the United States. Figma and accessibility.` } });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/jobs?minScore=1&sort=newest&dir=asc");
+  await settle(page);
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await fits();
+  // A reversed order from an older link still says what it is.
+  await expect(page.getByLabel("Sort by")).toHaveValue("reversed");
+  await page.getByLabel("Search jobs", { exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const filters = page.getByTestId("filters-button");
+  await expect(filters).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("filter-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("filter-panel")).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(filters).toHaveAttribute("aria-expanded", "true");
+  await fits();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Match", { exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("filter-panel")).toBeHidden();
+  await expect(filters).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/jobs\?sort=newest&dir=asc$/);
+  await page.getByLabel("Sort by").selectOption("company");
+  await expect(page).toHaveURL(/\/jobs\?sort=company$/);
+  await expect(page.getByLabel("Sort by")).toHaveValue("company");
 });
 
 test("the sidebar search finds jobs and companies", async ({ page, request }) => {

@@ -19,6 +19,7 @@ export interface JobFilters {
   anyLocation?: boolean; // include jobs scored as outside your locations (hidden by default)
   funding?: "recent" | "any"; // company postings mention a recent round / any venture funding
   known?: boolean; // you have a LinkedIn connection at the company
+  repeats?: boolean; // show every post of a job, not just one (see repeats.ts)
   sort?: SortKey;
   dir?: "asc" | "desc"; // omitted = the column's natural direction (see SORT_DEFAULT_DIR)
 }
@@ -63,6 +64,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     anyLocation: one("anyLocation") === "1",
     funding: one("funding") === "recent" || one("funding") === "any" ? (one("funding") as "recent" | "any") : undefined,
     known: one("known") === "1",
+    repeats: one("repeats") === "1",
     sort: SORT_KEYS.includes(one("sort") as SortKey) ? (one("sort") as SortKey) : "score",
     dir: one("dir") === "asc" || one("dir") === "desc" ? (one("dir") as "asc" | "desc") : undefined,
   };
