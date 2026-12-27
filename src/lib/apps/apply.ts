@@ -28,7 +28,7 @@ export function splitName(name: string): { firstName: string; lastName: string }
 
 export async function applicantDetails(): Promise<Applicant> {
   const [profile, settings] = await Promise.all([getProfile(), getSettings()]);
-  if (!profile) throw new Error("No master profile. Import your resume in Resume Studio first.");
+  if (!profile) throw new Error("Add your resume in My profile first.");
   const c = profile.contact;
   const site = c.website && !/^https?:\/\//.test(c.website) ? `https://${c.website}` : c.website;
   return {

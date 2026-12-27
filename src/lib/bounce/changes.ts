@@ -9,7 +9,7 @@ import { APPLICATION_STATUSES } from "../types";
 import type { Change, Done, Suggestion, Undo } from "./types";
 
 const JobId = z.string().min(1).max(60);
-/** The stages someone sets by hand. "Resume Drafted" and "Ready to Apply" are set by Resume Studio. */
+/** The stages someone sets by hand. "Resume Drafted" and "Ready to Apply" are set by tailoring a resume. */
 export const SETTABLE = ["Interested", "Applied", "Recruiter Screen", "Interviewing", "Offer", "Rejected", "Withdrawn"] as const;
 
 export const ChangeInput = z.discriminatedUnion("do", [

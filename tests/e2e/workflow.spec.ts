@@ -180,6 +180,35 @@ test("company CSV import shows a preview before committing", async ({ page }) =>
   await expect(page.getByTestId("company-row").filter({ hasText: "E2E Board Co" })).toContainText("Not checked yet");
 });
 
+test("the resume, its lines and tailored resumes live in My profile", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Resume Studio" })).toHaveCount(0);
+  await page.goto("/studio"); // an old bookmark
+  await expect(page).toHaveURL(/\/profile#resume$/);
+  await settle(page);
+  // Folded until asked for, and it opens from the keyboard.
+  const lines = page.getByTestId("resume-lines");
+  await expect(lines.getByTestId("fact").first()).toBeHidden();
+  await lines.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(lines.getByTestId("fact").first()).toBeVisible();
+  await lines.getByRole("button", { name: "Add line" }).click();
+  await expect(lines.getByText("Type the line first, then add it.")).toBeVisible();
+  await lines.getByLabel("Add a line").fill("Mentored two junior designers.");
+  await lines.getByRole("button", { name: "Add line" }).click();
+  const mine = lines.getByTestId("fact").filter({ hasText: "Mentored two junior designers." });
+  await expect(mine).toBeVisible();
+  await mine.getByRole("button", { name: /^Edit/ }).click();
+  await lines.getByLabel("Edit this line").fill("Mentored three junior designers.");
+  await lines.getByRole("button", { name: "Save line" }).click();
+  await expect(lines.getByTestId("fact").filter({ hasText: "Mentored three junior designers." })).toBeVisible();
+  // A tailored resume opens its review page.
+  const tailored = page.getByTestId("tailored-resumes");
+  await tailored.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/studio\/\w+/);
+  await expect(page.getByRole("heading", { name: "Review tailored resume" })).toBeVisible();
+});
+
 test("My profile saves your info and feeds the cover letter", async ({ page }) => {
   await page.goto("/profile");
   await settle(page);

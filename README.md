@@ -52,7 +52,7 @@ One orchestrator (`src/lib/orchestrator.ts`) coordinates six modules:
 
 ## Screens
 
-Overview · Jobs (search and filters) · Job detail (guided Apply steps, match explanation, tracking) · Resume review (opens on a changes-only diff with judge verdicts, problems first; tabs for the full side-by-side and the screening check) · Add job · Companies (CSV import with preview, sample download, refresh) · Resume Studio (master profile, side-by-side review) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
+Overview · Jobs (search and filters) · Job detail (guided Apply steps, match explanation, tracking) · Resume review (opens on a changes-only diff with judge verdicts, problems first; tabs for the full side-by-side and the screening check) · Add job · Companies (CSV import with preview, sample download, refresh) · My profile (details, bio, resume and its lines, tailored resumes, cover letter, common answers) · Applications · Settings (weights, title terms, seniority, domains, pay reference, location).
 
 The UI uses [shadcn/ui](https://ui.shadcn.com) components (Radix, new-york style) in `src/components/ui/`, themed through the CSS variables in `src/app/globals.css` (`--primary` is the JobHunter blue). App-specific shared pieces live in `src/components/common.tsx` and `src/components/client.tsx`. Forms that rely on native submission use `NativeSelect` rather than the Radix select. Add a component with `npx shadcn@latest add <name>`.
 
