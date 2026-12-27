@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BriefcaseBusiness, Clock, Send, Target, type LucideIcon } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { buttonVariants } from "@/components/ui/button";
 import { AppStatusBadge, FollowUpChip, ScoreBadge, money } from "@/components/common";
@@ -16,6 +17,7 @@ import { ContactsBadge, FundingBadge } from "@/components/signals";
 import { getSettings } from "@/lib/settings";
 import { searchSummary } from "@/lib/profiles/search";
 import { jobNoun } from "@/lib/profiles/track";
+import { APPLIED_STATUSES } from "@/lib/types";
 import { weekLine, weekReview } from "@/lib/review/week";
 import { SearchNow } from "@/components/search-now";
 import { currentProfileId, hostedMode, otherProfiles } from "@/lib/profiles/registry";
@@ -39,7 +41,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const firstName = fullName.trim().split(/\s+/)[0];
   const [posts, applied, meta, byStatus] = await Promise.all([
     listJobs(buildJobWhere(mine({}))),
-    prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
+    prisma.application.count({ where: { status: { in: APPLIED_STATUSES } } }),
     getProfileMeta(),
     prisma.application.groupBy({ by: ["status"], _count: true }),
   ]);
@@ -72,13 +74,13 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const searchHref = general ? "/looking-for" : "/settings#search-terms";
   return (
     <div className="mx-auto max-w-4xl space-y-10">
-      <header className="space-y-2">
+      <header className="space-y-5">
         <h1>{firstName ? `Hi, ${firstName}` : "Overview"}</h1>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]/6 text-muted-foreground" aria-label="Your numbers">
-          <Count n={jobs} label={`open ${noun} jobs`} href="/jobs" />
-          <Count n={high} label="strong matches" href="/jobs?minScore=75" />
-          <Count n={applied} label="applied" href="/applications?status=Applied" />
-          {newToday > 0 && <Count n={newToday} label="new today" href={`/jobs?minScore=60&since=${since.toISOString()}`} />}
+        <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 xl:gap-x-0 xl:divide-x xl:border-y xl:py-4 ${newToday > 0 ? "xl:grid-cols-4" : "xl:grid-cols-3"}`} aria-label="Your numbers">
+          <BigCount n={jobs} label={`open ${noun} jobs`} href="/jobs" icon={BriefcaseBusiness} color="bg-info-soft text-info" />
+          <BigCount n={high} label="strong matches" href="/jobs?minScore=75" icon={Target} color="bg-primary/10 text-primary" />
+          <BigCount n={applied} label="applied" href="/applications?applied=all" icon={Send} color="bg-success-soft text-success" />
+          {newToday > 0 && <BigCount n={newToday} label="new today" href={`/jobs?minScore=60&since=${since.toISOString()}`} icon={Clock} color="bg-warning-soft text-warning" />}
         </ul>
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground" data-testid="looking-for">
           <p className="min-w-0">Looking for <span className="text-foreground">{looking.roles}</span>{looking.details && <>. {looking.details}</>}</p>
@@ -174,6 +176,21 @@ const MORE = "shrink-0 text-sm font-medium text-primary hover:underline";
 const EMAIL_KIND: Record<string, string> = { interview: "Interview", canceled: "Canceled", rejection: "Rejection", next_steps: "Next steps", applied: "Application received" };
 const NEXT_LABEL: Record<TodayItem["kind"], string> = { call: "Get ready", followup: "Open the job", ready: "Finish applying", match: "See the job" };
 const nextHref = (t: TodayItem) => (!t.jobId ? "/inbox" : t.kind === "call" ? `/jobs/${t.jobId}#prep` : `/jobs/${t.jobId}`);
+
+/** One of the big numbers at the top. The color only tells them apart; the words say what each one is. */
+function BigCount({ n, label, href, icon: Icon, color }: { n: number; label: string; href: string; icon: LucideIcon; color: string }) {
+  return (
+    <li className="min-w-0 xl:px-4 xl:first:pl-0 xl:last:pr-0">
+      <Link href={href} className="group flex items-start gap-3 rounded-lg">
+        <span className={`grid size-9 shrink-0 place-items-center rounded-full ${color}`} aria-hidden><Icon className="size-5" /></span>
+        <span className="min-w-0">
+          <span className="block text-[32px] leading-9 font-semibold tracking-[-0.03em] tabular-nums">{n}</span>{" "}
+          <span className="block text-sm text-muted-foreground group-hover:text-foreground group-hover:underline group-hover:underline-offset-4">{label}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 function Count({ n, label, href }: { n: number; label: string; href: string }) {
   return <li><Link href={href} className="hover:text-foreground"><span className="font-semibold text-foreground tabular-nums">{n}</span> {label}</Link></li>;

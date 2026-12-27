@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { APPLICATION_STATUSES } from "@/lib/types";
+import { APPLICATION_STATUSES, APPLIED_STATUSES } from "@/lib/types";
 import { CompanyAvatar, Empty, FollowUpChip, PageHeader, ScoreBadge, daysSince, fmtDate } from "@/components/common";
 import { followUpFlagMap } from "@/lib/apps/flags";
 import { Flag, Inbox } from "lucide-react";
@@ -17,9 +17,10 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const status = sp.status;
   const flaggedOnly = sp.flag === "1";
+  const allApplied = !flaggedOnly && !status && sp.applied === "all";
   const flags = await followUpFlagMap();
   const apps = await prisma.application.findMany({
-    where: flaggedOnly ? { jobId: { in: [...flags.keys()] } } : status ? { status } : { status: { not: "Discovered" } },
+    where: flaggedOnly ? { jobId: { in: [...flags.keys()] } } : status ? { status } : allApplied ? { status: { in: APPLIED_STATUSES } } : { status: { not: "Discovered" } },
     orderBy: { updatedAt: "desc" },
     include: { job: true },
   });
@@ -30,8 +31,9 @@ export default async function Applications({ searchParams }: { searchParams: Pro
     <div className="max-w-7xl space-y-4">
       <PageHeader title="Applications" description="Every status change is saved with a history. Jobs still at “Discovered” are hidden unless you filter for them." actions={mailConfigured() ? <CheckEmailButton lastScan={lastScan?.toISOString() ?? null} /> : <Link href="/settings#job-email" className="text-xs text-muted-foreground hover:text-foreground">Connect email →</Link>} />
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/applications" className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${!status && !flaggedOnly ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>Active</Link>
+        <Link href="/applications" className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${!status && !flaggedOnly && !allApplied ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>Active</Link>
         <Link href="/applications?flag=1" className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${flaggedOnly ? "bg-warning text-primary-foreground ring-warning" : "bg-warning-soft text-warning ring-warning/20 hover:ring-warning"}`}><Flag className="size-3 fill-current" />Follow up<span className={flaggedOnly ? "opacity-80" : ""}>{flags.size}</span></Link>
+        <Link href="/applications?applied=all" aria-current={allApplied || undefined} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${allApplied ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>All applied<span className={allApplied ? "opacity-80" : "text-muted-foreground"}>{APPLIED_STATUSES.reduce((n, s) => n + countOf(s), 0)}</span></Link>
         {APPLICATION_STATUSES.map((s) => (
           <Link key={s} href={`/applications?status=${encodeURIComponent(s)}`} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${status === s ? "bg-foreground text-background ring-foreground" : "bg-card ring-border hover:bg-accent"}`}>{s}<span className={status === s ? "opacity-80" : "text-muted-foreground"}>{countOf(s)}</span></Link>
         ))}
