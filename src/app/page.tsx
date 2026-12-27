@@ -1,14 +1,14 @@
 import Link from "next/link";
-import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { buttonVariants } from "@/components/ui/button";
 import { AppStatusBadge, FollowUpChip, ScoreBadge, money } from "@/components/common";
 import { getProfile, getProfileMeta } from "@/lib/profile/store";
 import type { TodayItem } from "@/lib/bounce/types";
 import { buildJobWhere, parseFilters, withMyLevels } from "@/lib/jobs/filter";
+import { listJobs } from "@/lib/jobs/list";
+import { hideRepeats } from "@/lib/jobs/repeats";
 import { FOLLOWED_UP_NOTE } from "@/lib/apps/followups";
 import { loadFollowUpFlags } from "@/lib/apps/flags";
-import { localDate } from "@/lib/text";
 import { ActionButton } from "@/components/client";
 import { companiesWithContacts, contactsByCompany } from "@/lib/companies/connections";
 import { fundingByCompany } from "@/lib/companies/funding";
@@ -29,10 +29,6 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const settings = await getSettings();
   // Same rules as the Jobs page (their roles, places and levels, still open), so the numbers match.
   const mine = (x: Record<string, string>) => withMyLevels(parseFilters(x), settings.track.levels);
-  /** Jobs scoring 60+ that they haven't started on yet. */
-  const NEXT_BEST: Prisma.JobWhereInput = {
-    AND: [buildJobWhere(mine({ minScore: "60" })), { OR: [{ application: null }, { application: { status: { in: ["Discovered", "Interested"] } } }] }],
-  };
   const noun = jobNoun(settings);
   const looking = searchSummary(settings);
   const general = settings.track.kind === "general";
@@ -41,21 +37,19 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const showMail = !hostedMode() && profileId === "default";
   const fullName = (await getProfile())?.contact.name || otherProfiles().find((p) => p.id === profileId)?.name || "";
   const firstName = fullName.trim().split(/\s+/)[0];
-  const [jobs, high, applied, best, meta, nextCount, byStatus] = await Promise.all([
-    prisma.job.count({ where: buildJobWhere(mine({})) }),
-    prisma.job.count({ where: buildJobWhere(mine({ minScore: "75" })) }),
+  const [posts, applied, meta, byStatus] = await Promise.all([
+    listJobs(buildJobWhere(mine({}))),
     prisma.application.count({ where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing", "Offer"] } } }),
-    prisma.job.findMany({
-      where: NEXT_BEST,
-      orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }, { salaryMax: { sort: "desc", nulls: "last" } }],
-      take: 40,
-    }),
     getProfileMeta(),
-    prisma.job.count({ where: NEXT_BEST }),
     prisma.application.groupBy({ by: ["status"], _count: true }),
   ]);
-  // The same job posted in several cities shows once.
-  const top = best.filter((j, i) => best.findIndex((o) => o.companyName === j.companyName && o.title === j.title) === i).slice(0, 5);
+  // The same job posted in several cities counts once, the same way the Jobs page does it.
+  const jobs = hideRepeats(posts).length;
+  const high = hideRepeats(posts.filter((j) => (j.matchScore ?? 0) >= 75)).length;
+  const good = hideRepeats(posts.filter((j) => (j.matchScore ?? 0) >= 60));
+  /** Jobs scoring 60+ that they haven't started on yet, best first. */
+  const nextBest = good.filter((j) => ["Discovered", "Interested"].includes(j.application?.status ?? "Discovered"));
+  const top = nextBest.slice(0, 5);
   const active = await prisma.application.findMany({
     where: { status: { in: ["Applied", "Recruiter Screen", "Interviewing"] } },
     include: { history: { select: { at: true } }, job: { select: { title: true, companyName: true } } },
@@ -64,16 +58,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const flaggedJobs = new Map((await prisma.job.findMany({ where: { id: { in: due.map((d) => d.jobId) } }, select: { id: true, title: true, companyName: true } })).map((j) => [j.id, j]));
   const latestEmails = await prisma.jobEmail.findMany({ orderBy: { sentAt: "desc" }, take: 3, include: { job: { select: { id: true, title: true, companyName: true } } } });
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const newToday = await prisma.job.count({ where: { AND: [buildJobWhere(mine({ minScore: "60" })), { discoveredAt: { gte: since } }] } });
+  const newToday = hideRepeats(posts.filter((j) => (j.matchScore ?? 0) >= 60 && j.discoveredAt >= since)).length;
   // Referral leads: strong matches you haven't applied to, at companies where you know someone.
   const [knownCompanies, funding] = await Promise.all([companiesWithContacts(), fundingByCompany()]);
-  const leads = knownCompanies.length
-    ? await prisma.job.findMany({
-        where: { AND: [NEXT_BEST, buildJobWhere(mine({ minScore: "75" })), { companyName: { in: knownCompanies } }] },
-        orderBy: [{ matchScore: "desc" }, { matchRank: { sort: "desc", nulls: "last" } }],
-        take: 4,
-      })
-    : [];
+  const leads = nextBest.filter((j) => (j.matchScore ?? 0) >= 75 && knownCompanies.includes(j.companyName)).slice(0, 4);
   const contacts = await contactsByCompany([...top, ...leads].map((j) => j.companyName));
   const interviewing = active.filter((a) => a.status !== "Applied");
   const countOf = (s: string) => byStatus.find((c) => c.status === s)?._count ?? 0;
@@ -90,7 +78,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <Count n={jobs} label={`open ${noun} jobs`} href="/jobs" />
           <Count n={high} label="strong matches" href="/jobs?minScore=75" />
           <Count n={applied} label="applied" href="/applications?status=Applied" />
-          {newToday > 0 && <Count n={newToday} label="new today" href={`/jobs?minScore=60&since=${localDate(since)}`} />}
+          {newToday > 0 && <Count n={newToday} label="new today" href={`/jobs?minScore=60&since=${since.toISOString()}`} />}
         </ul>
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground" data-testid="looking-for">
           <p className="min-w-0">Looking for <span className="text-foreground">{looking.roles}</span>{looking.details && <>. {looking.details}</>}</p>
@@ -126,7 +114,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         )}
       </section>
 
-      <Rows title="Best jobs for you" more={nextCount > 0 && <Link href="/jobs?minScore=60" className={MORE}>See all {nextCount}</Link>}>
+      <Rows title="Best jobs for you" more={good.length > 0 && <Link href="/jobs?minScore=60" className={MORE}>See all {good.length}</Link>}>
         {top.length === 0 ? (
           <li className="py-4 text-sm text-muted-foreground">
             No scored jobs yet. {general ? <Link className="text-primary underline" href="/settings#job-sources">Search for jobs</Link> : <Link className="text-primary underline" href="/companies">Refresh company feeds</Link>} or <Link className="text-primary underline" href="/jobs/new">add a job</Link>.

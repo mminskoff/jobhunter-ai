@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 type State = { running: boolean; total?: number; done?: number; current?: string; newJobs?: number };
 
 /** Runs every job source for this profile (Adzuna and/or company boards) and shows progress. */
-/** `updated`: when the last search finished, already worded (e.g. "3 hours ago"), shown when idle. */
-export function SearchNow({ label = "Search now", watch = false, updated }: { label?: string; watch?: boolean; updated?: string }) {
+/** `updated`: when the last search finished, already worded (e.g. "3 hours ago"), shown when idle.
+    `textFirst`: the words go before the button, so other buttons can sit right next to it. On phones they get their own line. */
+export function SearchNow({ label = "Search now", watch = false, updated, textFirst = false }: { label?: string; watch?: boolean; updated?: string; textFirst?: boolean }) {
   const router = useRouter();
   const [s, setS] = useState<State>({ running: false });
   useEffect(() => {
@@ -35,17 +36,15 @@ export function SearchNow({ label = "Search now", watch = false, updated }: { la
     const st = (await fetch("/api/companies/refresh-all", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then((r) => r.json())) as State;
     setS({ ...st, running: true });
   };
+  const text = s.running ? s.current : typeof s.newJobs === "number" && s.total ? `Updated ${updated ?? "just now"} · ${s.newJobs} new ${s.newJobs === 1 ? "job" : "jobs"}` : updated ? `Updated ${updated}` : null;
+  const words = text && <span className={`text-xs text-muted-foreground ${textFirst ? "basis-full sm:basis-auto" : ""}`} data-testid={s.running ? undefined : "last-search"}>{text}</span>;
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <span className={textFirst ? "contents" : "inline-flex flex-wrap items-center gap-2"}>
+      {textFirst && words}
       <Button size="sm" onClick={start} disabled={s.running} data-testid="search-now">
         {s.running ? <><Loader2 className="animate-spin" /> Searching {s.done ?? 0}/{s.total ?? "…"}</> : <><Search /> {label}</>}
       </Button>
-      {s.running && s.current && <span className="text-xs text-muted-foreground">{s.current}</span>}
-      {!s.running && typeof s.newJobs === "number" && s.total ? (
-        <span className="text-xs text-muted-foreground" data-testid="last-search">Updated {updated ?? "just now"} · {s.newJobs} new {s.newJobs === 1 ? "job" : "jobs"}</span>
-      ) : !s.running && updated ? (
-        <span className="text-xs text-muted-foreground" data-testid="last-search">Updated {updated}</span>
-      ) : null}
+      {!textFirst && words}
     </span>
   );
 }

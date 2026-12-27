@@ -29,7 +29,7 @@ h3 { @apply tracking-tight; }
 }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .shadow-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.03); }
-::selection { background: var(--indigo-200); }
+::selection { background: var(--purple-100); }
 
 /* Celebrations (src/components/celebrations.tsx). With reduced motion on, only the note shows. */
 @keyframes celebrate-fly {

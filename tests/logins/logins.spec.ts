@@ -448,7 +448,7 @@ test("levels picked in the setup decide which jobs show", async ({ browser }) =>
   await expect(rows).toHaveCount(3);
   await expect(page.getByRole("link", { name: "Junior Product Designer" })).toBeHidden();
   await page.screenshot({ path: "test-results/jobs-levels.png" });
-  await page.getByTestId("levels").getByRole("link", { name: "Any level" }).click();
+  await page.getByTestId("active-filters").getByRole("link", { name: /Your levels: Senior, Principal/ }).click();
   await expect(rows).toHaveCount(4);
 
   // Changing it later works the same way.
