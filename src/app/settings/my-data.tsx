@@ -42,7 +42,7 @@ export function MyData({ email }: { email: string | null }) {
       </div>
       <BringInJobs />
       <div className="space-y-3 border-t pt-4">
-        <h3 className="text-[14px] font-semibold">Delete everything</h3>
+        <h3 className="text-sm font-semibold">Delete everything</h3>
         <p className="text-muted-foreground">Deletes your {email ? "login, " : ""}profile, resumes, applications and notes. This can&apos;t be undone. If they&apos;re in one of our backups, that copy is gone within 30 days.</p>
         {asking ? (
           <form ref={form} onSubmit={erase} noValidate className="max-w-sm space-y-3">

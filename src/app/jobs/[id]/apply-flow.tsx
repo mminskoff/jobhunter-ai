@@ -30,7 +30,7 @@ export function ApplyFlow(p: {
 
   return (
     <section className="rounded-2xl border bg-card text-card-foreground shadow-card" aria-label="Apply" data-testid="apply-flow">
-      <ol className="flex flex-wrap border-b bg-muted text-[13px]" aria-label="Steps">
+      <ol className="flex flex-wrap border-b bg-muted text-[13px]/5" aria-label="Steps">
         {STEPS.map((label, i) => {
           const n = i + 1;
           const state = n < step ? "done" : n === step ? "current" : "todo";

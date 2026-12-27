@@ -53,13 +53,13 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
   const drafts = Object.fromEntries(contacts.map((c) => [c.id, referralMessage(c, { title: job.title, companyName: job.companyName, url: job.sourceUrl ?? job.applyUrl }, pitch)]));
   return (
     <div className="max-w-7xl space-y-5">
-      <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← Jobs</Link>
+      <Link href="/jobs" className="inline-flex items-center gap-1 text-[13px]/5 text-muted-foreground hover:text-foreground">← Jobs</Link>
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row">
         <div className="flex min-w-0 items-start gap-4">
           <CompanyAvatar name={job.companyName} size="lg" />
           <div className="min-w-0 space-y-2">
-            <h1 data-testid="job-title" className="leading-tight">{job.title}</h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+            <h1 data-testid="job-title" className="leading-9">{job.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]/5 text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground"><Building2 className="size-3.5" />{job.companyName}</span>
               <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5" />{job.location ?? "Location unknown"} · <span className="capitalize">{job.remoteType}</span></span>
               <span className="inline-flex items-center gap-1.5"><DollarSign className="size-3.5" />{money(job.salaryMin, job.salaryMax, job.payPeriod, job.currency)}</span>
@@ -67,7 +67,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
               {funding && <FundingBadge f={funding} />}
             </div>
             {(job.application?.appliedAt || flag) && (
-              <div className="flex flex-wrap items-center gap-2 text-[13px]">
+              <div className="flex flex-wrap items-center gap-2 text-[13px]/5">
                 {job.application?.appliedAt && <span className="font-medium text-success">{appliedLabel(job.application.appliedAt)}</span>}
                 {flag && <FollowUpChip kind={flag.kind} quietDays={flag.quietDays} />}
               </div>
@@ -130,8 +130,8 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
                 </TableBody>
               </Table>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><div className="mb-1.5 text-[13px] font-semibold text-success">Matching · evidenced by your resume</div><ul className="list-disc pl-5 text-foreground">{m.matching.map((x) => <li key={x}>{x}</li>)}{!m.matching.length && <li className="text-muted-foreground">—</li>}</ul></div>
-                <div><div className="mb-1.5 text-[13px] font-semibold text-warning">Missing or unverified</div><ul className="list-disc pl-5 text-foreground">{m.missing.map((x) => <li key={x}>{x}</li>)}{!m.missing.length && <li className="text-muted-foreground">—</li>}</ul></div>
+                <div><div className="mb-1.5 text-[13px]/5 font-semibold text-success">Matching · evidenced by your resume</div><ul className="list-disc pl-5 text-foreground">{m.matching.map((x) => <li key={x}>{x}</li>)}{!m.matching.length && <li className="text-muted-foreground">—</li>}</ul></div>
+                <div><div className="mb-1.5 text-[13px]/5 font-semibold text-warning">Missing or unverified</div><ul className="list-disc pl-5 text-foreground">{m.missing.map((x) => <li key={x}>{x}</li>)}{!m.missing.length && <li className="text-muted-foreground">—</li>}</ul></div>
               </div>
             </section>
           )}

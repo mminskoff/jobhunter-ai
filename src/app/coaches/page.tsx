@@ -83,7 +83,7 @@ function CoachCard({ c, why }: { c: Coach; why?: string[] }) {
       <CoachPhoto size="profile" />
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="text-base font-semibold"><Link href={`/coaches/${c.id}`} className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">{c.name}</Link></h3>
-        <p className="text-[15px]">{c.headline}</p>
+        <p className="text-[15px]/6">{c.headline}</p>
         <p className="text-sm text-muted-foreground">${c.price} for {c.minutes} minutes</p>
         <p className="text-sm text-muted-foreground">Next opening {openDays(c)[0].toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</p>
         {why && why.length > 1 && <p className="pt-1 text-sm font-medium text-success">{why.slice(1).join(" · ")}</p>}

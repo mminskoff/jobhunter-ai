@@ -131,7 +131,7 @@ export function SearchForm({ fields, initial }: { fields: IndustryPreset[]; init
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background/95 py-4 backdrop-blur">
         <Button type="submit" disabled={busy || !dirty}>{busy ? "Saving…" : "Save and search again"}</Button>
         <Link href="/" className={buttonVariants({ variant: "tertiary" })}>Cancel</Link>
-        {!dirty && <span className="text-[13px] text-muted-foreground">Nothing changed yet.</span>}
+        {!dirty && <span className="text-[13px]/5 text-muted-foreground">Nothing changed yet.</span>}
       </div>
     </form>
   );

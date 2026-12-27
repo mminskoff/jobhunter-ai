@@ -16,7 +16,7 @@ const light = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16
 const contrast = (a: string, b: string) => { const [x, y] = [light(hex(a)), light(hex(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
 describe("one design system", () => {
-  it("the app's colors match design/tokens.json (if not, run npm run design:tokens)", () => {
+  it("the app's colors and corners match design/tokens.json (if not, run npm run design:tokens)", () => {
     expect(readFileSync("src/app/tokens.css", "utf8")).toBe(tokensCss(tokens));
   });
 
@@ -33,6 +33,15 @@ describe("one design system", () => {
     ["foreground", "background"], ["muted-foreground", "muted"], ["muted-foreground", "sidebar"], ["primary", "background"], ["primary-foreground", "primary"], ["primary-strong", "primary-soft"],
     ["primary-foreground", "success"], ["success", "success-soft"], ["primary-foreground", "warning"], ["warning", "warning-soft"], ["danger", "danger-soft"], ["info", "info-soft"], ["primary-foreground", "destructive"], ["secondary-foreground", "secondary-hover"],
   ])("%s is easy to read on %s", (text, on) => expect(contrast(text, on)).toBeGreaterThanOrEqual(4.5));
+
+  it("sizes are whole pixels", () => {
+    const sizes = [...tokens.spacing.tokens, ...tokens.radius.tokens].map((x: { value: string }) => x.value)
+      .concat(tokens.type.groups.flatMap((g: { styles: { fontSize: string; lineHeight: string }[] }) => g.styles.flatMap((x) => [x.fontSize, x.lineHeight])));
+    expect(sizes.filter((x: string) => !/^\d+px$/.test(x))).toEqual([]);
+    // These multiply the text size (13px x 1.5 is 19.5px), so pages set the line height: text-[13px]/5 is 20px.
+    const loose = files.flatMap((f) => (readFileSync(f, "utf8").match(/leading-(?:tight|snug|normal|relaxed|loose)|text-\[1[0-9]px\](?!\/)/g) ?? []).map((c) => `${f}: ${c}`));
+    expect(loose).toEqual([]);
+  });
 
   it("the Tab outline is easy to see", () => {
     for (const on of ["background", "muted", "sidebar"]) expect(contrast("ring", on)).toBeGreaterThanOrEqual(3);

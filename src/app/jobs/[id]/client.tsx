@@ -160,13 +160,13 @@ export function InterviewNotesCard(props: { jobId: string; questions: string; no
         <p className="text-xs text-muted-foreground">Yours only. Saved when you click away.</p>
       </div>
       <div>
-        <Label htmlFor="interview-questions" className="mb-1 text-[13px]">Questions to ask, one per line</Label>
-        <Textarea id="interview-questions" data-testid="interview-questions" className="min-h-28 text-sm leading-relaxed" value={questions} onChange={(e) => setQuestions(e.target.value)} onBlur={() => save("interviewQuestions", questions, props.questions)} />
+        <Label htmlFor="interview-questions" className="mb-1 text-[13px]/5">Questions to ask, one per line</Label>
+        <Textarea id="interview-questions" data-testid="interview-questions" className="min-h-28 text-sm leading-6" value={questions} onChange={(e) => setQuestions(e.target.value)} onBlur={() => save("interviewQuestions", questions, props.questions)} />
         {saved === "interviewQuestions" && <span className="text-xs text-success">Saved</span>}
       </div>
       <div>
-        <Label htmlFor="interview-call-notes" className="mb-1 text-[13px]">Call notes</Label><p className="mb-1.5 text-xs text-muted-foreground">Who you spoke with, what they said, next steps</p>
-        <Textarea id="interview-call-notes" data-testid="interview-call-notes" className="min-h-40 text-sm leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save("interviewNotes", notes, props.notes)} />
+        <Label htmlFor="interview-call-notes" className="mb-1 text-[13px]/5">Call notes</Label><p className="mb-1.5 text-xs text-muted-foreground">Who you spoke with, what they said, next steps</p>
+        <Textarea id="interview-call-notes" data-testid="interview-call-notes" className="min-h-40 text-sm leading-6" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save("interviewNotes", notes, props.notes)} />
         {saved === "interviewNotes" && <span className="text-xs text-success">Saved</span>}
       </div>
       <ErrorNote text={err} />

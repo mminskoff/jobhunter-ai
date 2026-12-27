@@ -15,7 +15,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
   return (
     <div>
-      <h3 className="mb-1.5 text-[13px] font-semibold">{title}</h3>
+      <h3 className="mb-1.5 text-[13px]/5 font-semibold">{title}</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/85">
         {items.map((x, i) => <li key={i}>{x.startsWith("General: ") ? <><span className="text-muted-foreground">General · </span>{x.slice(9)}</> : x}</li>)}
       </ul>
@@ -53,7 +53,7 @@ export function InterviewPrepCard({ jobId, company, prep, llm, paused, practice 
           </div>
           {prep.prep.process.length > 0 && (
             <div>
-              <h3 className="mb-2 text-[13px] font-semibold">Interview process</h3>
+              <h3 className="mb-2 text-[13px]/5 font-semibold">Interview process</h3>
               <ol className="space-y-2">
                 {prep.prep.process.map((p, i) => (
                   <li key={i} className="flex gap-3 text-sm">
@@ -72,7 +72,7 @@ export function InterviewPrepCard({ jobId, company, prep, llm, paused, practice 
           </div>
           {prep.links.length > 0 && (
             <div>
-              <h3 className="mb-1.5 text-[13px] font-semibold">Worth reading</h3>
+              <h3 className="mb-1.5 text-[13px]/5 font-semibold">Worth reading</h3>
               <ul className="space-y-1 text-sm">
                 {prep.links.map((l) => (
                   <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">{l.title || l.url}<ArrowUpRight className="size-3" /></a> <span className="text-xs text-muted-foreground">{new URL(l.url).hostname.replace(/^www\./, "")}</span></li>

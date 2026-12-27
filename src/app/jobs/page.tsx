@@ -65,7 +65,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     return q ? `/jobs?${q}` : "/jobs";
   };
   const Pager = () => (
-    <nav className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]" aria-label="Pages">
+    <nav className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]/5" aria-label="Pages">
       <span className="text-muted-foreground" data-testid="showing">
         {count ? `Showing ${skip + 1}–${skip + jobs.length} of ${count}` : "No jobs"}
       </span>
@@ -91,7 +91,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
     return (
       <TableHead className={className} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : undefined}>
         <Link href={sortHref(k)} className={`group inline-flex items-center gap-1 hover:text-foreground ${active ? "text-foreground" : ""}`} data-testid={`sort-${k}`}>
-          {children}<span aria-hidden className={`text-[10px] ${active ? "" : "opacity-0 group-hover:opacity-60"}`}>{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
+          {children}<span aria-hidden className={`text-[10px]/4 ${active ? "" : "opacity-0 group-hover:opacity-60"}`}>{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
         </Link>
       </TableHead>
     );
@@ -167,7 +167,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
           <Link href="/jobs" className={buttonVariants({ variant: "tertiary" })}>Reset</Link>
         </div>
         <details className="group mt-2" open={advancedSet}>
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-[13px]/5 font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
             <SlidersHorizontal className="size-3.5" /> More filters <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
           </summary>
           <div className="mt-2 grid grid-cols-2 gap-3 border-t pt-3 md:grid-cols-4">
@@ -183,7 +183,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
               <Label htmlFor="ats" className={field}>Source</Label>
               <NativeSelect id="ats" name="ats" defaultValue={f.ats ?? ""}><option value="">Any</option><option value="greenhouse">Greenhouse</option><option value="lever">Lever</option><option value="ashby">Ashby</option><option value="careers">Career sites</option><option value="manual">Manual</option></NativeSelect>
             </div>
-            <div className="col-span-2 flex flex-col justify-end gap-1.5 text-[13px] md:col-span-4 md:flex-row md:items-center md:gap-5">
+            <div className="col-span-2 flex flex-col justify-end gap-1.5 text-[13px]/5 md:col-span-4 md:flex-row md:items-center md:gap-5">
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="hideUnknownSalary" value="1" defaultChecked={f.hideUnknownSalary} /> Hide unknown salary</label>
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="targetOnly" value="0" defaultChecked={!f.targetOnly} /> Include non-target design titles</label>
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" name="anyLocation" value="1" defaultChecked={f.anyLocation} /> Include jobs outside my locations</label>
@@ -194,7 +194,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Rec
       </form>
       {levels.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Level" data-testid="levels">
-          <span className="mr-1 text-[13px] font-medium">Level</span>
+          <span className="mr-1 text-[13px]/5 font-medium">Level</span>
           {levels.map((l) => {
             const active = Boolean(f.seniority?.includes(l));
             return <Link key={l} href={levelHref(l)} scroll={false} aria-current={active ? "true" : undefined} data-level={l} className={chip(active)}>{active && <Check className="size-3" aria-hidden />}{LEVEL_LABELS[l]} <span className={active ? "tabular-nums opacity-80" : "text-muted-foreground tabular-nums"}>{levelCount(l)}</span></Link>;

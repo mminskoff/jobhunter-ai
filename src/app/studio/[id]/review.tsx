@@ -155,7 +155,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
   };
 
   const Doc = ({ doc, side }: { doc: ResumeDoc; side: "left" | "right" }) => (
-    <div className="text-[13px] leading-5 space-y-3">
+    <div className="text-[13px]/5 leading-5 space-y-3">
       <div className="border-b-2 border-foreground pb-2">
         <div className="text-xl font-bold text-primary">{doc.contact.name}</div>
         <div className="text-muted-foreground">{doc.contact.headline}</div>

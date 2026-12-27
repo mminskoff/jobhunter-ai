@@ -28,8 +28,8 @@ export function LetGoRow({ jobId, title, company, quietDays, note }: { jobId: st
       <CompanyAvatar name={company} />
       <div className="min-w-0 flex-1 basis-48">
         <Link href={`/jobs/${jobId}`} className="block text-sm font-medium hover:text-primary">{company}</Link>
-        <p className="text-[13px] text-muted-foreground" role="status">{gone ? "Let go. One less thing to carry." : `${title}. No word for ${quietDays} days`}</p>
-        {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
+        <p className="text-[13px]/5 text-muted-foreground" role="status">{gone ? "Let go. One less thing to carry." : `${title}. No word for ${quietDays} days`}</p>
+        {err && <p role="alert" className="text-[13px]/5 text-danger">{err}</p>}
       </div>
       <Button size="sm" variant={gone ? "tertiary" : "secondary"} disabled={busy} onClick={() => void move(gone ? "Applied" : "Withdrawn")}>
         {busy ? "Saving…" : gone ? "Undo" : "Let it go"}<span className="sr-only"> {company}</span>

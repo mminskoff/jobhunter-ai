@@ -23,7 +23,7 @@ export function ScoreBadge({ score, size = "sm" }: { score: number | null | unde
 export function PageHeader({ title, description, actions, back, children }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
     <header className="mb-6 space-y-1">
-      {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">← {back.label}</Link>}
+      {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 text-[13px]/5 text-muted-foreground hover:text-foreground">← {back.label}</Link>}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h1>{title}</h1>
@@ -139,7 +139,7 @@ export function Stat({ label, value, href, tone, icon, hint }: { label: string; 
   const color = tone === "warn" && value ? "text-warning" : tone === "good" && value ? "text-success" : "text-foreground";
   const body = (
     <Card className={`h-full gap-0 py-0 p-4 transition-all ${href ? "hover:bg-muted" : ""}`}>
-      <div className="flex items-center justify-between text-[13px] font-medium text-muted-foreground">
+      <div className="flex items-center justify-between text-[13px]/5 font-medium text-muted-foreground">
         <span>{label}</span>
         {icon && <span className="grid size-7 place-items-center rounded-full bg-muted text-muted-foreground [&_svg]:size-3.5">{icon}</span>}
       </div>

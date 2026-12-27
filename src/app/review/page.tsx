@@ -39,7 +39,7 @@ export default async function Review() {
           <li key={`${t.kind}-${t.jobId}-${i}`}>
             <MaybeLink href={t.jobId ? `/jobs/${t.jobId}` : null}>
               <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{i + 1}</span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t.title}</span><span className="block text-[13px] text-muted-foreground">{t.note}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t.title}</span><span className="block text-[13px]/5 text-muted-foreground">{t.note}</span></span>
             </MaybeLink>
           </li>
         ))}
@@ -53,7 +53,7 @@ function Section({ title, note, empty, children }: { title: string; note?: strin
     <Card className="gap-0 overflow-hidden py-0" role="region" aria-label={title}>
       <div className="space-y-0.5 border-b px-5 py-3">
         <h2>{title}</h2>
-        {note && <p className="text-[13px] text-muted-foreground">{note}</p>}
+        {note && <p className="text-[13px]/5 text-muted-foreground">{note}</p>}
       </div>
       {children.length ? <ul className="divide-y">{children}</ul> : <p className="px-5 py-4 text-sm text-muted-foreground">{empty}</p>}
     </Card>
@@ -70,7 +70,7 @@ function Row({ job, children }: { job: ReviewJob; children?: React.ReactNode }) 
     <li>
       <MaybeLink href={`/jobs/${job.jobId}`}>
         <CompanyAvatar name={job.company} />
-        <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{job.company}</span><span className="block text-[13px] text-muted-foreground">{job.title}</span></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{job.company}</span><span className="block text-[13px]/5 text-muted-foreground">{job.title}</span></span>
         {children}
       </MaybeLink>
     </li>

@@ -16,7 +16,7 @@ import type { AboutMe } from "@/lib/profile/about";
 function Section({ id, title, hint, children }: { id: string; title: string; hint: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-label={title} className="scroll-mt-6 space-y-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card md:p-6">
-      <div><h2>{title}</h2><p className="mt-0.5 text-[13px] text-muted-foreground">{hint}</p></div>
+      <div><h2>{title}</h2><p className="mt-0.5 text-[13px]/5 text-muted-foreground">{hint}</p></div>
       {children}
     </section>
   );
@@ -60,7 +60,7 @@ function usePart<T extends Record<string, string>>(section: string, initial: T, 
       <ErrorNote text={err} />
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : label}</Button>
-        <span role="status" className="text-[13px] text-success">{saved && !dirty ? "Saved" : ""}</span>
+        <span role="status" className="text-[13px]/5 text-success">{saved && !dirty ? "Saved" : ""}</span>
       </div>
     </>
   );
@@ -96,7 +96,7 @@ export function DetailsForm({ initial }: { initial: Details }) {
           {field("linkedin", "LinkedIn link", "For example, linkedin.com/in/your-name.", { inputMode: "url" })}
         </div>
         <div className="max-w-md space-y-4 border-t pt-5">
-          <div><h3 className="text-[14px] font-semibold">Only for application forms</h3><p className="text-[13px] text-muted-foreground">Some forms ask for these. Skip any you don&apos;t need.</p></div>
+          <div><h3 className="text-sm font-semibold">Only for application forms</h3><p className="text-[13px]/5 text-muted-foreground">Some forms ask for these. Skip any you don&apos;t need.</p></div>
           {field("currentCompany", "Current or most recent company", undefined, { autoComplete: "organization" })}
           {field("address", "Street address", undefined, { autoComplete: "street-address" })}
           {field("postalCode", "ZIP code", undefined, { className: "max-w-32", autoComplete: "postal-code" })}
@@ -114,10 +114,10 @@ export function AboutForm({ initial }: { initial: { bio: string; lookingFor: str
     <Section id="about" title="About me" hint="Cover letters use this along with your resume, so only write what's true.">
       <form ref={p.form} onSubmit={p.submit} noValidate className="space-y-5">
         <FormField label="Bio" required={false} hint="Your story and your best work. Paste one you already have; “I” or your name both work.">
-          {(c) => <Textarea {...c} className="min-h-64 leading-relaxed" value={p.v.bio} onChange={p.set("bio")} maxLength={6000} />}
+          {(c) => <Textarea {...c} className="min-h-64 leading-6" value={p.v.bio} onChange={p.set("bio")} maxLength={6000} />}
         </FormField>
         <FormField label="What I'm looking for" required={false} hint="The roles and kinds of companies you want. Letters mention this only when it fits the job.">
-          {(c) => <Textarea {...c} className="min-h-24 leading-relaxed" value={p.v.lookingFor} onChange={p.set("lookingFor")} maxLength={2000} />}
+          {(c) => <Textarea {...c} className="min-h-24 leading-6" value={p.v.lookingFor} onChange={p.set("lookingFor")} maxLength={2000} />}
         </FormField>
         {p.footer("Save about me")}
       </form>
@@ -163,15 +163,15 @@ export function ResumeSection({ file, added, version }: { file: string | null; a
     <Section id="resume" title="Resume" hint={file ? `${file}, added ${added}. Your file is never changed.` : "Your jobs, skills and dates come from here. Your file is never changed."}>
       <div className="flex flex-wrap items-center gap-3">
         <UploadButton label={file ? "Upload a new resume" : "Upload your resume"} busy={busy} onFile={send} />
-        <Link href="/studio" className="text-[13px] text-primary hover:underline">Check or edit each line</Link>
+        <Link href="/studio" className="text-[13px]/5 text-primary hover:underline">Check or edit each line</Link>
         <span className="text-xs text-muted-foreground">PDF or Word, up to 8 MB</span>
       </div>
-      <span role="status" className="block text-[13px] text-success">{msg}</span>
+      <span role="status" className="block text-[13px]/5 text-success">{msg}</span>
       <ErrorNote text={err} />
       {file && (
         <div className="space-y-2">
           <div tabIndex={0} role="region" aria-label="Your resume" className="max-h-[560px] overflow-y-auto rounded-xl border bg-muted/50 p-3 md:p-5"><PdfPages src={`/api/profile/original?v=${version}`} label="Your resume" /></div>
-          <a href="/api/profile/original" target="_blank" rel="noreferrer" className="text-[13px] text-primary hover:underline">Open it in a new tab</a>
+          <a href="/api/profile/original" target="_blank" rel="noreferrer" className="text-[13px]/5 text-primary hover:underline">Open it in a new tab</a>
         </div>
       )}
     </Section>
@@ -197,7 +197,7 @@ export function LetterForm({ initial, file }: { initial: string; file: string })
       <ErrorNote text={err} />
       <form ref={p.form} onSubmit={p.submit} noValidate className="space-y-5">
         <FormField label="Your letter" required={false} hint="Write [Company] and [Role] where they belong. The app fills them in for each job.">
-          {(c) => <Textarea {...c} className="min-h-64 leading-relaxed" value={p.v.letter} onChange={p.set("letter")} maxLength={12000} />}
+          {(c) => <Textarea {...c} className="min-h-64 leading-6" value={p.v.letter} onChange={p.set("letter")} maxLength={12000} />}
         </FormField>
         {p.footer("Save letter")}
       </form>

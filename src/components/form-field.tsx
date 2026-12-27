@@ -12,7 +12,7 @@ export function RequiredTag({ required }: { required: boolean }) {
 
 export function FieldError({ id, text }: { id?: string; text?: string }) {
   if (!text) return null;
-  return <p id={id} role="alert" className="flex items-start gap-1.5 text-[13px] font-medium text-danger"><CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />{text}</p>;
+  return <p id={id} role="alert" className="flex items-start gap-1.5 text-[13px]/5 font-medium text-danger"><CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />{text}</p>;
 }
 
 export interface ControlProps {
@@ -38,7 +38,7 @@ export function FormField({ label, hint, error, required, id, className, childre
   return (
     <div className={cn("space-y-1.5", className)}>
       <div>
-        <label htmlFor={cid} className="text-[13px] font-medium text-foreground">{label}</label>
+        <label htmlFor={cid} className="text-[13px]/5 font-medium text-foreground">{label}</label>
         {required !== undefined && <RequiredTag required={required} />}
         {hint && <p id={`${cid}-hint`} className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
       </div>
@@ -54,7 +54,7 @@ export function FieldGroup({ title, hint, required, error, children }: { title: 
   return (
     <section role="group" aria-labelledby={`${id}-title`} aria-describedby={error ? `${id}-error` : undefined} data-problem={error ? "true" : undefined} className="space-y-2.5">
       <div>
-        <h3 className="text-[14px] font-semibold"><span id={`${id}-title`}>{title}</span>{required !== undefined && <RequiredTag required={required} />}</h3>
+        <h3 className="text-sm font-semibold"><span id={`${id}-title`}>{title}</span>{required !== undefined && <RequiredTag required={required} />}</h3>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       {children}

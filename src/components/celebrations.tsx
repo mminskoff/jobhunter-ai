@@ -71,8 +71,8 @@ export function Celebrations({ enabled }: { enabled: boolean }) {
           <div role="status" className="celebrate-note pointer-events-auto absolute bottom-8 left-1/2 flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-2xl border bg-card px-5 py-4 text-card-foreground shadow-[0_16px_48px_-12px_rgb(28_20_80/0.35)]">
             {show.kind === "applied" && <SpringLaunch />}
             <div className="min-w-0 flex-1">
-              <div className="text-[16px] font-semibold tracking-[-0.01em]">{show.title}</div>
-              <p className="text-[13px] text-muted-foreground">{show.body}</p>
+              <div className="text-base font-semibold tracking-[-0.01em]">{show.title}</div>
+              <p className="text-[13px]/5 text-muted-foreground">{show.body}</p>
             </div>
             <button type="button" aria-label="Dismiss" onClick={() => setShow(null)} className="-mr-1 grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
           </div>

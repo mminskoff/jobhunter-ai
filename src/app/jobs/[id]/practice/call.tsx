@@ -23,7 +23,7 @@ export function Name({ children }: { children: React.ReactNode }) {
 /** One button in the call bar: a picture with its name under it. */
 export function Control({ icon: Icon, label, onClick, danger, disabled }: { icon: LucideIcon; label: string; onClick: () => void; danger?: boolean; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={cn("flex min-h-12 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-0.5 py-1.5 text-xs leading-tight font-medium outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring disabled:opacity-50 lg:min-w-24 lg:flex-none", danger && "text-danger hover:bg-danger-soft")}>
+    <button type="button" onClick={onClick} disabled={disabled} className={cn("flex min-h-12 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-0.5 py-1.5 text-xs leading-4 font-medium outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring disabled:opacity-50 lg:min-w-24 lg:flex-none", danger && "text-danger hover:bg-danger-soft")}>
       <Icon className="size-5" aria-hidden />{label}
     </button>
   );

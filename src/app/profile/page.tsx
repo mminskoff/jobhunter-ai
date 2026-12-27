@@ -26,7 +26,7 @@ export default async function MyProfile() {
       <ul className="flex flex-wrap gap-2" aria-label="Parts of your profile">
         {parts.map((p) => (
           <li key={p.id}>
-            <Link href={`#${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-[13px] hover:bg-accent">
+            <Link href={`#${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-[13px]/5 hover:bg-accent">
               {p.done ? <Check className="size-3.5 text-success" aria-hidden /> : <Circle className="size-3.5 text-muted-foreground" aria-hidden />}
               {p.label}<span className="sr-only">{p.done ? "(added)" : "(not added yet)"}</span>
             </Link>
@@ -40,7 +40,7 @@ export default async function MyProfile() {
       <ResumeSection file={meta?.sourceFile ?? null} added={meta?.sourceFile ? fmtDate(meta.importedAt) : null} version={meta?.importedAt.getTime() ?? 0} />
       <LetterForm initial={about.letter} file={about.letterFile} />
       <AnswersForm initial={about.answers} />
-      <p className="text-[13px] text-muted-foreground">Looking for job titles, places and pay? Those are in <Link href="/settings" className="text-primary hover:underline">Settings</Link>.</p>
+      <p className="text-[13px]/5 text-muted-foreground">Looking for job titles, places and pay? Those are in <Link href="/settings" className="text-primary hover:underline">Settings</Link>.</p>
     </div>
   );
 }

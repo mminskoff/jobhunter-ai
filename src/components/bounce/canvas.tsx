@@ -53,10 +53,10 @@ export function Canvas({ view, busy, onBack, backLabel, onClose, onJob, onAsk, o
                     <button type="button" onClick={() => onJob(a.jobId)} className="group flex w-full items-center gap-3 p-4 text-left outline-none hover:bg-accent/50 focus-visible:bg-accent">
                       <CompanyAvatar name={a.company} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-medium">{a.company}</span>
+                        <span className="block text-[15px]/6 font-medium">{a.company}</span>
                         <span className="block text-sm text-muted-foreground">{a.title}</span>
                       </span>
-                      <span className={`max-w-[40%] text-right text-[13px] ${a.due ? "font-medium text-warning" : "text-muted-foreground"}`}>{a.note}</span>
+                      <span className={`max-w-[40%] text-right text-[13px]/5 ${a.due ? "font-medium text-warning" : "text-muted-foreground"}`}>{a.note}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
                     </button>
                   </li>
@@ -78,7 +78,7 @@ function Today({ item: t, n, busy, onJob, onAsk, onChanged }: { item: TodayItem;
     <li className="flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-card">
       <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">{n}</span>
       <div className="min-w-0 flex-1">
-        <h3 className="text-[15px] font-semibold">{t.title}</h3>
+        <h3 className="text-[15px]/6 font-semibold">{t.title}</h3>
         <p className="text-sm text-muted-foreground">{t.note}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {t.kind === "followup" && <Button size="sm" disabled={busy} onClick={() => onAsk(`Help me write a short note. ${t.title} (${t.note}).`)}>Help me write it</Button>}
@@ -98,7 +98,7 @@ function Match({ job: j, onOpen }: { job: JobCard; onOpen: () => void }) {
     <button type="button" onClick={onOpen} className="group flex w-full items-start gap-4 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring">
       <CompanyAvatar name={j.company} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold">{j.title}</span>
+        <span className="block text-[15px]/6 font-semibold">{j.title}</span>
         <span className="block text-sm text-muted-foreground">{j.company}</span>
         <span className="block text-sm text-muted-foreground">{where(j)} · {pay(j)}</span>
         {j.have.length > 0 && <span className="mt-2 block text-sm">On your resume: {j.have.slice(0, 3).join(", ")}</span>}
@@ -147,7 +147,7 @@ function Points({ title, items, icon }: { title: string; items: string[]; icon: 
   if (!items.length) return null;
   return (
     <div className="rounded-2xl border bg-card p-5 shadow-card">
-      <h3 className="mb-3 text-[15px] font-semibold">{title}</h3>
+      <h3 className="mb-3 text-[15px]/6 font-semibold">{title}</h3>
       <ul className="space-y-2 text-sm">{items.map((t) => <li key={t} className="flex gap-2.5">{icon}<span>{t}</span></li>)}</ul>
     </div>
   );

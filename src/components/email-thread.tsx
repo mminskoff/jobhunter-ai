@@ -44,7 +44,7 @@ export function EmailItem({ e, job }: { e: JobEmail; job?: { id: string; title: 
               {e.fromName || e.fromAddress} · {when(e.sentAt)}
               {job && <> · <a href={`/jobs/${job.id}#emails`} className="text-primary hover:underline">{job.companyName}: {job.title}</a></>}
             </span>
-            {e.summary && <span className="mt-1 block text-[13px] text-foreground/80">{e.summary}</span>}
+            {e.summary && <span className="mt-1 block text-[13px]/5 text-foreground/80">{e.summary}</span>}
             {e.meetingStart && (
               <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-accent-foreground">
                 <CalendarCheck className="size-3.5" />
@@ -55,7 +55,7 @@ export function EmailItem({ e, job }: { e: JobEmail; job?: { id: string; title: 
             {e.statusChange && <span className="mt-1 block text-xs text-muted-foreground">Status set to {e.statusChange}</span>}
           </span>
         </summary>
-        <pre className="max-h-96 overflow-auto whitespace-pre-wrap border-t px-3.5 py-3 font-sans text-[13px] leading-relaxed text-foreground/80">{e.body}</pre>
+        <pre className="max-h-96 overflow-auto whitespace-pre-wrap border-t px-3.5 py-3 font-sans text-[13px]/5 leading-5 text-foreground/80">{e.body}</pre>
       </details>
         {e.meetingStart && e.kind !== "canceled" && (
           <div className="flex items-center gap-2 border-t px-3.5 py-2.5">

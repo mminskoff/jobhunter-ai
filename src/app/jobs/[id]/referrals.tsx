@@ -45,7 +45,7 @@ function Person({ c, draft }: { c: Contact; draft: string }) {
       <ErrorNote text={err} />
       {open && (
         <div className="mt-2 space-y-2">
-          <Textarea aria-label={`Referral message to ${c.firstName}`} className="h-44 text-[13px]" value={text} onChange={(e) => setText(e.target.value)} />
+          <Textarea aria-label={`Referral message to ${c.firstName}`} className="h-44 text-[13px]/5" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={copy}>{copied ? <><Check /> Copied</> : <><Copy /> Copy message</>}</Button>
             <span className="text-xs text-muted-foreground">Paste it into a LinkedIn message. You send it; the app never does.</span>
