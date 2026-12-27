@@ -5,7 +5,7 @@ import { MOUTH, heard, mouth } from "./face";
 
 export type Mood = "idle" | "talking" | "listening" | "thinking" | "happy";
 const SAYS: Record<Mood, string> = { idle: "Bounce is here", talking: "Bounce is talking", listening: "Bounce is listening", thinking: "Bounce is thinking", happy: "Bounce is happy" };
-const DARK = "var(--indigo-950)";
+const DARK = "var(--purple-950)";
 /** Least time between nods, and how often to nod when nothing tells us they're talking. */
 const NOD_GAP_MS = 2600, NOD_ANYWAY_MS = 5000;
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -568,7 +568,7 @@
     x.setAttribute("aria-label", "Close");
     x.onclick = () => b.remove();
     b.appendChild(x);
-    b.appendChild(el("div", "Sprung Back", { fontWeight: "700", color: "#6331fb", marginBottom: "2px" }));
+    b.appendChild(el("div", "Sprung Back", { fontWeight: "700", color: "#6b4eff", marginBottom: "2px" }));
     if (job) b.appendChild(el("div", `${job.title} \xB7 ${job.company}`, { color: "#6b6b72", fontSize: "12px", marginBottom: "8px" }));
     else b.appendChild(el("div", "This page isn't one of your saved jobs, so only your contact details were filled.", { color: "#92400e", fontSize: "12px", marginBottom: "8px" }));
     const line = (ok, text) => b.appendChild(el("div", `${ok ? "\u2713" : "!"}  ${text}`, { color: ok ? "#15803d" : "#b45309", margin: "2px 0" }));
@@ -590,7 +590,7 @@
         padding: "8px 10px",
         borderRadius: "8px",
         border: "0",
-        background: "#6331fb",
+        background: "#6b4eff",
         color: "#fff",
         fontWeight: "600",
         cursor: "pointer"
