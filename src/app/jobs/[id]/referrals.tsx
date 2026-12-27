@@ -30,10 +30,10 @@ function Person({ c, draft }: { c: Contact; draft: string }) {
     try { await api(`/api/connections/${c.id}`, "DELETE"); router.refresh(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <li className="border-t border-border pt-2.5 first:border-0 first:pt-0" data-testid="contact">
+    <li className="border-t border-border pt-3 first:border-0 first:pt-0" data-testid="contact">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 font-medium">{c.firstName} {c.lastName}{c.group && GROUP[c.group] && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${GROUP[c.group].tone}`}>{GROUP[c.group].label}</span>}</div>
+          <div className="flex flex-wrap items-center gap-1.5 font-medium">{c.firstName} {c.lastName}{c.group && GROUP[c.group] && <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${GROUP[c.group].tone}`}>{GROUP[c.group].label}</span>}</div>
           <div className="text-xs text-muted-foreground">{c.position ?? "Position not listed"}{c.connectedOn && ` · connected ${c.connectedOn}`}</div>
         </div>
         <div className="flex shrink-0 gap-1">
@@ -45,7 +45,7 @@ function Person({ c, draft }: { c: Contact; draft: string }) {
       <ErrorNote text={err} />
       {open && (
         <div className="mt-2 space-y-2">
-          <Textarea aria-label={`Referral message to ${c.firstName}`} className="h-44 text-[13px]" value={text} onChange={(e) => setText(e.target.value)} />
+          <Textarea aria-label={`Referral message to ${c.firstName}`} className="h-44 text-[13px]/5" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={copy}>{copied ? <><Check /> Copied</> : <><Copy /> Copy message</>}</Button>
             <span className="text-xs text-muted-foreground">Paste it into a LinkedIn message. You send it; the app never does.</span>
@@ -105,7 +105,7 @@ export function ReferralCard({ company, contacts, drafts }: { company: string; c
       <h2 className="flex items-center gap-2"><Users className="size-4" /> Who you know here</h2>
       {contacts.length > 0 ? (
         <>
-          <ul className="space-y-2.5">{contacts.map((c) => <Person key={c.id} c={c} draft={drafts[c.id]} />)}</ul>
+          <ul className="space-y-3">{contacts.map((c) => <Person key={c.id} c={c} draft={drafts[c.id]} />)}</ul>
           <p className="text-xs text-muted-foreground">Check they still work at {company} before reaching out.</p>
         </>
       ) : !adding && (

@@ -31,7 +31,7 @@ export default async function MyProfile() {
       <ul className="flex flex-wrap gap-2" aria-label="Parts of your profile">
         {parts.map((p) => (
           <li key={p.id}>
-            <Link href={`#${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-[13px] hover:bg-accent">
+            <Link href={`#${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-[13px]/5 hover:bg-accent">
               {p.done ? <Check className="size-3.5 text-success" aria-hidden /> : <Circle className="size-3.5 text-muted-foreground" aria-hidden />}
               {p.label}<span className="sr-only">{p.done ? "(added)" : "(not added yet)"}</span>
             </Link>
@@ -48,7 +48,7 @@ export default async function MyProfile() {
       </ResumeSection>
       <LetterForm initial={about.letter} file={about.letterFile} />
       <AnswersForm initial={about.answers} />
-      <p className="text-[13px] text-muted-foreground">Looking for job titles, places and pay? Those are in <Link href="/settings" className="text-primary hover:underline">Settings</Link>.</p>
+      <p className="text-[13px]/5 text-muted-foreground">Looking for job titles, places and pay? Those are in <Link href="/settings" className="text-primary hover:underline">Settings</Link>.</p>
     </div>
   );
 }
@@ -61,18 +61,18 @@ function Tailored({ versions }: { versions: Version[] }) {
     <li key={v.id}>
       <Link href={`/studio/${v.id}`} className="group flex items-center justify-between gap-4 py-3">
         <span className="min-w-0">
-          <span className="block truncate text-[15px] font-medium group-hover:underline group-hover:underline-offset-4">{v.job.title}</span>
+          <span className="block truncate text-[15px]/6 font-medium group-hover:underline group-hover:underline-offset-4">{v.job.title}</span>
           <span className="block truncate text-sm text-muted-foreground">{v.job.companyName} · {fmtDate(v.createdAt)}</span>
         </span>
-        <span className="shrink-0 text-[13px] text-muted-foreground">{v.status === "approved" ? "Approved" : "Draft"}</span>
+        <span className="shrink-0 text-[13px]/5 text-muted-foreground">{v.status === "approved" ? "Approved" : "Draft"}</span>
       </Link>
     </li>
   );
   const rest = versions.slice(5);
   return (
     <div className="border-t pt-4" data-testid="tailored-resumes">
-      <h3 className="text-[15px] font-medium">Tailored resumes</h3>
-      <p className="text-[13px] text-muted-foreground">{versions.length ? "Copies made for one job each. Open one to review or download it." : "None yet. To make one, open a job and choose Tailor resume."}</p>
+      <h3 className="text-[15px]/6 font-medium">Tailored resumes</h3>
+      <p className="text-[13px]/5 text-muted-foreground">{versions.length ? "Copies made for one job each. Open one to review or download it." : "None yet. To make one, open a job and choose Tailor resume."}</p>
       {versions.length > 0 && <ul className="mt-2 divide-y">{versions.slice(0, 5).map(row)}</ul>}
       {rest.length > 0 && <details className="border-t"><summary className="cursor-pointer py-3 text-sm font-medium text-primary">Show {rest.length} more</summary><ul className="divide-y border-t">{rest.map(row)}</ul></details>}
     </div>

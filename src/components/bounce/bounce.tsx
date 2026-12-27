@@ -175,7 +175,7 @@ export function Bounce() {
 
   if (!open) {
     return (
-      <Button ref={button} variant="secondary" size="lg" onClick={() => setOpen(true)} data-testid="bounce-open" className="fixed right-4 bottom-4 z-40 size-12 gap-2 border bg-card p-0 text-[15px] shadow-lg hover:bg-secondary md:right-6 md:bottom-6 md:w-auto md:pr-5 md:pl-4">
+      <Button ref={button} variant="secondary" size="lg" onClick={() => setOpen(true)} data-testid="bounce-open" className="fixed right-4 bottom-4 z-40 size-12 gap-2 border bg-card p-0 text-[15px]/6 shadow-lg hover:bg-secondary md:right-6 md:bottom-6 md:w-auto md:pr-5 md:pl-4">
         <Spring className="size-5 text-primary" /> <span className="sr-only md:not-sr-only">Ask Bounce</span>
       </Button>
     );
@@ -197,7 +197,7 @@ export function Bounce() {
         <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
           <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary"><Spring className="size-5" /></span>
           <h2>Bounce</h2>
-          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">Beta</span>
+          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">Beta</span>
           <Button variant="ghost" size="icon" className="ml-auto size-11 md:size-9" aria-label="Close Bounce" onClick={close}><X /></Button>
         </header>
 
@@ -213,7 +213,7 @@ export function Bounce() {
             {messages.map((m) => (
               <li key={m.id} className={m.from === "you" ? "flex justify-end" : "space-y-3"}>
                 <span className="sr-only">{m.from === "you" ? "You: " : "Bounce: "}</span>
-                {m.text && <p className={cn("text-[15px] leading-relaxed whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-accent-foreground")}>{m.text}</p>}
+                {m.text && <p className={cn("text-[15px]/6 leading-6 whitespace-pre-line", m.from === "you" && "max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-3 text-accent-foreground")}>{m.text}</p>}
                 {m.canvas && <CanvasCard view={m.canvas} showing={canvas === m.canvas} onOpen={() => show(m.canvas!)} />}
                 {m.suggestions?.map((s, i) => {
                   const key = `${m.id}-${i}`;
@@ -231,10 +231,10 @@ export function Bounce() {
         <div className="shrink-0 space-y-3 border-t p-4">
           {choices.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Things to ask">
-              {choices.map((c) => <Button key={c} variant="secondary" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px] whitespace-normal" onClick={() => void press(c)}>{ACTION_LABELS[c]}</Button>)}
+              {choices.map((c) => <Button key={c} variant="secondary" size="sm" className="h-auto min-h-9 py-1.5 text-left text-[13px]/5 whitespace-normal" onClick={() => void press(c)}>{ACTION_LABELS[c]}</Button>)}
             </div>
           )}
-          <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+          <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-4 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring">
             <label htmlFor="bounce-input" className="sr-only">Ask Bounce</label>
             <textarea
               id="bounce-input" ref={input} rows={1} value={text} placeholder="Ask Bounce" maxLength={1000}
@@ -258,13 +258,13 @@ export function Bounce() {
 
 function CanvasCard({ view, showing, onOpen }: { view: CanvasView; showing: boolean; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} aria-pressed={showing} className={cn("flex w-full items-center gap-3 rounded-2xl border bg-background p-3 text-left transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50", showing && "border-ring bg-accent/60")}>
+    <button type="button" onClick={onOpen} aria-pressed={showing} className={cn("flex w-full items-center gap-3 rounded-2xl border bg-background p-3 text-left transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring", showing && "border-ring bg-accent/60")}>
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary"><PanelRight className="size-4" /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{canvasTitle(view)}</span>
-        <span className="block text-[13px] text-muted-foreground">{canvasNote(view)}</span>
+        <span className="block text-[13px]/5 text-muted-foreground">{canvasNote(view)}</span>
       </span>
-      <span className="text-[13px] font-medium text-primary">{showing ? "Showing" : "Open"}</span>
+      <span className="text-[13px]/5 font-medium text-primary">{showing ? "Showing" : "Open"}</span>
     </button>
   );
 }

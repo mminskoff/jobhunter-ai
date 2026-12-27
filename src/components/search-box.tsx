@@ -28,7 +28,7 @@ export function SearchBox({ initial = "", className, size = "sm", autoFocus }: {
         data-testid={size === "lg" ? "search-large" : "search-sidebar"}
         className={cn(
           "w-full border bg-card text-foreground shadow-card outline-none transition placeholder:text-muted-foreground focus:border-primary/40 focus:ring-[3px] focus:ring-ring/30",
-          size === "lg" ? "h-12 rounded-2xl pr-4 pl-11 text-[15px]" : "h-9 rounded-xl pr-3 pl-8 text-[14px]",
+          size === "lg" ? "h-12 rounded-2xl pr-4 pl-11 text-[15px]/6" : "h-9 rounded-xl pr-3 pl-8 text-sm",
         )}
       />
     </form>

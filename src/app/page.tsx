@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BriefcaseBusiness, Clock, Send, Target, type LucideIcon } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { buttonVariants } from "@/components/ui/button";
-import { AppStatusBadge, FollowUpChip, MatchDot, money } from "@/components/common";
+import { AppStatusBadge, FollowUpChip, ScoreBadge, money } from "@/components/common";
 import { getProfile, getProfileMeta } from "@/lib/profile/store";
 import type { TodayItem } from "@/lib/bounce/types";
 import { buildJobWhere, parseFilters, withMyLevels } from "@/lib/jobs/filter";
@@ -91,8 +91,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       {(sp.welcome || sp.updated || (general && jobs === 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted px-5 py-4" data-testid="welcome-banner">
           <div>
-            <div className="text-[15px] font-semibold">{sp.welcome ? "You're all set. Your first search is running." : sp.updated ? "Saved. We're searching with your new choices." : `No ${noun} jobs yet.`}</div>
-            <p className="text-[13px] text-muted-foreground">New matches show up here as they&apos;re found and scored. This can take a few minutes.</p>
+            <div className="text-[15px]/6 font-semibold">{sp.welcome ? "You're all set. Your first search is running." : sp.updated ? "Saved. We're searching with your new choices." : `No ${noun} jobs yet.`}</div>
+            <p className="text-[13px]/5 text-muted-foreground">New matches show up here as they&apos;re found and scored. This can take a few minutes.</p>
           </div>
           <SearchNow watch label="Search again" />
         </div>
@@ -102,7 +102,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <section aria-label="Do this next" className="rounded-2xl border p-5 sm:p-6" data-testid="do-next">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
-            <p className="text-[13px] text-muted-foreground">Do this next</p>
+            <p className="text-[13px]/5 text-muted-foreground">Do this next</p>
             <h2 className="mt-1 text-lg">{next ? next.title : meta?.sourceFile ? "You're all caught up" : "Add your resume"}</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{next ? next.note : meta?.sourceFile ? "Look through your jobs, or take the rest of the day off." : "We use it to score jobs and to tailor what you send."}</p>
           </div>
@@ -124,7 +124,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         ) : top.map((j) => (
           <Row key={j.id} href={`/jobs/${j.id}`} title={j.title} note={[j.companyName, j.location ?? "Location unknown", j.salaryMin || j.salaryMax ? money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency) : ""].filter(Boolean).join(" · ")}
             extra={(funding.has(j.companyName) || contacts.has(j.companyName)) && <span className="mt-1.5 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} />}</span>}>
-            <MatchDot score={j.matchScore} />
+            <ScoreBadge score={j.matchScore} />
           </Row>
         ))}
       </Rows>
@@ -159,12 +159,12 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         )}
         {leads.length > 0 && (
           <Rows title="People you know" testId="referral-leads">
-            {leads.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={j.companyName} note={j.title}><span className="text-[13px] text-muted-foreground">You know {contacts.get(j.companyName)?.length ?? 0}</span></Row>)}
+            {leads.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={j.companyName} note={j.title}><span className="text-[13px]/5 text-muted-foreground">You know {contacts.get(j.companyName)?.length ?? 0}</span></Row>)}
           </Rows>
         )}
         {showMail && latestEmails.length > 0 && (
           <Rows title="Latest job email" testId="latest-emails" more={<Link href="/inbox" className={MORE}>Inbox</Link>}>
-            {latestEmails.map((e) => <Row key={e.id} href={e.job ? `/jobs/${e.job.id}#emails` : "/inbox"} title={e.subject || "(no subject)"} note={[e.job?.companyName ?? e.fromName, EMAIL_KIND[e.kind]].filter(Boolean).join(" · ")}><span className="text-[13px] text-muted-foreground tabular-nums">{e.sentAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></Row>)}
+            {latestEmails.map((e) => <Row key={e.id} href={e.job ? `/jobs/${e.job.id}#emails` : "/inbox"} title={e.subject || "(no subject)"} note={[e.job?.companyName ?? e.fromName, EMAIL_KIND[e.kind]].filter(Boolean).join(" · ")}><span className="text-[13px]/5 text-muted-foreground tabular-nums">{e.sentAt.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></Row>)}
           </Rows>
         )}
       </div>
@@ -182,7 +182,7 @@ function BigCount({ n, label, href, icon: Icon, color }: { n: number; label: str
   return (
     <li className="min-w-0 xl:px-4 xl:first:pl-0 xl:last:pr-0">
       <Link href={href} className="group flex items-start gap-3 rounded-lg">
-        <span className={`grid size-9 shrink-0 place-items-center rounded-full ${color}`} aria-hidden><Icon className="size-[18px]" /></span>
+        <span className={`grid size-9 shrink-0 place-items-center rounded-full ${color}`} aria-hidden><Icon className="size-5" /></span>
         <span className="min-w-0">
           <span className="block text-[32px] leading-9 font-semibold tracking-[-0.03em] tabular-nums">{n}</span>{" "}
           <span className="block text-sm text-muted-foreground group-hover:text-foreground group-hover:underline group-hover:underline-offset-4">{label}</span>
@@ -213,9 +213,9 @@ function Rows({ title, more, testId, children }: { title: string; more?: React.R
 function Row({ href, title, note, extra, children }: { href: string; title: string; note: string; extra?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="group flex items-center justify-between gap-4 py-3.5">
+      <Link href={href} className="group flex items-center justify-between gap-4 py-4">
         <span className="min-w-0">
-          <span className="block truncate text-[15px] font-medium group-hover:underline group-hover:underline-offset-4">{title}</span>
+          <span className="block truncate text-[15px]/6 font-medium group-hover:underline group-hover:underline-offset-4">{title}</span>
           <span className="block truncate text-sm text-muted-foreground">{note}</span>
           {extra}
         </span>

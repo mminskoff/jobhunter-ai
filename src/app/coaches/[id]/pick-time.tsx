@@ -30,13 +30,13 @@ export function PickTime({ name, price, minutes, days, times }: { name: string; 
     return (
       <Card id="times" className="gap-5 p-6">
         <h2 ref={title} tabIndex={-1} className="outline-none">Look it over</h2>
-        <dl className="space-y-2 text-[15px]">
+        <dl className="space-y-2 text-[15px]/6">
           <Fact k="Coach" v={name} /><Fact k="When" v={`${days[day].long}, ${time}`} /><Fact k="Length" v={`${minutes} minutes, by video`} /><Fact k="Price" v={`$${price}`} />
         </dl>
-        <fieldset className="space-y-2.5">
+        <fieldset className="space-y-3">
           <legend className="mb-2 text-sm font-semibold">What can your coach see first?</legend>
           {([["goals", "What you're looking for"], ["resume", "Your resume"], ["practice", "Practice answers you choose"]] as const).map(([k, label]) => (
-            <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[15px]"><input type="checkbox" className="size-4 accent-primary" checked={share[k]} onChange={() => setShare({ ...share, [k]: !share[k] })} />{label}</label>
+            <label key={k} className="flex cursor-pointer items-center gap-3 text-[15px]/6"><input type="checkbox" className="size-4 accent-primary" checked={share[k]} onChange={() => setShare({ ...share, [k]: !share[k] })} />{label}</label>
           ))}
           <p className="text-sm text-muted-foreground">Nothing is shared unless you tick it.</p>
         </fieldset>
@@ -65,7 +65,7 @@ function Options({ legend, name, options, value, onPick }: { legend: string; nam
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o} className={cn("cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50", o === value ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-ring")}>
+          <label key={o} className={cn("cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring", o === value ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-ring")}>
             <input type="radio" name={name} className="sr-only" checked={o === value} onChange={() => onPick(o)} />{o}
           </label>
         ))}

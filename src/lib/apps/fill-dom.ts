@@ -598,7 +598,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
   x.setAttribute("aria-label", "Close");
   x.onclick = () => b.remove();
   b.appendChild(x);
-  b.appendChild(el("div", "Sprung Back", { fontWeight: "700", color: "#6e56cf", marginBottom: "2px" }));
+  b.appendChild(el("div", "Sprung Back", { fontWeight: "700", color: "#6b4eff", marginBottom: "2px" }));
   if (job) b.appendChild(el("div", `${job.title} · ${job.company}`, { color: "#6b6b72", fontSize: "12px", marginBottom: "8px" }));
   else b.appendChild(el("div", "This page isn't one of your saved jobs, so only your contact details were filled.", { color: "#92400e", fontSize: "12px", marginBottom: "8px" }));
 
@@ -616,7 +616,7 @@ export function showBanner(doc: Document, r: FillReport, job: FillData["job"], o
   b.appendChild(el("div", "Check everything, then press the site's Submit button yourself. Sprung Back never submits.", { marginTop: "10px", color: "#3f3f46" }));
   if (job && onMarkApplied) {
     const btn = el("button", "I submitted it: mark as Applied", {
-      marginTop: "10px", width: "100%", padding: "8px 10px", borderRadius: "8px", border: "0", background: "#6e56cf", color: "#fff", fontWeight: "600", cursor: "pointer",
+      marginTop: "10px", width: "100%", padding: "8px 10px", borderRadius: "8px", border: "0", background: "#6b4eff", color: "#fff", fontWeight: "600", cursor: "pointer",
     }) as HTMLButtonElement;
     btn.onclick = async () => {
       btn.disabled = true;

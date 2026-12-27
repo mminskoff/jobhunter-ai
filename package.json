@@ -32,7 +32,8 @@
     "testers:restart": "launchctl kickstart -k gui/$(id -u)/com.jobhunter.testers",
     "testers:share": "/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --bg 3200",
     "testers:link": "/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel status",
-    "testers:uninstall": "bash scripts/app/testers-uninstall.sh"
+    "testers:uninstall": "bash scripts/app/testers-uninstall.sh",
+    "design:tokens": "node design/make-tokens.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

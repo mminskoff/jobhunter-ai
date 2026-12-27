@@ -67,14 +67,14 @@ export function JobFilterBar({ query, filters: f, active, clearHref, roles, remo
     </FormField>
   );
   const check = (name: string, label: string, on: boolean | undefined, value = "1") => (
-    <label className="flex min-h-11 items-center gap-2.5 text-sm md:min-h-8"><input type="checkbox" name={name} value={value} defaultChecked={on} className="size-4 shrink-0" /> {label}</label>
+    <label className="flex min-h-11 items-center gap-3 text-sm md:min-h-8"><input type="checkbox" name={name} value={value} defaultChecked={on} className="size-4 shrink-0" /> {label}</label>
   );
   const score = f.minScore ? String(f.minScore) : undefined;
 
   return (
     <div className="space-y-3">
       <form onSubmit={submit} aria-label="Search and filter jobs" onKeyDown={(e) => { if (open && e.key === "Escape") close(); }}>
-        <label htmlFor="q" className="block text-[13px] font-medium">Search jobs</label>
+        <label htmlFor="q" className="block text-[13px]/5 font-medium">Search jobs</label>
         <p id="q-hint" className="mt-0.5 mb-1.5 text-xs text-muted-foreground">A job title, a company, or a word from the posting</p>
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-0">
@@ -98,11 +98,11 @@ export function JobFilterBar({ query, filters: f, active, clearHref, roles, remo
             </div>
             {levels.length > 0 && (
               <fieldset data-testid="levels">
-                <legend className="text-[13px] font-medium">Level</legend>
+                <legend className="text-[13px]/5 font-medium">Level</legend>
                 <p className="mt-0.5 text-xs text-muted-foreground">Pick any that fit. None picked means all levels</p>
                 <div className="mt-1.5 grid gap-x-4 sm:grid-cols-2">
                   {levels.map((l) => (
-                    <label key={l.value} className="flex min-h-11 items-center gap-2.5 text-sm md:min-h-8">
+                    <label key={l.value} className="flex min-h-11 items-center gap-3 text-sm md:min-h-8">
                       <input type="checkbox" name="level" value={l.value} defaultChecked={l.on} className="size-4 shrink-0" /> {l.label} <span className="text-muted-foreground tabular-nums">{l.count}</span>
                     </label>
                   ))}
@@ -116,7 +116,7 @@ export function JobFilterBar({ query, filters: f, active, clearHref, roles, remo
               {select("ats", "Where it was posted", f.ats, sources, "Anywhere")}
             </div>
             <fieldset>
-              <legend className="mb-1.5 text-[13px] font-medium">Show</legend>
+              <legend className="mb-1.5 text-[13px]/5 font-medium">Show</legend>
               <div className="grid gap-x-4 sm:grid-cols-2">
                 {check("hideUnknownSalary", "Only jobs that list pay", f.hideUnknownSalary)}
                 {check("known", "Only companies where I know someone", f.known)}
@@ -137,7 +137,7 @@ export function JobFilterBar({ query, filters: f, active, clearHref, roles, remo
         <ul className="flex flex-wrap items-center gap-2" aria-label="Filters that are on" data-testid="active-filters">
           {active.map((a) => (
             <li key={a.label} className="min-w-0">
-              <Link href={a.href} scroll={false} onClick={() => toggle.current?.focus()} className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1 text-[13px] font-medium hover:bg-secondary-hover md:min-h-8 md:px-3 ${FOCUS}`}>
+              <Link href={a.href} scroll={false} onClick={() => toggle.current?.focus()} className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-secondary px-4 py-1 text-[13px]/5 font-medium hover:bg-secondary-hover md:min-h-8 md:px-3 ${FOCUS}`}>
                 <span className="sr-only">Remove filter: </span><span className="min-w-0 break-words">{a.label}</span><X aria-hidden className="size-3.5 shrink-0" />
               </Link>
             </li>

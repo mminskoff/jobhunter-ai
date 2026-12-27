@@ -25,7 +25,7 @@ export function SuggestionCard({ s, answer, onYes, onNo, onUndo }: { s: Suggesti
   return (
     <div role="group" aria-label={s.title} data-testid="bounce-suggestion" className="space-y-3 rounded-2xl border bg-background p-4">
       <div className="space-y-1">
-        <p className="text-[15px] font-semibold">{s.title}</p>
+        <p className="text-[15px]/6 font-semibold">{s.title}</p>
         <p className="text-sm text-muted-foreground">{s.detail}</p>
         {s.quote && <p className="rounded-xl border bg-card px-3 py-2 text-sm whitespace-pre-line">{s.quote}</p>}
         {s.cost && <p className="text-sm font-medium">{s.cost}</p>}

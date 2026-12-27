@@ -69,7 +69,7 @@ export function RefreshAll() {
     return () => clearTimeout(t);
   }, [router]);
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <div className="w-32"><NativeSelect aria-label="Tiers to refresh" value={tier} onChange={(e) => setTier(e.target.value)}>
         <option value="1">Tier 1</option><option value="2">Tiers 1–2</option><option value="3">All tiers</option>
       </NativeSelect></div>

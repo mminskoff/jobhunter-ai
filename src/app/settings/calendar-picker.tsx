@@ -17,7 +17,7 @@ export function CalendarPicker() {
       .catch((e) => setMsg({ ok: false, text: (e as Error).message }));
   }, []);
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 px-3 py-3">
       <CalendarDays className="size-4 text-muted-foreground" />
       <label htmlFor="interview-calendar" className="font-medium">Add interviews to</label>
       <select

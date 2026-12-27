@@ -37,7 +37,7 @@ export function PdfPages({ src, label }: { src: string; label: string }) {
           canvas.setAttribute("role", "img");
           canvas.setAttribute("aria-label", `${label}, page ${n} of ${pdf.numPages}`);
           canvas.dataset.testid = "pdf-page";
-          canvas.className = "block rounded-sm bg-card shadow-md ring-1 ring-black/5";
+          canvas.className = "block rounded-sm bg-card shadow-md ring-1 ring-border";
           await page.render({ canvasContext: canvas.getContext("2d")!, viewport, canvas }).promise;
           canvases.push(canvas);
           if (cancelled) return;

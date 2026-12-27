@@ -204,7 +204,7 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
     return (
       <Card className="max-w-2xl gap-4 p-6" role="alert">
         <h2>Let&apos;s stop here. You matter more than this.</h2>
-        <p className="text-[15px]">It sounds like things may be very heavy right now. In the US you can call or text <a className="font-semibold text-primary underline" href="tel:988">988</a> any time, for free, and talk with someone. If you&apos;re in danger, call 911.</p>
+        <p className="text-[15px]/6">It sounds like things may be very heavy right now. In the US you can call or text <a className="font-semibold text-primary underline" href="tel:988">988</a> any time, for free, and talk with someone. If you&apos;re in danger, call 911.</p>
         <div><Button variant="secondary" onClick={onLeave}>Close practice</Button> {turns.length > 0 && <Button variant="tertiary" onClick={() => setOver("review")}>I&apos;m okay, show my answers</Button>}</div>
       </Card>
     );
@@ -221,16 +221,16 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
             <Name>Bounce</Name>
           </div>
           {onCamera && (
-            <div className="relative aspect-video overflow-hidden rounded-2xl bg-stone-900">
+            <div className="relative aspect-video overflow-hidden rounded-2xl bg-foreground">
               <Preview stream={cam.stream} />
-              {cam.hidden && <p className="absolute inset-0 grid place-items-center text-white">Your camera is off</p>}
-              {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm font-medium text-white"><span className="size-2.5 rounded-full bg-red-500" /> Recording</span>}
+              {cam.hidden && <p className="absolute inset-0 grid place-items-center text-background">Your camera is off</p>}
+              {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-foreground/70 px-3 py-1 text-sm font-medium text-background"><span className="size-2.5 rounded-full bg-destructive" /> Recording</span>}
               <Name>{cam.muted ? <><MicOff className="size-3.5 text-danger" aria-hidden /> You&apos;re muted</> : "You"}</Name>
             </div>
           )}
         </div>
         <div className="mx-auto w-full max-w-3xl space-y-2 text-center">
-          <p aria-live="polite" className="min-h-14 text-lg leading-snug font-semibold lg:text-2xl" data-testid="mock-line">{line}</p>
+          <p aria-live="polite" className="min-h-14 text-lg leading-7 lg:leading-8 font-semibold lg:text-2xl" data-testid="mock-line">{line}</p>
           <p className="min-h-6 text-sm text-muted-foreground" role="status" data-testid="mock-status">
             {hears && typing && listening !== "no" ? "I'm having trouble hearing you, so please type." : notice === "done?" ? <>Sounds like you&apos;re done. Moving on<span aria-hidden> in {left}</span>. Keep talking if you&apos;re not.</> : notice === "cant-hear" ? "I can't hear you yet." : listening !== "no" && !typing ? (cam.muted ? "Unmute when you want to talk." : listening === "ready" ? "Listening. Just say yes." : "Listening. Take your time. When you stop talking, I'll move on.") : mood === "thinking" ? "Thinking…" : ""}
             {notice === "cant-hear" && <> <button type="button" className="text-primary underline" onClick={typeInstead}>Type instead</button></>}
@@ -334,8 +334,8 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
               <p className="shrink-0 text-4xl font-bold whitespace-nowrap text-primary">{review.score}<span className="text-lg font-medium text-muted-foreground"> out of 10</span></p>
               <p className="text-sm text-muted-foreground">How complete your answers were, on average. It isn&apos;t a guess at whether you&apos;d get the job.</p>
             </div>}
-            <div><h3 className="text-[15px] font-semibold">What worked</h3><p className="mt-1 text-sm">{review.worked}</p></div>
-            <div><h3 className="text-[15px] font-semibold">One thing to try</h3><p className="mt-1 text-sm">{review.fix}</p></div>
+            <div><h3 className="text-[15px]/6 font-semibold">What worked</h3><p className="mt-1 text-sm">{review.worked}</p></div>
+            <div><h3 className="text-[15px]/6 font-semibold">One thing to try</h3><p className="mt-1 text-sm">{review.fix}</p></div>
             <p className="rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground sm:col-span-2"><b>Next time:</b> {review.practiceNext}</p>
           </div>
         )}
@@ -344,13 +344,13 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
       </Card>
       {fixes.length > 0 && (
         <Card className="gap-3 p-6" data-testid="work-on">
-          <div><h3 className="text-[15px] font-semibold">What to work on</h3><p className="text-sm text-muted-foreground">Across all your stories, with the one that needs it most first.</p></div>
+          <div><h3 className="text-[15px]/6 font-semibold">What to work on</h3><p className="text-sm text-muted-foreground">Across all your stories, with the one that needs it most first.</p></div>
           <ol className="space-y-3 text-sm">{fixes.map((f) => <li key={f.part}><p className="font-semibold">{f.part} <span className="font-normal text-muted-foreground">· clear in {f.got} of {f.of}</span></p><p>{f.tip}</p></li>)}</ol>
         </Card>
       )}
       {review && (
         <Card className="gap-4 p-6">
-          <div><h3 className="text-[15px] font-semibold">People skills</h3><p className="text-sm text-muted-foreground">What your words showed about working with others.</p></div>
+          <div><h3 className="text-[15px]/6 font-semibold">People skills</h3><p className="text-sm text-muted-foreground">What your words showed about working with others.</p></div>
           <ul className="space-y-3 text-sm">
             {PEOPLE.map((p) => <li key={p.key}><p className="flex flex-wrap items-center gap-2 font-semibold">{p.label} <Chip heard={review.people[p.key].heard} none="Didn't come up" /></p><p className="mt-0.5 text-muted-foreground">{review.people[p.key].note}</p></li>)}
           </ul>
@@ -359,14 +359,14 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
       )}
       {how.length > 0 && (
         <Card className="gap-3 p-6">
-          <div><h3 className="text-[15px] font-semibold">How you said it</h3><p className="text-sm text-muted-foreground">Counted on your device{spoken ? ". Browsers often leave out \"um\", so listen for those yourself" : ""}.</p></div>
+          <div><h3 className="text-[15px]/6 font-semibold">How you said it</h3><p className="text-sm text-muted-foreground">Counted on your device{spoken ? ". Browsers often leave out \"um\", so listen for those yourself" : ""}.</p></div>
           <ul className="space-y-1.5 text-sm">{how.map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>
         </Card>
       )}
       {cam.take && (
         <Card className="gap-3 p-6">
-          <h3 className="text-[15px] font-semibold">Your recording</h3>
-          <video src={cam.take.url} controls playsInline className="aspect-video w-full rounded-xl bg-stone-900 object-contain" aria-label="Your recording" data-testid="mock-take" />
+          <h3 className="text-[15px]/6 font-semibold">Your recording</h3>
+          <video src={cam.take.url} controls playsInline className="aspect-video w-full rounded-xl bg-foreground object-contain" aria-label="Your recording" data-testid="mock-take" />
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-full text-sm"><p className="font-semibold">Watch one answer and ask yourself</p><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{WATCH_FOR.map((w) => <li key={w}>{w}</li>)}</ul><p className="mt-2 text-muted-foreground">Bounce never sees your video or scores your face or voice.</p></div>
             <Button size="sm" variant="secondary" asChild><a href={cam.take.url} download={`mock-interview.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}>Save a copy</a></Button>
@@ -376,13 +376,13 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
       )}
       {turns.length > 0 && (
         <Card className="gap-5 p-6">
-          <div><h3 className="text-[15px] font-semibold">What you said</h3>{spoken && <p className="text-sm text-muted-foreground">Your browser may have misheard some words.</p>}</div>
+          <div><h3 className="text-[15px]/6 font-semibold">What you said</h3>{spoken && <p className="text-sm text-muted-foreground">Your browser may have misheard some words.</p>}</div>
           <ol className="space-y-5">
             {turns.map((t, i) => (
               <li key={t.question} className="space-y-2 border-t pt-4 text-sm first:border-0 first:pt-0">
-                <p className="text-[15px] font-semibold">{t.question}</p>
-                <p className="leading-relaxed text-muted-foreground">{t.answer}</p>
-                {t.followUp && <><p className="font-semibold">{t.followUp}</p><p className="leading-relaxed text-muted-foreground">{t.followUpAnswer || "Skipped"}</p></>}
+                <p className="text-[15px]/6 font-semibold">{t.question}</p>
+                <p className="leading-6 text-muted-foreground">{t.answer}</p>
+                {t.followUp && <><p className="font-semibold">{t.followUp}</p><p className="leading-6 text-muted-foreground">{t.followUpAnswer || "Skipped"}</p></>}
                 {review?.answers[i] ? <Scored a={review.answers[i]} />
                   : !asking && isStory(t.question) && <ul className="space-y-1.5">{quickCheck(`${t.answer} ${t.followUpAnswer ?? ""}`).map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>}
               </li>

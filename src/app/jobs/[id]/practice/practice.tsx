@@ -114,13 +114,13 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
       <form className="max-w-2xl" onSubmit={(e) => { e.preventDefault(); void start(); }}>
         <Card className="gap-6 p-6">
           <fieldset className="space-y-3">
-            <legend className="mb-3 text-[15px] font-semibold">What kind of practice?</legend>
+            <legend className="mb-3 text-[15px]/6 font-semibold">What kind of practice?</legend>
             <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Bounce reads the posting and writes the questions. Uses AI, for about 3¢." : ""}`} />
             <Choice name="kind" checked={kind === "drill"} onChange={() => setKind("drill")} label="One question at a time" help="Record an answer, play it back, and try it again." />
           </fieldset>
           {known && <p className="text-sm" data-testid="listens">Career guides say {known.name} often listens for: {known.listens.join("; ")}. <span className="text-muted-foreground">This isn&apos;t the company&apos;s own list.</span></p>}
           {kind === "drill" && <div className="space-y-1.5">
-            <Label htmlFor="pick" className="text-[15px] font-semibold">What would you like to practice?</Label>
+            <Label htmlFor="pick" className="text-[15px]/6 font-semibold">What would you like to practice?</Label>
             <NativeSelect id="pick" aria-describedby="pick-help" value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="mix">A mix for this job ({mix.length} questions)</option>
               <option value="common">The most common questions ({common.length})</option>
@@ -129,7 +129,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             <p id="pick-help" className="text-sm text-muted-foreground">They come from public career guides and hiring sites. Your interviewer may ask others.</p>
           </div>}
           <fieldset className="space-y-3">
-            <legend className="mb-3 text-[15px] font-semibold">How would you like to answer?</legend>
+            <legend className="mb-3 text-[15px]/6 font-semibold">How would you like to answer?</legend>
             {kind === "mock" ? <>
               {canHear && <Choice name="how" checked={how === "camera" && hears} onChange={() => { setHow("camera"); setHears(true); }} label="Talk, on camera" help="Closest to the real thing. Bounce has to hear you, so your browser turns your speech into text. Some browsers, like Chrome, send the sound to their own service to do it." />}
               <Choice name="how" checked={how === "camera" && !(hears && canHear)} onChange={() => { setHow("camera"); setHears(false); }} label="Type, on camera" help="See yourself, and type your answers." />
@@ -141,7 +141,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             {how === "camera" && kind === "mock" && <p className="text-sm text-muted-foreground">Your video stays in this tab. It&apos;s never uploaded, and it&apos;s gone when you leave.</p>}
           </fieldset>
           <fieldset className="space-y-3">
-            <legend className="mb-3 text-[15px] font-semibold">Extras</legend>
+            <legend className="mb-3 text-[15px]/6 font-semibold">Extras</legend>
             <Choice type="checkbox" checked={aloud} onChange={() => setAloud(!aloud)} label={kind === "mock" ? "Hear Bounce talk" : "Read questions out loud"} />
             {kind === "mock" && how === "camera" && <Choice type="checkbox" checked={keep} onChange={() => setKeep(!keep)} label="Record it, so I can watch it after" />}
             {kind === "drill" && how === "camera" && (canHear
@@ -184,7 +184,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
         <Card className="gap-3 p-6">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
-              <Label htmlFor="answer" className="text-[15px] font-semibold">Your answer in words</Label>
+              <Label htmlFor="answer" className="text-[15px]/6 font-semibold">Your answer in words</Label>
               <p id="answer-help" className="text-sm text-muted-foreground">{onCamera ? (transcribe && canHear ? "Fix anything your browser misheard." : "Type your main points. The pointers use these words, not your video.") : "Write it the way you'd say it."}</p>
             </div>
             {cam.take && (
@@ -194,7 +194,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
               </div>
             )}
           </div>
-          <Textarea id="answer" aria-describedby="answer-help" className="min-h-40 text-base leading-relaxed" maxLength={6000} value={answer} onChange={(e) => { setAnswer(e.target.value); setChecked(false); setFeedback(null); }} />
+          <Textarea id="answer" aria-describedby="answer-help" className="min-h-40 text-base leading-7" maxLength={6000} value={answer} onChange={(e) => { setAnswer(e.target.value); setChecked(false); setFeedback(null); }} />
           <div className="flex flex-wrap items-center gap-2">
             {ai && <Button disabled={asking || answer.trim().length < 20} onClick={() => void pointers()}>{asking ? "Listening back…" : "Get pointers"}</Button>}
             <Button variant={ai ? "secondary" : "default"} disabled={!answer.trim()} onClick={() => { setErr(null); setChecked(true); }}>Quick check</Button>
@@ -209,7 +209,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
           {feedback && <Pointers f={feedback} />}
           {checked && (
             <Card className="gap-3 p-6">
-              <h3 className="text-[15px] font-semibold">Quick check</h3>
+              <h3 className="text-[15px]/6 font-semibold">Quick check</h3>
               <ul className="space-y-2 text-sm">{quickCheck(answer).map((c) => <Line key={c.text} ok={c.ok}>{c.text}</Line>)}</ul>
               <p className="text-sm text-muted-foreground">This only counts words. You&apos;re the judge of whether the story is good.</p>
             </Card>
@@ -223,11 +223,11 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
     return (
       <div className="max-w-2xl space-y-4">
         <Card className="gap-4 p-6">
-          <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground"><span>Question {at + 1} of {questions.length}</span><span>{FROM[q.from]}</span></div>
+          <div className="flex items-center justify-between gap-3 text-[13px]/5 text-muted-foreground"><span>Question {at + 1} of {questions.length}</span><span>{FROM[q.from]}</span></div>
           <div className="flex items-start gap-4">
             <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-accent"><BounceCharacter mood={mood} className="h-14" /></span>
             <div className="space-y-1">
-              <h2 ref={title} tabIndex={-1} className="text-xl leading-snug outline-none" data-testid="practice-question">{q.text}</h2>
+              <h2 ref={title} tabIndex={-1} className="text-xl leading-7 outline-none" data-testid="practice-question">{q.text}</h2>
               <p className="text-sm text-muted-foreground">Shows: {q.shows}</p>
             </div>
           </div>
@@ -253,15 +253,15 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             <BounceCharacter mood={mood} className="absolute inset-0 m-auto h-[84%]" />
             <Name>Bounce</Name>
           </div>
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-stone-900">
+          <div className="relative aspect-video overflow-hidden rounded-2xl bg-foreground">
             {cam.take ? <video key={cam.take.url} src={cam.take.url} controls playsInline className="size-full object-contain" aria-label="Your recording" data-testid="practice-take" /> : <Preview stream={cam.stream} />}
-            {!cam.take && cam.hidden && <p className="absolute inset-0 grid place-items-center text-white">Your camera is off</p>}
-            {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm font-medium text-white tabular-nums"><span className="size-2.5 rounded-full bg-red-500" /> Recording {clock(cam.seconds)}</span>}
+            {!cam.take && cam.hidden && <p className="absolute inset-0 grid place-items-center text-background">Your camera is off</p>}
+            {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-foreground/70 px-3 py-1 text-sm font-medium text-background tabular-nums"><span className="size-2.5 rounded-full bg-destructive" /> Recording {clock(cam.seconds)}</span>}
             {!cam.take && <Name>{cam.muted ? <><MicOff className="size-3.5 text-danger" aria-hidden /> You&apos;re muted</> : "You"}</Name>}
           </div>
         </div>
         <div className="mx-auto max-w-3xl space-y-1 text-center">
-          <h2 ref={title} tabIndex={-1} className="text-lg! leading-snug outline-none lg:text-2xl!" data-testid="practice-question">{q.text}</h2>
+          <h2 ref={title} tabIndex={-1} className="text-lg! leading-7! lg:leading-8! outline-none lg:text-2xl!" data-testid="practice-question">{q.text}</h2>
           <p className="text-sm text-muted-foreground">{FROM[q.from]}. Shows: {q.shows}</p>
         </div>
         {(showTips || showAnswer) && <div className="mx-auto w-full max-w-5xl space-y-4">{showTips && starTips}{answerPanel}</div>}
@@ -287,7 +287,7 @@ function Choice({ type = "radio", name, checked, onChange, label, help }: { type
   return (
     <label className="flex cursor-pointer items-start gap-3">
       <input type={type} name={name} checked={checked} onChange={onChange} className="mt-1 size-4 shrink-0 accent-primary" />
-      <span><span className="block text-[15px] font-medium">{label}</span>{help && <span className="block text-sm text-muted-foreground">{help}</span>}</span>
+      <span><span className="block text-[15px]/6 font-medium">{label}</span>{help && <span className="block text-sm text-muted-foreground">{help}</span>}</span>
     </label>
   );
 }
@@ -296,8 +296,8 @@ function Pointers({ f }: { f: Feedback }) {
   return (
     <Card className="gap-5 p-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><h3 className="text-[15px] font-semibold">What worked</h3><p className="mt-1 text-sm">{f.worked}</p></div>
-        <div><h3 className="text-[15px] font-semibold">One thing to try</h3><p className="mt-1 text-sm">{f.fix}</p></div>
+        <div><h3 className="text-[15px]/6 font-semibold">What worked</h3><p className="mt-1 text-sm">{f.worked}</p></div>
+        <div><h3 className="text-[15px]/6 font-semibold">One thing to try</h3><p className="mt-1 text-sm">{f.fix}</p></div>
       </div>
       <ul className="space-y-2 text-sm">{STAR.map((s) => <Line key={s.key} ok={f[s.key].there}><b>{s.label}.</b> {f[s.key].note}</Line>)}</ul>
       <p className="rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground"><b>Ask yourself:</b> {f.askYourself}</p>
