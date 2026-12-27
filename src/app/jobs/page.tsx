@@ -70,10 +70,10 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Sea
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="Jobs"
-        description="Match scores help you choose. They don't predict who gets hired."
+        description="Scores help you choose. They're not predictions."
         actions={
           <>
-            <SearchNow label="Refresh jobs" watch={Boolean(refresh?.running)} updated={lastRun ? timeAgo(lastRun) : undefined} />
+            <SearchNow textFirst label="Refresh jobs" watch={Boolean(refresh?.running)} updated={lastRun ? timeAgo(lastRun) : undefined} />
             <Link href="/jobs/new" className={buttonVariants({ variant: "secondary", size: "sm" })}><Plus /> Add job</Link>
           </>
         }
