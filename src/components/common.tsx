@@ -66,23 +66,24 @@ const STATUS_LABEL: Record<string, string> = {
   rate_limited: "Rate limited",
   unsupported: "Unsupported ATS",
 };
-const QUIET = "bg-muted text-muted-foreground ring-border";
+const QUIET = "bg-muted text-muted-foreground";
+const PLAIN = "bg-secondary text-foreground";
 const APP_STATUS_TONE: Record<string, string> = {
   Discovered: QUIET,
-  Interested: "bg-info-soft text-info ring-info/20",
-  "Resume Drafted": "bg-info-soft text-info ring-info/20",
-  "Ready to Apply": "bg-warning-soft text-warning ring-warning/20",
-  Applied: "bg-success text-primary-foreground ring-success",
-  "Recruiter Screen": "bg-primary-soft text-primary-strong ring-primary/20",
-  Interviewing: "bg-primary-soft text-primary-strong ring-primary/20",
-  Offer: "bg-success text-primary-foreground ring-success",
-  Rejected: "bg-danger-soft text-danger ring-danger/20",
+  Interested: PLAIN,
+  "Resume Drafted": PLAIN,
+  "Ready to Apply": PLAIN,
+  Applied: PLAIN,
+  "Recruiter Screen": "bg-info-soft text-info",
+  Interviewing: "bg-info-soft text-info",
+  Offer: "bg-success-soft text-success",
+  Rejected: QUIET,
   Withdrawn: QUIET,
 };
 
-/** Application stage as a pill: solid green for Applied and Offer, indigo while you're talking to them. */
+/** Application stage as a small pill. Gray for most, blue once someone is talking to you, soft green for an offer. */
 export function AppStatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${APP_STATUS_TONE[status] ?? QUIET}`}>{status}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${APP_STATUS_TONE[status] ?? QUIET}`}>{status}</span>;
 }
 
 /** Follow-up flag: set by hand, or shown automatically once an application has been quiet long enough. */
