@@ -63,17 +63,17 @@ export default async function Contacts() {
                   <CompanyAvatar name={name} />
                   <span className="font-medium">{name}</span>
                   {byCompany.get(name)!.map((a) => (
-                    <Link key={a.jobId} href={`/jobs/${a.jobId}#referrals`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">{a.job.title} <AppStatusBadge status={a.status} /></Link>
+                    <Link key={a.jobId} href={`/jobs/${a.jobId}#referrals`} className="inline-flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">{a.job.title} <AppStatusBadge status={a.status} /></Link>
                   ))}
                 </div>
                 <ul className="divide-y">
                   {contacts.get(name)!.map((c: Contact) => (
                     <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 font-medium">{c.firstName} {c.lastName}<span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${TONE[c.group]}`}>{ROLE_GROUP_LABEL[c.group]}</span></div>
+                        <div className="flex flex-wrap items-center gap-1.5 font-medium">{c.firstName} {c.lastName}<span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONE[c.group]}`}>{ROLE_GROUP_LABEL[c.group]}</span></div>
                         <div className="text-xs text-muted-foreground">{c.position ?? "Position not listed"}{c.connectedOn && ` · connected ${c.connectedOn}`}</div>
                       </div>
-                      {c.url && <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline">Profile <ArrowUpRight className="size-3" /></a>}
+                      {c.url && <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 shrink-0 items-center gap-1 text-xs text-primary hover:underline">Profile <ArrowUpRight className="size-3" /></a>}
                     </li>
                   ))}
                 </ul>

@@ -283,7 +283,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                     >
                       <span className={cn(
                         "grid size-7 place-items-center rounded-full text-[12px] font-semibold tabular-nums transition-all",
-                        i < d.step ? "bg-primary text-white" : i === d.step ? "bg-primary text-white ring-4 ring-primary/15" : "border border-border bg-card text-muted-foreground",
+                        i < d.step ? "bg-primary text-primary-foreground" : i === d.step ? "bg-primary text-primary-foreground ring-4 ring-primary/15" : "border border-border bg-card text-muted-foreground",
                       )}>
                         {i < d.step ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
                       </span>
@@ -310,7 +310,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   { icon: Sparkles, title: "Get matched daily", body: "Jobs are found, scored, and explained for you." },
                 ].map(({ icon: Icon, title, body }, i) => (
                   <div key={title} className="relative rounded-2xl border border-border bg-card p-5 pt-7 shadow-card">
-                    <span className="absolute bg-foreground -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-white ring-4 ring-background">{i + 1}</span>
+                    <span className="absolute bg-foreground -top-4 left-5 grid size-8 place-items-center rounded-full text-[14px] font-semibold text-background ring-4 ring-background">{i + 1}</span>
                     <Icon className="absolute top-5 right-5 size-5 text-muted-foreground" aria-hidden />
                     <div className="pr-7 text-[15px] font-semibold">{title}</div>
                     <p className="mt-1 text-[13px] text-muted-foreground">{body}</p>
@@ -333,7 +333,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   onDragLeave={() => setDragging(false)}
                   onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) upload(f); }}
                   className={cn(
-                    "relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed bg-white/70 px-6 py-14 text-center transition-all",
+                    "relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed bg-card/70 px-6 py-14 text-center transition-all",
                     dragging ? "scale-[1.01] border-primary bg-primary/5" : "border-border",
                   )}
                 >
@@ -436,7 +436,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                               on ? "border-primary ring-2 ring-primary/25" : "border-border",
                             )}
                           >
-                            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-white" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary")}><Icon className="size-5" /></span>
+                            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary")}><Icon className="size-5" /></span>
                             <span className="min-w-0">
                               <span className="block text-[14px] font-semibold leading-snug">{ind.label}</span>
                               <span className="block text-[12px] text-muted-foreground">{ind.blurb}</span>
@@ -571,7 +571,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
                   </div>
                 ))}
               </div>
-              <div className="rounded-2xl bg-white/70 px-4 py-3 text-[13px] text-muted-foreground ring-1 ring-border">
+              <div className="rounded-2xl bg-card/70 px-4 py-3 text-[13px] text-muted-foreground ring-1 ring-border">
                 <b className="font-medium text-foreground">Where jobs come from: </b>
                 {[
                   "company job boards (Greenhouse, Lever, Workday and more)",

@@ -109,7 +109,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           {c.issues.map((i, k) => <li key={k} className={i.severity === "block" ? "text-danger" : "text-warning"}>{i.severity === "block" ? "⛔ Unsupported: " : "⚠ "}{i.message}</li>)}
         </ul>
       )}
-      <div className="text-[11px] text-muted-foreground">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
+      <div className="text-xs text-muted-foreground">Sources: {c.sourceFactIds.join(", ")}{c.rationale ? ` · ${c.rationale}` : ""}</div>
       {!locked && (
         <div className="flex flex-wrap gap-1.5 items-center text-xs">
           <Badge variant="outline" className={`border-transparent ${c.decision === "accepted" ? "bg-success-soft text-success" : c.decision === "rejected" ? "bg-secondary-hover text-muted-foreground" : "bg-warning-soft text-warning"}`}>{c.decision}</Badge>
@@ -143,7 +143,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         {prefix}
         {changed ? <Diff a={c.original} b={effectiveText(c)} /> : <Rich text={f.text} />}
         {c && Controls({ c })}
-        {!c && !locked && editing !== `fact-${f.id}` && <button className="ml-1 text-[11px] text-primary" onClick={() => { setEditing(`fact-${f.id}`); setDraft(f.text); }}>edit</button>}
+        {!c && !locked && editing !== `fact-${f.id}` && <button className="ml-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded px-1.5 text-xs font-medium text-primary hover:bg-accent" onClick={() => { setEditing(`fact-${f.id}`); setDraft(f.text); }}>edit</button>}
         {editing === `fact-${f.id}` && (
           <span className="block space-y-1 mt-1">
             <Textarea aria-label={`Edit ${f.id}`} className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
@@ -161,7 +161,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         <div className="text-muted-foreground">{doc.contact.headline}</div>
       </div>
       <p>{FactView({ f: doc.summary, side })}</p>
-      <div className="text-[11px] font-bold tracking-widest text-primary">EXPERIENCE</div>
+      <div className="text-xs font-bold tracking-widest text-primary">EXPERIENCE</div>
       {doc.employers.map((e) => (
         <div key={e.id} className="space-y-2">
           <div className="flex justify-between"><b className="text-base">{e.name}</b><span className="text-muted-foreground">{e.dates}</span></div>
@@ -172,7 +172,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
               <div key={r.id}>
                 <div><b>{r.unit}</b> · {r.title}</div>
                 {side === "right" && rc && <div className="text-xs bg-info-soft border border-info/20 rounded p-1.5 my-1">Reordered bullets: {rc.proposed}{Controls({ c: rc })}</div>}
-                {side === "left" && rc && rc.decision !== "rejected" && <div className="text-[11px] text-info">order will change</div>}
+                {side === "left" && rc && rc.decision !== "rejected" && <div className="text-xs text-info">order will change</div>}
                 <ul className="list-disc pl-5 space-y-1">
                   {r.bullets.map((b, i) => {
                     const from = origOrder.indexOf(b.id);
@@ -189,12 +189,12 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           })}
         </div>
       ))}
-      <div className="text-[11px] font-bold tracking-widest text-primary">{doc.earlierLabel.toUpperCase()}</div>
+      <div className="text-xs font-bold tracking-widest text-primary">{doc.earlierLabel.toUpperCase()}</div>
       <ul className="list-disc pl-5 space-y-1">{doc.earlier.map((er) => <li key={er.id}>{FactView({ f: er.fact, side, prefix: `${er.company} · ${er.title}, ${er.dates} — ` })}</li>)}</ul>
-      <div className="text-[11px] font-bold tracking-widest text-primary">SKILLS</div>
+      <div className="text-xs font-bold tracking-widest text-primary">SKILLS</div>
       {side === "right" && reorderBy.get("skills") && <div className="text-xs bg-info-soft border border-info/20 rounded p-1.5">Reordered skill groups{Controls({ c: reorderBy.get("skills")! })}</div>}
       {doc.skills.map((s) => <div key={s.id} className="grid grid-cols-[110px_1fr] gap-2"><b>{s.label}</b>{FactView({ f: s.fact, side })}</div>)}
-      <div className="text-[11px] font-bold tracking-widest text-primary">RECOGNITION · EDUCATION</div>
+      <div className="text-xs font-bold tracking-widest text-primary">RECOGNITION · EDUCATION</div>
       <p className="text-foreground">{doc.recognition.map((f) => f.text).join(" · ")}</p>
       <p className="text-foreground">{doc.education.map((f) => f.text).join(" · ")}</p>
     </div>
@@ -298,7 +298,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
       )}
       {r.fact && editing === `scr-${r.fact.id}` && (
         <div className="space-y-1">
-          <p className="text-[11px] text-muted-foreground">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
+          <p className="text-xs text-muted-foreground">Posting&apos;s wording: &ldquo;{r.postingPhrase}&rdquo;. {screening?.judgeOn ? "The judge re-checks your edit when you save (about $0.01)." : "No API key, so your edit won't be judged. Read it yourself."}</p>
           <Textarea aria-label="Edit line" className="h-24 text-sm" value={draft} onChange={(e) => setDraft(e.target.value)} />
           <div className="flex gap-2">
             <Button size="sm" disabled={saving} onClick={() => saveLine(r.fact!.id, draft)}>{saving ? "Saving & checking…" : "Save as change"}</Button>
@@ -321,7 +321,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
           <p className="text-sm" data-testid="coverage-summary">
             <b>Must-haves:</b> {count(must, "same")} of {must.length} in their words · {count(must, "different")} related wording · {count(must, "dropped")} dropped · {count(must, "unproven")} not on your resume
           </p>
-          <ul className="divide-y divide-stone-100">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
+          <ul className="divide-y divide-border">{coverage.map((r) => <Fragment key={r.term}>{CoverageLine({ r })}</Fragment>)}</ul>
         </section>
         <details className="rounded-2xl border bg-card text-card-foreground shadow-card p-4" data-testid="parser-view">
           <summary className="text-sm font-semibold cursor-pointer">What a parser reads</summary>
@@ -394,8 +394,8 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         <Card className="block gap-0 py-0 p-3 text-sm space-y-1" data-testid="exports">
           <div className="font-medium">Exports</div>
           {exports.map((e) => (
-            <div key={e.id} className="flex gap-3 items-center">
-              <a className="text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
+            <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <a className="min-w-0 break-all py-1 text-primary underline" href={`/api/exports/${e.id}`}>{e.filename}</a>
               <Badge variant="outline" className={`border-transparent ${e.validation.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{e.validation.ok ? "validated" : "validation failed"}</Badge>
               {e.pageCount != null && <span className="text-xs text-muted-foreground">{e.pageCount} pages</span>}
               {e.validation.missing.length > 0 && <span className="text-xs text-danger">missing: {e.validation.missing.join(", ")}</span>}
@@ -405,7 +405,7 @@ export function ReviewClient({ versionId, status, base, initialChanges, problems
         </Card>
       )}
       <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
-        <TabsList>
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="changes">Changes only ({changes.length})</TabsTrigger>
           <TabsTrigger value="full">Full resume side by side</TabsTrigger>
           <TabsTrigger value="pages">Pages</TabsTrigger>

@@ -65,7 +65,7 @@ function Options({ legend, name, options, value, onPick }: { legend: string; nam
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o} className={cn("cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50", o === value ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-ring")}>
+          <label key={o} className={cn("cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring", o === value ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-ring")}>
             <input type="radio" name={name} className="sr-only" checked={o === value} onChange={() => onPick(o)} />{o}
           </label>
         ))}

@@ -56,7 +56,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         <Icon className={cn("size-4 shrink-0", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} />
         {label}
         {href === "/applications" && followUps > 0 && (
-          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning">
+          <span title={`${followUps} to follow up`} data-testid="sidebar-followups" className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning">
             <Flag className="size-2.5 fill-current" />{followUps}
           </span>
         )}
@@ -70,7 +70,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         <BrandMark />
         <span className="leading-tight">
           <span className="block text-[16px] font-semibold tracking-[-0.02em] text-foreground">Sprung Back</span>
-          <span className="block text-[11px] text-muted-foreground">{hosted ? "Beta" : "Local · private"}</span>
+          <span className="block text-xs text-muted-foreground">{hosted ? "Beta" : "Local · private"}</span>
         </span>
       </Link>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-menu" className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-medium md:hidden">
@@ -90,7 +90,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
       <div className="flex-1 space-y-5 overflow-y-auto">
         {GROUPS.map((g) => (
           <div key={g.label}>
-            <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{g.label}</div>
+            <div className="mb-1.5 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.label}</div>
             <div className="space-y-0.5">{g.items.filter((i) => showInbox || i.href !== "/inbox").map((i) => item(i.href, i.label, i.icon))}</div>
           </div>
         ))}
@@ -99,7 +99,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
         {coaches && item("/coaches", "Coaches", HeartHandshake)}
         {item("/profile", "My profile", UserRound)}
         {item("/settings", "Settings", Settings)}
-        <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground border">
+        <div className="mx-1 rounded-xl bg-card/70 px-3 py-2 text-xs leading-relaxed text-muted-foreground border">
           <span className={cn("mr-1.5 inline-block size-1.5 rounded-full align-middle", llm ? "bg-success" : "bg-secondary-hover")} />
           {llm ? "AI on" : "AI off"}
           {spend && <span className="block" data-testid="sidebar-spend">API this month: {spend}</span>}

@@ -48,7 +48,7 @@ export function InterviewPrepCard({ jobId, company, prep, llm, paused, practice 
       {prep && (
         <>
           <div className="flex items-start gap-2">
-            <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ring-1 ring-inset ${CONF[prep.prep.confidence]}`}>{prep.prep.confidence} confidence</span>
+            <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${CONF[prep.prep.confidence]}`}>{prep.prep.confidence} confidence</span>
             <p className="text-sm text-foreground/85">{prep.prep.summary}</p>
           </div>
           {prep.prep.process.length > 0 && (
@@ -57,7 +57,7 @@ export function InterviewPrepCard({ jobId, company, prep, llm, paused, practice 
               <ol className="space-y-2">
                 {prep.prep.process.map((p, i) => (
                   <li key={i} className="flex gap-3 text-sm">
-                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">{i + 1}</span>
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{i + 1}</span>
                     <div><span className="font-medium">{p.stage}</span><span className="text-muted-foreground"> · {p.detail}</span></div>
                   </li>
                 ))}

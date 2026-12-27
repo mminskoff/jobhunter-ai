@@ -72,7 +72,7 @@ export default async function JobDetail({ params }: { params: Promise<{ id: stri
                 {flag && <FollowUpChip kind={flag.kind} quietDays={flag.quietDays} />}
               </div>
             )}
-            <div className="text-xs text-muted-foreground/80">
+            <div className="text-xs text-muted-foreground">
               {familyLabel(job.roleFamily, settings.roles)} · level {job.seniority} · source {job.atsProvider}{job.providerJobId ? ` #${job.providerJobId}` : ""}
               {job.lastVerifiedAt && <> · verified {fmtDate(job.lastVerifiedAt)}</>} · listing {job.listingStatus}
             </div>

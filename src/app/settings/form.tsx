@@ -101,7 +101,7 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
       </section>
       <ErrorNote text={err} />
       {msg && <p role="status" className="text-sm text-success">{msg}</p>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button onClick={() => save(s)}>Save & rescore all jobs</Button>
         <Button variant="tertiary" onClick={() => window.confirm("Reset all settings to defaults? Your current choices will be lost.") && save({ ...s, reset: true })}>Reset to defaults</Button>
       </div>

@@ -95,7 +95,7 @@ function Today({ item: t, n, busy, onJob, onAsk, onChanged }: { item: TodayItem;
 
 function Match({ job: j, onOpen }: { job: JobCard; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="group flex w-full items-start gap-4 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <button type="button" onClick={onOpen} className="group flex w-full items-start gap-4 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring">
       <CompanyAvatar name={j.company} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold">{j.title}</span>

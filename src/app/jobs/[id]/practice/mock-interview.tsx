@@ -221,10 +221,10 @@ export function MockInterview({ jobId, title, company, mix, pool, ai, cam, onCam
             <Name>Bounce</Name>
           </div>
           {onCamera && (
-            <div className="relative aspect-video overflow-hidden rounded-2xl bg-stone-900">
+            <div className="relative aspect-video overflow-hidden rounded-2xl bg-foreground">
               <Preview stream={cam.stream} />
-              {cam.hidden && <p className="absolute inset-0 grid place-items-center text-white">Your camera is off</p>}
-              {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm font-medium text-white"><span className="size-2.5 rounded-full bg-red-500" /> Recording</span>}
+              {cam.hidden && <p className="absolute inset-0 grid place-items-center text-background">Your camera is off</p>}
+              {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-foreground/70 px-3 py-1 text-sm font-medium text-background"><span className="size-2.5 rounded-full bg-destructive" /> Recording</span>}
               <Name>{cam.muted ? <><MicOff className="size-3.5 text-danger" aria-hidden /> You&apos;re muted</> : "You"}</Name>
             </div>
           )}
@@ -366,7 +366,7 @@ function AfterInterview({ jobId, company, ai, turns, cam, spoken, onCare, onLeav
       {cam.take && (
         <Card className="gap-3 p-6">
           <h3 className="text-[15px] font-semibold">Your recording</h3>
-          <video src={cam.take.url} controls playsInline className="aspect-video w-full rounded-xl bg-stone-900 object-contain" aria-label="Your recording" data-testid="mock-take" />
+          <video src={cam.take.url} controls playsInline className="aspect-video w-full rounded-xl bg-foreground object-contain" aria-label="Your recording" data-testid="mock-take" />
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-full text-sm"><p className="font-semibold">Watch one answer and ask yourself</p><ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{WATCH_FOR.map((w) => <li key={w}>{w}</li>)}</ul><p className="mt-2 text-muted-foreground">Bounce never sees your video or scores your face or voice.</p></div>
             <Button size="sm" variant="secondary" asChild><a href={cam.take.url} download={`mock-interview.${cam.take.type.includes("mp4") ? "mp4" : "webm"}`}>Save a copy</a></Button>

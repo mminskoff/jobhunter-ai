@@ -45,8 +45,8 @@ export default async function Companies({ searchParams }: { searchParams: Promis
         </>}
       />
       <CompanyImport />
-      <form className="flex gap-2 items-end flex-wrap rounded-2xl border bg-card p-3 shadow-card" method="get">
-        <div className="relative"><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Company name</Label><Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" /><Input id="cq" name="q" defaultValue={q} className="w-64 pl-8" /></div>
+      <form className="flex flex-wrap items-end gap-2 rounded-2xl border bg-card p-3 shadow-card" method="get">
+        <div className="relative"><Label htmlFor="cq" className="mb-1 text-xs text-muted-foreground">Company name</Label><Search className="pointer-events-none absolute bottom-2.5 left-2.5 size-4 text-muted-foreground" /><Input id="cq" name="q" defaultValue={q} className="w-64 max-w-full pl-8" /></div>
         <div>
           <Label htmlFor="cs" className="mb-1 text-xs text-muted-foreground">Feed status</Label>
           <NativeSelect id="cs" name="status" defaultValue={status ?? ""} className="w-52">
@@ -66,7 +66,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
           <TableBody>
             {companies.map((c) => (
               <TableRow key={c.id} data-testid="company-row">
-                <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={c.name} /><div><div className="font-medium">{c.name}</div>{c.careersUrl && <a className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground" href={c.careersUrl} target="_blank" rel="noreferrer">careers <ArrowUpRight className="size-3" /></a>}</div></div></TableCell>
+                <TableCell className="align-top whitespace-normal"><div className="flex items-center gap-2.5"><CompanyAvatar name={c.name} /><div><div className="font-medium">{c.name}</div>{c.careersUrl && <a className="inline-flex min-h-6 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground" href={c.careersUrl} target="_blank" rel="noreferrer">careers <ArrowUpRight className="size-3" /></a>}</div></div></TableCell>
                 <TableCell className="align-top whitespace-normal">{c.tier}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{c.atsProvider}{c.atsBoardId ? <span className="text-muted-foreground"> / {c.atsBoardId}</span> : null}</TableCell>
                 <TableCell className="align-top whitespace-normal"><FeedStatus status={c.verificationStatus} /></TableCell>

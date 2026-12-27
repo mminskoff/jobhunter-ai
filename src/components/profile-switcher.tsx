@@ -12,7 +12,7 @@ export interface SwitcherProfile {
   headline?: string;
 }
 
-const TONES = ["bg-violet-100 text-violet-700", "bg-sky-100 text-sky-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-800", "bg-rose-100 text-rose-700"];
+const TONES = ["bg-primary-soft text-primary-strong", "bg-success-soft text-success", "bg-warning-soft text-warning", "bg-info-soft text-info"];
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -64,7 +64,7 @@ export function ProfileSwitcher({ profiles, activeId, locked = false }: { profil
         <Avatar p={active} i={0} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-medium text-foreground">{active.name}</span>
-          {active.headline && <span className="block truncate text-[11px] text-muted-foreground">{active.headline}</span>}
+          {active.headline && <span className="block truncate text-xs text-muted-foreground">{active.headline}</span>}
         </span>
       </Link>
     );
@@ -81,7 +81,7 @@ export function ProfileSwitcher({ profiles, activeId, locked = false }: { profil
         <Avatar p={active} i={activeIndex} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-medium text-foreground">{active.name}</span>
-          {active.headline && <span className="block truncate text-[11px] text-muted-foreground">{active.headline}</span>}
+          {active.headline && <span className="block truncate text-xs text-muted-foreground">{active.headline}</span>}
         </span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
@@ -89,7 +89,7 @@ export function ProfileSwitcher({ profiles, activeId, locked = false }: { profil
         <div role="listbox" aria-label="Profiles" className="absolute inset-x-0 top-full z-50 mt-1 rounded-xl border bg-card p-1 shadow-lg animate-in fade-in slide-in-from-top-1 duration-150">
           <Link href="/profile" onClick={() => setOpen(false)} className="block rounded-lg px-2.5 py-2 text-[13px] hover:bg-accent">View my profile</Link>
           <div className="my-1 border-t" />
-          <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Profiles</div>
+          <div className="px-2.5 pt-1.5 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Profiles</div>
           {profiles.map((p, i) => (
             <button
               key={p.id}
@@ -102,7 +102,7 @@ export function ProfileSwitcher({ profiles, activeId, locked = false }: { profil
               <Avatar p={p} i={i} size="size-7" />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-[13px] font-medium">{p.name}</span>
-                {p.headline && <span className="block truncate text-[11px] text-muted-foreground">{p.headline}</span>}
+                {p.headline && <span className="block truncate text-xs text-muted-foreground">{p.headline}</span>}
               </span>
               {switching === p.id ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" /> : p.id === activeId && <Check className="size-3.5 text-primary" />}
             </button>

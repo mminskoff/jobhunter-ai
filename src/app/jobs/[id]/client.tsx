@@ -25,7 +25,7 @@ export function TailorButton({ jobId, llm, disabled, again }: { jobId: string; l
  try { const r = await api<{ versionId: string }>(`/api/jobs/${jobId}/tailor`); router.push(`/studio/${r.versionId}`); }
  catch (e) { setErr((e as Error).message); setBusy(false); }
  }}>{busy ? (llm ? "Tailoring with LLM…" : "Tailoring…") : again ? "Tailor again" : "Tailor resume"}</Button>
-      {!again && <span className="text-[11px] text-muted-foreground">{llm ? "AI rewrite, then every claim is checked" : "Basic mode (no AI key set)"}</span>}
+      {!again && <span className="text-xs text-muted-foreground">{llm ? "AI rewrite, then every claim is checked" : "Basic mode (no AI key set)"}</span>}
       {err && <span className="text-xs text-danger max-w-xs text-right" role="alert">{err}</span>}
     </div>
   );
@@ -38,7 +38,7 @@ export function DescriptionEditor({ jobId, initial }: { jobId: string; initial: 
   const [err, setErr] = useState<string | null>(null);
   if (!open) return <Button variant="tertiary" onClick={() => setOpen(true)}>Edit description</Button>;
   return (
-    <div className="fixed inset-0 bg-black/30 z-10 flex items-center justify-center p-8">
+    <div className="fixed inset-0 bg-foreground/30 z-10 flex items-center justify-center p-8">
       <Card className="block gap-0 py-0 p-4 w-full max-w-3xl space-y-2">
         <h2>Edit description</h2>
         <Textarea aria-label="Description" className="h-96 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />

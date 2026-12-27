@@ -5,11 +5,18 @@ import { LogoImg } from "./logo-img";
 import { Flag as FlagIcon } from "lucide-react";
 import { daysSince } from "@/lib/apps/followups";
 
+/** The match in words, with the score. The dot is filled for a strong match, so it doesn't rely on color. */
 export function ScoreBadge({ score, size = "sm" }: { score: number | null | undefined; size?: "sm" | "lg" }) {
-  const big = size === "lg" ? "h-8 min-w-10 px-2 text-sm" : "h-6 min-w-9 px-1.5 text-xs";
-  if (score == null) return <span className={`inline-flex items-center justify-center rounded-md bg-muted font-semibold text-muted-foreground ${big}`}>—</span>;
-  const c = score >= 75 ? "bg-success-soft text-success ring-success/20" : score >= 60 ? "bg-warning-soft text-warning ring-warning/20" : "bg-muted text-muted-foreground ring-border";
-  return <span className={`inline-flex items-center justify-center rounded-md font-semibold tabular-nums ring-1 ring-inset ${c} ${big}`} title="Match score (prioritization aid, not a prediction)">{score}</span>;
+  const type = size === "lg" ? "text-base" : "text-sm";
+  if (score == null) return <span className={`text-muted-foreground ${type}`}>Not scored</span>;
+  const [word, dot] = score >= 75 ? ["Strong", "bg-primary"] : score >= 60 ? ["Good", "border-2 border-primary"] : ["Low", "border-2 border-muted-foreground"];
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground ${type}`} title="Match score (helps you choose, not a prediction)">
+      <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot}`} />
+      <span>{word}<span className="hidden sm:inline"> match</span></span>
+      <span className="font-semibold text-foreground tabular-nums">{score}</span>
+    </span>
+  );
 }
 
 /** Page title row: optional back link, title, one-line description, and actions on the right. */
@@ -29,16 +36,12 @@ export function PageHeader({ title, description, actions, back, children }: { ti
   );
 }
 
-const AVATAR_TONES = ["bg-indigo-50 text-indigo-700", "bg-sky-50 text-sky-700", "bg-emerald-50 text-emerald-700", "bg-amber-50 text-amber-700", "bg-rose-50 text-rose-700", "bg-violet-50 text-violet-700", "bg-teal-50 text-teal-700", "bg-orange-50 text-orange-700"];
-
-/** A stable colored monogram for a company (no logo fetching: the app stays local). */
+/** A company's initials, with its logo on top when there is one. */
 export function CompanyAvatar({ name, size = "sm" }: { name: string; size?: "sm" | "lg" }) {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const letters = name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
-  const dim = size === "lg" ? "size-11 text-base rounded-xl" : "size-8 text-[11px] rounded-lg";
+  const dim = size === "lg" ? "size-11 text-base rounded-xl" : "size-8 text-xs rounded-lg";
   return (
-    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden font-semibold ring-1 ring-inset ring-black/5 ${dim} ${AVATAR_TONES[h % AVATAR_TONES.length]}`}>
+    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden font-semibold ring-1 ring-inset ring-border bg-muted text-muted-foreground ${dim}`}>
       {letters}
       {name && name !== "?" && <LogoImg name={name} />}
     </span>
@@ -63,22 +66,23 @@ const STATUS_LABEL: Record<string, string> = {
   rate_limited: "Rate limited",
   unsupported: "Unsupported ATS",
 };
+const QUIET = "bg-muted text-muted-foreground ring-border";
 const APP_STATUS_TONE: Record<string, string> = {
-  Discovered: "bg-stone-50 text-stone-500 ring-stone-500/15",
-  Interested: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  "Resume Drafted": "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
-  "Ready to Apply": "bg-amber-50 text-amber-800 ring-amber-600/25",
-  Applied: "bg-emerald-600 text-white ring-emerald-700",
-  "Recruiter Screen": "bg-teal-50 text-teal-700 ring-teal-600/25",
-  Interviewing: "bg-violet-50 text-violet-700 ring-violet-600/25",
-  Offer: "bg-emerald-700 text-white ring-emerald-800",
-  Rejected: "bg-rose-50 text-rose-700 ring-rose-600/20",
-  Withdrawn: "bg-stone-100 text-stone-600 ring-stone-500/20",
+  Discovered: QUIET,
+  Interested: "bg-info-soft text-info ring-info/20",
+  "Resume Drafted": "bg-info-soft text-info ring-info/20",
+  "Ready to Apply": "bg-warning-soft text-warning ring-warning/20",
+  Applied: "bg-success text-primary-foreground ring-success",
+  "Recruiter Screen": "bg-primary-soft text-primary-strong ring-primary/20",
+  Interviewing: "bg-primary-soft text-primary-strong ring-primary/20",
+  Offer: "bg-success text-primary-foreground ring-success",
+  Rejected: "bg-danger-soft text-danger ring-danger/20",
+  Withdrawn: QUIET,
 };
 
-/** Application stage as a colored pill: Applied and later stages in green so they stand out in lists. */
+/** Application stage as a pill: solid green for Applied and Offer, indigo while you're talking to them. */
 export function AppStatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${APP_STATUS_TONE[status] ?? "bg-muted text-muted-foreground ring-transparent"}`}>{status}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${APP_STATUS_TONE[status] ?? QUIET}`}>{status}</span>;
 }
 
 /** Follow-up flag: set by hand, or shown automatically once an application has been quiet long enough. */

@@ -128,7 +128,7 @@ export function AboutForm({ initial }: { initial: { bio: string; lookingFor: str
 /** A real file input under a button-styled label, so it works with the keyboard and screen readers. */
 function UploadButton({ label, busy, onFile }: { label: string; busy: boolean; onFile: (f: File) => void }) {
   return (
-    <label className={buttonVariants({ variant: "secondary", className: "cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/50" })}>
+    <label className={buttonVariants({ variant: "secondary", className: "cursor-pointer focus-within:ring-[3px] focus-within:ring-ring" })}>
       {busy ? "Reading your file…" : label}
       <input type="file" accept=".pdf,.docx" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }} />
     </label>

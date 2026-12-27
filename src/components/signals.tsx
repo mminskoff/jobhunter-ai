@@ -7,7 +7,7 @@ export function fundingLabel(f: FundingInfo): string {
   return f.stage ? `${f.stage} startup` : "Venture-backed";
 }
 
-const pill = "inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium ring-1 ring-inset";
+const pill = "inline-flex items-center gap-1 rounded-full px-1.5 py-px text-xs font-medium ring-1 ring-inset";
 
 /** Funding flag; hover shows the posting's own sentence. */
 export function FundingBadge({ f }: { f: FundingInfo }) {

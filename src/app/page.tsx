@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { buttonVariants } from "@/components/ui/button";
-import { AppStatusBadge, FollowUpChip, money } from "@/components/common";
+import { AppStatusBadge, FollowUpChip, ScoreBadge, money } from "@/components/common";
 import { getProfile, getProfileMeta } from "@/lib/profile/store";
 import type { TodayItem } from "@/lib/bounce/types";
 import { buildJobWhere, parseFilters, withMyLevels } from "@/lib/jobs/filter";
@@ -134,7 +134,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         ) : top.map((j) => (
           <Row key={j.id} href={`/jobs/${j.id}`} title={j.title} note={[j.companyName, j.location ?? "Location unknown", j.salaryMin || j.salaryMax ? money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency) : ""].filter(Boolean).join(" · ")}
             extra={(funding.has(j.companyName) || contacts.has(j.companyName)) && <span className="mt-1.5 flex flex-wrap gap-1">{funding.has(j.companyName) && <FundingBadge f={funding.get(j.companyName)!} />}{contacts.has(j.companyName) && <ContactsBadge n={contacts.get(j.companyName)!.length} />}</span>}>
-            <MatchDot score={j.matchScore} />
+            <ScoreBadge score={j.matchScore} />
           </Row>
         ))}
       </Rows>
@@ -217,17 +217,5 @@ function Row({ href, title, note, extra, children }: { href: string; title: stri
         <span className="shrink-0">{children}</span>
       </Link>
     </li>
-  );
-}
-
-/** The match in words, with the score. The dot is filled for a strong match, so it doesn't rely on color. */
-function MatchDot({ score }: { score: number | null }) {
-  const strong = (score ?? 0) >= 75;
-  return (
-    <span className="flex items-center gap-1.5 text-sm text-muted-foreground" title="Match score (helps you choose, not a prediction)">
-      <span aria-hidden className={`size-2 rounded-full ${strong ? "bg-primary" : "border-2 border-primary"}`} />
-      <span>{strong ? "Strong" : "Good"}<span className="hidden sm:inline"> match</span></span>
-      <span className="w-6 text-right tabular-nums">{score}</span>
-    </span>
   );
 }

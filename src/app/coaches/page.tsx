@@ -48,13 +48,13 @@ export default async function Coaches({ searchParams }: { searchParams: Promise<
         <ul className="flex flex-wrap gap-2">
           {[{ id: "", label: "Anything" }, ...HELPS].map((h) => {
             const on = (f.help ?? "") === h.id;
-            return <li key={h.id}><Link href={withParams(sp, { help: h.id })} scroll={false} aria-current={on ? "true" : undefined} className={cn("inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", on ? "bg-foreground text-background" : "bg-secondary hover:bg-secondary-hover")}>{h.label}</Link></li>;
+            return <li key={h.id}><Link href={withParams(sp, { help: h.id })} scroll={false} aria-current={on ? "true" : undefined} className={cn("inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring", on ? "bg-foreground text-background" : "bg-secondary hover:bg-secondary-hover")}>{h.label}</Link></li>;
           })}
         </ul>
       </nav>
 
       <details className="group mb-5" open={more > 0}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           <span className="text-sm text-muted-foreground" role="status">{list.length} coach{list.length === 1 ? "" : "es"}</span>
           <span className={buttonVariants({ variant: "tertiary", size: "sm" })}><SlidersHorizontal aria-hidden /> Filters{more > 0 && ` (${more})`}</span>
         </summary>
@@ -79,7 +79,7 @@ export default async function Coaches({ searchParams }: { searchParams: Promise<
 /** The whole card opens the profile, so it needs no buttons. */
 function CoachCard({ c, why }: { c: Coach; why?: string[] }) {
   return (
-    <Card className="relative h-full flex-row items-center gap-5 p-6 transition-shadow hover:shadow-md has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50" data-testid="coach-card">
+    <Card className="relative h-full flex-row items-center gap-5 p-6 transition-shadow hover:shadow-md has-focus-visible:ring-[3px] has-focus-visible:ring-ring" data-testid="coach-card">
       <CoachPhoto size="profile" />
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="text-base font-semibold"><Link href={`/coaches/${c.id}`} className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">{c.name}</Link></h3>

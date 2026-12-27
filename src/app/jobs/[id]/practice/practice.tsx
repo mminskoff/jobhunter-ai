@@ -253,10 +253,10 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
             <BounceCharacter mood={mood} className="absolute inset-0 m-auto h-[84%]" />
             <Name>Bounce</Name>
           </div>
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-stone-900">
+          <div className="relative aspect-video overflow-hidden rounded-2xl bg-foreground">
             {cam.take ? <video key={cam.take.url} src={cam.take.url} controls playsInline className="size-full object-contain" aria-label="Your recording" data-testid="practice-take" /> : <Preview stream={cam.stream} />}
-            {!cam.take && cam.hidden && <p className="absolute inset-0 grid place-items-center text-white">Your camera is off</p>}
-            {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-black/70 px-3 py-1 text-sm font-medium text-white tabular-nums"><span className="size-2.5 rounded-full bg-red-500" /> Recording {clock(cam.seconds)}</span>}
+            {!cam.take && cam.hidden && <p className="absolute inset-0 grid place-items-center text-background">Your camera is off</p>}
+            {cam.recording && <span className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-foreground/70 px-3 py-1 text-sm font-medium text-background tabular-nums"><span className="size-2.5 rounded-full bg-destructive" /> Recording {clock(cam.seconds)}</span>}
             {!cam.take && <Name>{cam.muted ? <><MicOff className="size-3.5 text-danger" aria-hidden /> You&apos;re muted</> : "You"}</Name>}
           </div>
         </div>
