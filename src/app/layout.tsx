@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} account={account} coaches={previewOn()} />
             <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
-                <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-2.5 text-sm text-accent-foreground" data-testid="practice-banner">
+                <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground" data-testid="practice-banner">
                   Practice copy. Changes here stay in this copy and don&apos;t affect your real app. Email checks and Add to Calendar are real.
                 </div>
               )}

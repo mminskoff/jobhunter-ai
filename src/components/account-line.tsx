@@ -10,7 +10,7 @@ export function AccountLine({ email }: { email: string | null }) {
   const [failed, setFailed] = useState(false);
   if (!email)
     return (
-      <Link href="/signup" className="mb-3 flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-[13px] leading-snug font-medium text-primary hover:bg-secondary" data-testid="add-login">
+      <Link href="/signup" className="mb-3 flex items-start gap-2 rounded-xl bg-muted px-3 py-2 text-[13px]/5 leading-5 font-medium text-primary hover:bg-secondary" data-testid="add-login">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />Add a login so you don&apos;t lose your profile
       </Link>
     );
@@ -20,7 +20,7 @@ export function AccountLine({ email }: { email: string | null }) {
     catch { setBusy(false); setFailed(true); }
   };
   return (
-    <div className="mb-3 px-2 text-[12px] text-muted-foreground">
+    <div className="mb-3 px-2 text-xs text-muted-foreground">
       <span className="block truncate" title={email} data-testid="account-email">{email}</span>
       <button type="button" onClick={logOut} disabled={busy} className="mt-0.5 inline-flex min-h-6 items-center gap-1.5 rounded font-medium text-foreground hover:text-primary" data-testid="log-out">
         <LogOut className="size-3.5" aria-hidden />{busy ? "Logging out…" : "Log out"}

@@ -11,7 +11,7 @@ const HIGHER = PICKABLE_LEVELS.slice(PICKABLE_LEVELS.indexOf("senior"));
 
 export function LevelQuestion({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const pick = (want: (l: string) => boolean) => onChange(PICKABLE_LEVELS.filter(want));
-  const quick = "text-[13px] font-medium text-primary hover:underline";
+  const quick = "text-[13px]/5 font-medium text-primary hover:underline";
   return (
     <FieldGroup title="Level" required={false} hint="Pick all that fit, or none for any level. Jobs at other levels are hidden. Jobs that don't say a level still show.">
       <div className="space-y-3" data-testid="levels-question">

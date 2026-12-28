@@ -80,7 +80,7 @@ export function PlaceInput({ control, value, onChange, onBlur, className, ...res
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(label)}
             onMouseMove={() => setActive(i)}
-            className={cn("flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-[14px] sm:min-h-9", i === active && "bg-accent text-accent-foreground")}
+            className={cn("flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm sm:min-h-9", i === active && "bg-accent text-accent-foreground")}
           >
             {label}
           </li>

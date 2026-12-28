@@ -35,7 +35,7 @@ export function CoverLetterCard({ jobId, letter, llm, paused, hasGeneral }: { jo
         <div className="flex flex-wrap items-center gap-2">
         {hasGeneral
           ? <ActionButton url={`/api/jobs/${jobId}/cover-letter`} body={{ from: "general" }} label="Use my general letter" busyLabel="Copying…" variant="tertiary" className="-ml-3" confirm={letter ? "This replaces the letter below. Continue?" : undefined} testId="use-general-letter" />
-          : <Link href="/profile#cover-letter" className="text-[13px] text-primary hover:underline">Add a general letter</Link>}
+          : <Link href="/profile#cover-letter" className="text-[13px]/5 text-primary hover:underline">Add a general letter</Link>}
         <ActionButton url={`/api/jobs/${jobId}/cover-letter`} label={letter ? "Redraft" : `Draft cover letter${cost}`} busyLabel="Drafting…" variant={letter ? "tertiary" : "secondary"} confirm={letter?.edited ? "Redrafting replaces your edits. Continue?" : undefined} testId="draft-cover-letter" />
         </div>
       </div>
@@ -54,7 +54,7 @@ export function CoverLetterCard({ jobId, letter, llm, paused, hasGeneral }: { jo
           ) : (
             <p className="text-xs text-muted-foreground">Your edits aren&apos;t re-checked. Keep them to things your resume supports.</p>
           )}
-          <Textarea value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} className="min-h-64 font-[inherit] text-sm leading-relaxed" aria-label="Cover letter text" />
+          <Textarea value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} className="min-h-64 font-[inherit] text-sm leading-6" aria-label="Cover letter text" />
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy letter"}</Button>
             <Button size="sm" variant="secondary" disabled={text === letter.text} onClick={async () => {

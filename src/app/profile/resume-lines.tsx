@@ -36,7 +36,7 @@ function Line({ fact, label }: { fact: Fact; label?: string }) {
           <div className="flex gap-2"><Button type="submit">Save line</Button><Button type="button" variant="tertiary" onClick={() => { setEdit(false); setText(fact.text); setErr(null); }}>Cancel</Button></div>
         </form>
       ) : <p className="text-sm">{label && <span className="mr-1 font-medium">{label}</span>}<Rich text={fact.text} /></p>}
-      {(fact.ambiguous || fact.reviewNote) && <p className="text-[13px] text-warning">Check this one{fact.reviewNote ? `: ${fact.reviewNote}` : "."}</p>}
+      {(fact.ambiguous || fact.reviewNote) && <p className="text-[13px]/5 text-warning">Check this one{fact.reviewNote ? `: ${fact.reviewNote}` : "."}</p>}
       <ErrorNote text={err} />
       {!edit && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -73,11 +73,11 @@ export function ResumeLines({ profile }: { profile: MasterProfile }) {
     <details className="group border-t pt-4" data-testid="resume-lines">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
-        <span className="min-w-0"><span className="block text-[15px] font-medium">Check or edit each line</span><span className="block text-[13px] text-muted-foreground">{all.length} lines{toCheck > 0 && `, ${toCheck} to check`}</span></span>
+        <span className="min-w-0"><span className="block text-[15px]/6 font-medium">Check or edit each line</span><span className="block text-[13px]/5 text-muted-foreground">{all.length} lines{toCheck > 0 && `, ${toCheck} to check`}</span></span>
       </summary>
       <div className="space-y-6 pt-4">
-        <p className="text-[13px] text-muted-foreground">Tailored resumes only use lines marked “From your resume” or “Confirmed by you”.</p>
-        {profile.extractionWarnings.length > 0 && <p className="rounded-xl bg-warning-soft p-3 text-[13px] text-warning">{profile.extractionWarnings.join(" ")}</p>}
+        <p className="text-[13px]/5 text-muted-foreground">Tailored resumes only use lines marked “From your resume” or “Confirmed by you”.</p>
+        {profile.extractionWarnings.length > 0 && <p className="rounded-xl bg-warning-soft p-3 text-[13px]/5 text-warning">{profile.extractionWarnings.join(" ")}</p>}
         <Group title="Summary"><ul className={LIST}><Line fact={profile.summary} /></ul></Group>
         {profile.employers.map((e) => (
           <Group key={e.id} title={e.name} note={e.dates}>

@@ -34,7 +34,7 @@ export function BringInJobs() {
   };
   return (
     <div className="space-y-3 border-t pt-4" data-testid="bring-in-jobs">
-      <h3 className="text-[14px] font-semibold">Bring in jobs from the Mac app</h3>
+      <h3 className="text-sm font-semibold">Bring in jobs from the Mac app</h3>
       <p className="text-muted-foreground">Use Sprung Back on a Mac too? There, open Settings and choose <b>Make a jobs file</b>. Then choose that file here. It only adds and updates jobs. Nothing is deleted.</p>
       <input ref={file} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-label="Jobs file from the Mac app" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
       <Button variant="secondary" size="sm" disabled={busy} onClick={() => file.current?.click()}><Upload aria-hidden />{busy ? "Bringing in your jobs…" : "Choose the jobs file"}</Button>

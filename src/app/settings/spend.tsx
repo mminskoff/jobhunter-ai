@@ -53,7 +53,7 @@ export function SpendPanel({ initial, llm }: { initial: Summary; llm: boolean })
         {(Object.keys(LABELS) as Feature[]).map((f) => {
           const row = s.byFeature.find((r) => r.feature === f);
           return (
-            <div key={f} className="flex items-center justify-between gap-3 px-3 py-2.5">
+            <div key={f} className="flex items-center justify-between gap-3 px-3 py-3">
               <div>
                 <div className="font-medium">{LABELS[f]}</div>
                 <div className="text-xs text-muted-foreground">{row ? `${row.calls} calls · ${usd(row.usd)} this month` : "No calls this month"}</div>

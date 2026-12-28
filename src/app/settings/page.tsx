@@ -54,7 +54,7 @@ export default async function Settings() {
       {!hosted && <section id="job-email" className="rounded-2xl border bg-card text-card-foreground shadow-card p-4 text-sm space-y-3 scroll-mt-4" aria-label="Job email">
         <h2>Job email (iCloud)</h2>
         <p>Status: {mailConfigured() ? <b className="text-success">Connected · use Check email on Applications</b> : <b>Not connected</b>}</p>
-        {!isOriginal && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[13px]">The email account in <code>.env</code> belongs to the original profile, so this profile never reads it. Email tracking for other profiles isn&apos;t available yet.</p>}
+        {!isOriginal && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[13px]/5">The email account in <code>.env</code> belongs to the original profile, so this profile never reads it. Email tracking for other profiles isn&apos;t available yet.</p>}
         <p className="text-muted-foreground">
           Finds recruiter emails about jobs you&apos;re tracking, marks interviews and rejections, adds scheduled interviews to your Mac&apos;s Calendar, and keeps each thread on the job page.
           It opens your inbox read-only and reads only the sender and subject of other mail. Messages that aren&apos;t about a tracked job are never downloaded, stored, or shown to the AI.

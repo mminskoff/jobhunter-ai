@@ -20,9 +20,9 @@ export default async function CoachPage({ params }: { params: Promise<{ id: stri
       <ExampleNote />
       <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="gap-6 p-6">
-          <section><h2>About</h2><p className="mt-1.5 text-[15px] leading-relaxed">{c.about}</p></section>
-          <section><h2>Your first session</h2><p className="mt-1.5 text-[15px] leading-relaxed">{c.first}</p></section>
-          <section><h2>A good fit if</h2><ul className="mt-1.5 list-disc space-y-1 pl-5 text-[15px]">{c.goodFor.map((g) => <li key={g}>{g}</li>)}</ul></section>
+          <section><h2>About</h2><p className="mt-1.5 text-[15px]/6 leading-6">{c.about}</p></section>
+          <section><h2>Your first session</h2><p className="mt-1.5 text-[15px]/6 leading-6">{c.first}</p></section>
+          <section><h2>A good fit if</h2><ul className="mt-1.5 list-disc space-y-1 pl-5 text-[15px]/6">{c.goodFor.map((g) => <li key={g}>{g}</li>)}</ul></section>
           <section><h2>Helps with</h2><div className="mt-2 flex flex-wrap gap-1.5">{c.helps.map((h) => <Tag key={h}>{helpLabel(h)}</Tag>)}</div></section>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted-foreground">Fields</dt><dd>{fields}</dd></div>

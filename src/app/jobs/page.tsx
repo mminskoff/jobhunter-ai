@@ -7,7 +7,7 @@ import { groupRepeats, hideRepeats, repeatNote } from "@/lib/jobs/repeats";
 import { getSettings } from "@/lib/settings";
 import { LEVEL_LABELS, SENIORITY_LEVELS, familyLabel, type Seniority } from "@/lib/roles";
 import { APPLICATION_STATUSES } from "@/lib/types";
-import { AppStatusBadge, Empty, FollowUpChip, MatchDot, PageHeader, daysSince, fmtDate, money } from "@/components/common";
+import { AppStatusBadge, Empty, FollowUpChip, ScoreBadge, PageHeader, daysSince, fmtDate, money } from "@/components/common";
 import { followUpFlagMap } from "@/lib/apps/flags";
 import { Plus, SearchX } from "lucide-react";
 import { fundingByCompany } from "@/lib/companies/funding";
@@ -103,10 +103,10 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Sea
               // "Remote - US" already says it's remote.
               const how = j.remoteType !== "unknown" && !j.location?.toLowerCase().includes(j.remoteType) ? REMOTE_LABELS[j.remoteType] : "";
               return (
-                <li key={j.id} data-testid="job-row" data-status={status} className="group relative flex items-start justify-between gap-4 py-3.5">
+                <li key={j.id} data-testid="job-row" data-status={status} className="group relative flex items-start justify-between gap-4 py-4">
                   <div className="min-w-0">
                     {/* The link covers the whole row. */}
-                    <Link href={`/jobs/${j.id}`} className={`text-[15px] font-medium outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-primary ${j.listingStatus === "closed" ? "text-muted-foreground" : ""}`}>{j.title}</Link>
+                    <Link href={`/jobs/${j.id}`} className={`text-[15px]/6 font-medium outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-primary ${j.listingStatus === "closed" ? "text-muted-foreground" : ""}`}>{j.title}</Link>
                     <p className="text-sm text-muted-foreground">{[j.companyName, j.location ?? "Location unknown", how, j.salaryMin || j.salaryMax ? money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency) : "", sort === "newest" ? `Found ${fmtDate(j.discoveredAt)}` : "", j.listingStatus === "closed" ? "Closed" : ""].filter(Boolean).join(" · ")}</p>
                     {also && <Link href={jobsHref(sp, { company: j.companyName, q: j.title, repeats: "1" })} className="relative inline-block rounded-sm py-0.5 text-sm text-primary outline-none hover:underline focus-visible:outline-2 focus-visible:outline-primary" data-testid="repeats">{also}<span className="sr-only">: see every post of {j.title} at {j.companyName}</span></Link>}
                     {(status !== "Discovered" || flag || raised || know) && (
@@ -118,7 +118,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<Sea
                       </div>
                     )}
                   </div>
-                  <div className="shrink-0 pt-0.5"><MatchDot score={j.matchScore} /></div>
+                  <div className="shrink-0 pt-0.5"><ScoreBadge score={j.matchScore} /></div>
                 </li>
               );
             })}
