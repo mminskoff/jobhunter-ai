@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ensureApplication, setStatus } from "@/lib/apps/tracker";
 import { askBounce, runAction } from "@/lib/bounce/agent";
 import { ChangeInput, apply, suggest, undo } from "@/lib/bounce/changes";
-import { findJobs, getJob, myApplications, myProfile, todayPlan } from "@/lib/bounce/lookups";
+import { findJobs, findSaved, getJob, myApplications, myProfile, todayPlan } from "@/lib/bounce/lookups";
 import { describeCanvas } from "@/lib/bounce/types";
 import { prisma } from "@/lib/db";
 import { upsertJob } from "@/lib/jobs/store";
@@ -52,6 +52,25 @@ describe("Bounce look-ups", () => {
     const r = await askBounce({ question: "help me get ready for Bounce Quiet", history: [] }, s.create);
     expect(r.canvas).toMatchObject({ kind: "matches", jobs: [{ id: ids.quiet }] });
     expect(JSON.stringify(s.sent[1].messages.at(-1))).toContain("already be tracked");
+  });
+  it("shows a job posted in several cities once, and says where else it is", async () => {
+    const a = await make("Bounce Twice", 11), b = await make("Bounce Twice", 12);
+    await prisma.job.update({ where: { id: b }, data: { location: "Chicago, IL" } });
+    for (const found of [await findJobs({ q: "Bounce Twice", limit: 10 }), await findSaved("Bounce Twice")]) {
+      expect(found).toHaveLength(1);
+      expect(found[0].also).toBe(found[0].id === a ? "Also in Chicago, IL" : "Also in Remote - US");
+    }
+    // A closed post never stands in for an open one.
+    await prisma.job.update({ where: { id: b }, data: { listingStatus: "closed", discoveredAt: new Date(Date.now() + 1000) } });
+    expect((await findSaved("Bounce Twice")).map((j) => j.id)).toEqual([a]);
+  });
+  it("doesn't suggest another city's post of a job they applied to, or let repeats use up the list", async () => {
+    const a = await make("Bounce Cities", 21), b = await make("Bounce Cities", 22), c = await make("Bounce Cities", 23, "Staff Product Designer");
+    expect(await findJobs({ q: "Bounce Cities", limit: 2 })).toHaveLength(2);
+    await ensureApplication(a);
+    await setStatus(a, "Applied");
+    expect((await findJobs({ q: "Bounce Cities", limit: 10 })).map((j) => j.id)).toEqual([c]);
+    expect((await findSaved("Bounce Cities")).map((j) => j.id)).not.toContain(b);
   });
   it("shows stages and follow-ups that are due", async () => {
     const rows = (await myApplications()).flatMap((s) => s.items);

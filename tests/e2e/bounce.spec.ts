@@ -154,3 +154,38 @@ test("typed suggestions wait for a yes, and a note shows up on the open job page
   await page.getByRole("button", { name: "Undo" }).last().click();
   await expect(page.getByTestId("status-select")).toHaveValue("Applied");
 });
+
+test("a job posted in two cities shows once in Bounce and counts once on Companies", async ({ page, request }) => {
+  const name = "Juniper Repeat Co";
+  const company = await db.company.create({ data: { name } });
+  try {
+    const description = "Lead our design system in Figma with engineers. Accessibility, prototyping and enterprise SaaS experience. ".repeat(4);
+    for (const location of ["Remote - US", "Remote - US, Eastern"])
+      expect((await request.post("/api/jobs", { data: { title: "Senior Product Designer", companyName: name, location, description } })).ok()).toBe(true);
+    await db.job.updateMany({ where: { companyName: name }, data: { companyId: company.id, matchScore: 99, matchRank: 99 } });
+
+    for (const [size, width] of [["computer", 1440], ["phone", 390]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/companies?q=${encodeURIComponent(name)}`);
+      const count = page.getByTestId("company-row").getByRole("link", { name: "1", exact: true });
+      await expect(count).toBeVisible();
+      await shot(page, `companies-${size}`);
+      await count.click();
+      await expect(page.getByTestId("showing")).toHaveText("1 job");
+      await expect(async () => {
+        await page.getByTestId("bounce-open").click({ timeout: 2000 });
+        await expect(page.getByLabel("Ask Bounce")).toBeVisible({ timeout: 2000 });
+      }).toPass();
+      await page.getByRole("button", { name: "Show my best matches" }).click();
+      if (size === "phone") await page.getByRole("button", { name: /^Best matches/ }).click(); // the chat and canvas take turns
+      const cards = page.getByTestId("bounce-canvas").getByRole("button", { name: new RegExp(name) });
+      await expect(cards).toHaveCount(1);
+      await expect(cards).toContainText("Also in Remote - US");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await shot(page, `repeats-${size}`);
+    }
+  } finally {
+    await db.job.deleteMany({ where: { companyName: name } });
+    await db.company.delete({ where: { id: company.id } });
+  }
+});
