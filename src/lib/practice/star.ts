@@ -7,7 +7,7 @@ export interface PracticeQuestion {
   /** What a good answer shows. */
   shows: string;
   /** Where the question comes from, so nothing looks more official than it is. */
-  from: "research" | "job" | "role" | "field" | "common" | "direct";
+  from: "research" | "job" | "role" | "field" | "common" | "direct" | "skill";
 }
 
 export const STAR = [
