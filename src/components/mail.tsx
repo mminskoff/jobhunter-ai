@@ -22,7 +22,7 @@ export function CheckEmailButton({ lastScan }: { lastScan: string | null }) {
   const [err, setErr] = useState<string | null>(null);
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div className="flex flex-col items-start gap-1.5 lg:items-end">
       <Button
         size="sm"
         variant="secondary"
@@ -53,7 +53,7 @@ export function CheckEmailButton({ lastScan }: { lastScan: string | null }) {
           {res.notes.length ? ` · ${res.notes.join(" ")}` : ""}
         </span>
       ) : (
-        lastScan && <span className="text-xs text-muted-foreground">Last checked {new Date(lastScan).toLocaleString()}</span>
+        lastScan && <span className="text-xs text-muted-foreground">Last checked {new Date(lastScan).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span>
       )}
       {err && <div className="max-w-sm"><ErrorNote text={err} /></div>}
     </div>
