@@ -337,8 +337,70 @@ test("the same job shows once, and the tracked one is never hidden", async ({ pa
   const sent = Number((await applied.innerText()).match(/\d+/)![0]);
   expect(sent).toBeGreaterThanOrEqual(2);
   await applied.click();
-  await expect(page.getByRole("link", { name: /^All applied/ })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByLabel("Stage", { exact: true }).locator("option:checked")).toHaveText(`All applied (${sent})`);
   await expect(page.getByTestId("application-row")).toHaveCount(sent);
+});
+
+test("Applications: grouped by stage, updated one at a time, and fits a small phone", async ({ page, request }) => {
+  const co = `Stageco ${Date.now()}`;
+  const ids: string[] = [];
+  for (const [title, status] of [["Staff Product Designer, International Telecommunications", "Applied"], ["Senior Product Designer, Growth", "Interviewing"], ["Lead Product Designer, Mobile", "Rejected"]]) {
+    const r = await request.post("/api/jobs", { data: { title, companyName: co, location: "Remote - US", description: `${title}. Lead our design system with engineers in the United States. Figma and accessibility.` } });
+    const { id } = await r.json();
+    ids.push(id);
+    expect((await request.post(`/api/applications/${id}`, { data: { status } })).ok()).toBe(true);
+  }
+  const saved = async (id: string) => (await (await request.get(`/jobs/${id}`)).text());
+  await page.goto("/applications");
+  await settle(page);
+  const mine = page.getByTestId("application-row").filter({ hasText: co });
+  const group = (name: string) => page.getByRole("region", { name }).getByTestId("application-row").filter({ hasText: co });
+  // People talking to you come first, and closed ones have their own list.
+  await expect(mine).toHaveCount(2);
+  await expect(mine.first()).toContainText("Growth");
+  await expect(group("Waiting to hear back")).toHaveCount(1);
+
+  // Each tab's number is how many it lists.
+  for (const name of ["Open", "Closed"]) {
+    const tab = page.getByRole("navigation", { name: "Which applications" }).getByRole("link", { name: new RegExp(`^${name}`) });
+    const n = Number((await tab.innerText()).match(/\d+/)![0]);
+    await page.goto((await tab.getAttribute("href"))!);
+    await expect(page.getByTestId("application-row")).toHaveCount(n);
+  }
+  await expect(mine).toHaveCount(1);
+  await expect(mine).toContainText("Lead Product Designer");
+
+  // By keyboard on a small phone: open, cancel, then change the stage and add a note.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/applications");
+  await settle(page);
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await fits();
+  const update = page.getByRole("button", { name: /^Update Staff Product Designer, International/ }).last();
+  const form = page.getByTestId("update-form");
+  await update.focus();
+  await page.keyboard.press("Enter");
+  await expect(form.getByLabel("Stage")).toBeFocused();
+  await fits();
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  await expect(update).toBeFocused();
+  await page.keyboard.press("Enter");
+  await form.getByLabel("Stage").selectOption("Recruiter Screen");
+  await form.getByLabel("Notes").fill("Ask about the team");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("saved")).toHaveText(`Saved. ${co} is now Recruiter Screen`);
+  await expect(group("Talking with you")).toHaveCount(2);
+  await expect(group("Talking with you").filter({ hasText: "Ask about the team" })).toContainText("Recruiter Screen");
+  await expect(form).toHaveCount(0);
+  await expect(update).toBeFocused();
+  expect(await saved(ids[0])).toContain("Ask about the team");
+
+  // The stage menu opens one stage, and the address can be shared.
+  await page.getByLabel("Stage", { exact: true }).selectOption({ label: await page.getByLabel("Stage", { exact: true }).locator("option", { hasText: /^Rejected/ }).innerText() });
+  await expect(page).toHaveURL(/status=Rejected/);
+  await expect(mine).toHaveCount(1);
+  await fits();
 });
 
 test("the Jobs page works with a keyboard and on a small phone", async ({ page, request }) => {
