@@ -23,7 +23,7 @@ async function main() {
     if (fs.statSync(resume).mtimeMs !== before) throw new Error("Original resume was modified — aborting.");
     const bullets = profile.employers.flatMap((e) => e.roles.flatMap((x) => x.bullets)).length;
     console.log(replaced ? "Master profile already existed — kept your edits." : `Imported resume ${path.basename(resume)}: ${bullets} experience bullets.`);
-  } else console.log("No resume PDF/DOCX found in the project root — import one in Resume Studio.");
+  } else console.log("No resume PDF/DOCX found in the project root — add one in My profile.");
 
   if (process.argv.includes("--refresh-top")) {
     const res = await refreshMany({ tierMax: 1 });

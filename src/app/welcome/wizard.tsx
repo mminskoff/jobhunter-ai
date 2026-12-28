@@ -544,7 +544,7 @@ export function Wizard({ industries, ai, adzuna, hosted = false, hasProfile = fa
               </div>
               <div className="divide-y rounded-3xl border border-border bg-card shadow-card" data-testid="review">
                 {[
-                  { step: 1, label: "Resume", value: d.resume ? d.resume.file : "Skipped (add one later in Resume Studio)" },
+                  { step: 1, label: "Resume", value: d.resume ? d.resume.file : "Skipped (add one later in My profile)" },
                   { step: 2, label: "You", value: [d.name, d.near, d.email, d.phone].filter(Boolean).join(" · ") },
                   { step: 3, label: picked.length > 1 ? "Fields" : "Field", value: picked.map((i) => i.label).join(", ") },
                   { step: 4, label: "Roles", value: d.roles.join(", ") },

@@ -85,7 +85,7 @@ export interface StoredLetter {
 export async function draftCoverLetter(jobId: string): Promise<StoredLetter> {
   const [job, profile, about] = await Promise.all([prisma.job.findUnique({ where: { id: jobId } }), getProfile(), getAbout()]);
   if (!job) throw new Error("Job not found.");
-  if (!profile) throw new Error("Import your resume first (Resume Studio).");
+  if (!profile) throw new Error("Add your resume in My profile first.");
   if (job.description.length < 80) throw new Error("This job has no description yet. Paste it on the job page first.");
 
   let paragraphs: LetterParagraph[] | null = null;

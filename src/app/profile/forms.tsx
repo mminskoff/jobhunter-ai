@@ -1,6 +1,5 @@
 "use client";
 /* The parts of My profile. Each saves on its own, checks on save, and moves to the first problem (see form-field.tsx). */
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
@@ -145,17 +144,17 @@ async function upload<T>(url: string, file: File, extra: Record<string, string> 
   return d as T;
 }
 
-export function ResumeSection({ file, added, version }: { file: string | null; added: string | null; version: number }) {
+export function ResumeSection({ file, added, version, children }: { file: string | null; added: string | null; version: number; children?: React.ReactNode }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const send = async (f: File) => {
-    if (file && !window.confirm(`Replace ${file} with ${f.name}? Any edits you made to resume lines in Resume Studio will be replaced. Your details, bio and tailored resumes stay.`)) return;
+    if (file && !window.confirm(`Replace ${file} with ${f.name}? Any edits you made to its lines will be replaced. Your details, bio and tailored resumes stay.`)) return;
     setBusy(true); setErr(null); setMsg("");
     try {
       const r = await upload<{ bullets: number; warnings: string[] }>("/api/profile/import", f, { overwrite: "true", keepMine: "true" });
-      setMsg(`Added ${f.name}.${r.warnings.length ? " Some lines need a check in Resume Studio." : ""}`);
+      setMsg(`Added ${f.name}.${r.warnings.length ? " Some lines need a check below." : ""}`);
       router.refresh();
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
@@ -163,7 +162,6 @@ export function ResumeSection({ file, added, version }: { file: string | null; a
     <Section id="resume" title="Resume" hint={file ? `${file}, added ${added}. Your file is never changed.` : "Your jobs, skills and dates come from here. Your file is never changed."}>
       <div className="flex flex-wrap items-center gap-3">
         <UploadButton label={file ? "Upload a new resume" : "Upload your resume"} busy={busy} onFile={send} />
-        <Link href="/studio" className="text-[13px] text-primary hover:underline">Check or edit each line</Link>
         <span className="text-xs text-muted-foreground">PDF or Word, up to 8 MB</span>
       </div>
       <span role="status" className="block text-[13px] text-success">{msg}</span>
@@ -174,6 +172,7 @@ export function ResumeSection({ file, added, version }: { file: string | null; a
           <a href="/api/profile/original" target="_blank" rel="noreferrer" className="text-[13px] text-primary hover:underline">Open it in a new tab</a>
         </div>
       )}
+      {children}
     </Section>
   );
 }

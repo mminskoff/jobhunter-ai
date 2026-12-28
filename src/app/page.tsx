@@ -108,7 +108,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {next?.kind === "followup" && next.jobId && <ActionButton url={`/api/applications/${next.jobId}`} body={{ status: next.status, note: FOLLOWED_UP_NOTE }} celebration="followup" label="I followed up" busyLabel="Saving…" variant="secondary" className="h-9 px-4" testId={`followed-up-${next.jobId}`} />}
-            <Link href={next ? nextHref(next) : meta?.sourceFile ? "/jobs" : "/studio"} className={buttonVariants()}>{next ? NEXT_LABEL[next.kind] : meta?.sourceFile ? "See jobs" : "Add resume"}</Link>
+            <Link href={next ? nextHref(next) : meta?.sourceFile ? "/jobs" : "/profile#resume"} className={buttonVariants()}>{next ? NEXT_LABEL[next.kind] : meta?.sourceFile ? "See jobs" : "Add resume"}</Link>
           </div>
         </div>
         {then.length > 0 && (

@@ -33,7 +33,7 @@ export async function tailorForJob(jobId: string) {
   if (!job) throw new Error("Job not found");
   if (!job.description || job.description.length < 80) throw new Error("This job has no (or a very short) description. Add the full description before tailoring.");
   const profile = await getProfile();
-  if (!profile) throw new Error("No master profile yet — import your resume in Resume Studio first.");
+  if (!profile) throw new Error("Add your resume in My profile first.");
   const { analysis, proposal } = await buildProposal(job, profile);
   const version = await prisma.resumeVersion.create({
     data: {

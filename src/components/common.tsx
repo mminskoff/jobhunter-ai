@@ -117,17 +117,6 @@ export function FeedStatus({ status }: { status: string }) {
   return <Badge variant="outline" className={`border-transparent ${STATUS_STYLE[status] ?? "bg-muted"}`}>{STATUS_LABEL[status] ?? status}</Badge>;
 }
 
-export function FactBadge({ status }: { status: string }) {
-  const m: Record<string, [string, string]> = {
-    verified: ["Verified (resume)", "bg-success-soft text-success"],
-    user_confirmed: ["Confirmed by you", "bg-info-soft text-info"],
-    unverified: ["Unverified", "bg-warning-soft text-warning"],
-    ai_suggestion: ["AI suggestion", "bg-accent text-accent-foreground"],
-  };
-  const [l, c] = m[status] ?? [status, "bg-muted"];
-  return <Badge variant="outline" className={`border-transparent ${c}`}>{l}</Badge>;
-}
-
 export function money(min: number | null, max: number | null, period?: string | null, currency?: string | null) {
   if (!min && !max) return "Unknown";
   const f = (n: number) => (period === "hour" ? `$${n}` : `$${Math.round(n / 1000)}K`);

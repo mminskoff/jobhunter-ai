@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Briefcase, Building2, FileText, Flag, HeartHandshake, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
+import { Briefcase, Building2, Flag, HeartHandshake, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { SearchBox } from "./search-box";
 import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
@@ -22,7 +22,6 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: React
   {
     label: "Apply",
     items: [
-      { href: "/studio", label: "Resume Studio", icon: FileText },
       { href: "/applications", label: "Applications", icon: KanbanSquare },
       { href: "/inbox", label: "Inbox", icon: Mail },
       { href: "/contacts", label: "Contacts", icon: Users },
@@ -32,7 +31,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: React
 
 function isActive(path: string, href: string) {
   if (href === "/") return path === "/";
-  if (href === "/jobs") return path === "/jobs" || (path.startsWith("/jobs/") && path !== "/jobs/new");
+  if (href === "/jobs") return path === "/jobs" || (path.startsWith("/jobs/") && path !== "/jobs/new") || path.startsWith("/studio/"); // a tailored resume belongs to its job
   return path === href || path.startsWith(href + "/");
 }
 
