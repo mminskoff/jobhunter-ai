@@ -78,6 +78,7 @@ describe("saving, with a database", () => {
   afterAll(async () => {
     delete process.env.JOBHUNTER_BOUNCE;
     await prisma.setting.deleteMany({ where: { key: "learn" } });
+    await prisma.apiUsage.deleteMany({ where: { feature: "practice" } }); // the practice tests count these
     await prisma.job.delete({ where: { id: job } });
     if (before) await prisma.profile.update({ where: { id: "master" }, data: before });
     else await prisma.profile.delete({ where: { id: "master" } });

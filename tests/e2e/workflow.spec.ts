@@ -176,6 +176,7 @@ test("company CSV import shows a preview before committing", async ({ page }) =>
   // Figma already exists (update), the repeated row is a duplicate, nothing is written yet.
   await expect(page.getByText("1 new · 1 update · 1 duplicate · 0 invalid")).toBeVisible();
   await page.getByRole("button", { name: "Import valid rows" }).click();
+  await expect(page.getByText(/^Imported: 1 created/)).toBeVisible(); // leaving sooner can cancel it
   await page.goto("/companies?q=E2E");
   await expect(page.getByTestId("company-row").filter({ hasText: "E2E Board Co" })).toContainText("Not checked yet");
 });
