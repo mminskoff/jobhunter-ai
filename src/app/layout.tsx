@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <TooltipProvider delayDuration={200}>
           <div className="flex min-h-screen flex-col md:flex-row">
-            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} account={account} coaches={previewOn()} />
+            <AppSidebar llm={llmConfigured()} spend={spend} followUps={followUps} profiles={profiles} activeProfile={activeProfile} hosted={hostedMode()} account={account} coaches={bounce} learn={bounce} />
             <main className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-12 lg:py-10">
               {process.env.JOBHUNTER_PRACTICE === "1" && (
                 <div className="mx-auto mb-6 w-full max-w-7xl rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground" data-testid="practice-banner">

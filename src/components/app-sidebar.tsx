@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Briefcase, Building2, Flag, HeartHandshake, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
+import { Briefcase, Building2, Flag, GraduationCap, HeartHandshake, KanbanSquare, LayoutDashboard, Mail, Menu, Plus, Settings, UserRound, Users, X } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { SearchBox } from "./search-box";
 import { ProfileSwitcher, type SwitcherProfile } from "./profile-switcher";
@@ -19,6 +19,7 @@ const GROUPS: { label: string; items: { href: string; label: string; icon: React
       { href: "/companies", label: "Companies", icon: Building2 },
     ],
   },
+  { label: "Get ready", items: [{ href: "/learn", label: "Learn", icon: GraduationCap }] },
   {
     label: "Apply",
     items: [
@@ -35,7 +36,7 @@ function isActive(path: string, href: string) {
   return path === href || path.startsWith(href + "/");
 }
 
-export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false, account = null, coaches = false }: { coaches?: boolean; llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean; account?: { email: string | null } | null }) {
+export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activeProfile = "default", hosted = false, account = null, coaches = false, learn = false }: { coaches?: boolean; learn?: boolean; llm: boolean; spend: string | null; followUps?: number; profiles?: SwitcherProfile[]; activeProfile?: string; hosted?: boolean; account?: { email: string | null } | null }) {
   // Job email (Inbox) only works for your own profile on this Mac.
   const showInbox = !hosted && activeProfile === "default";
   const path = usePathname();
@@ -87,7 +88,7 @@ export function AppSidebar({ llm, spend, followUps = 0, profiles = [], activePro
       </Link>
       <SearchBox className="mb-6" key={path} />
       <div className="flex-1 space-y-5 overflow-y-auto">
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => learn || g.label !== "Get ready").map((g) => (
           <div key={g.label}>
             <div className="mb-1.5 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.label}</div>
             <div className="space-y-0.5">{g.items.filter((i) => showInbox || i.href !== "/inbox").map((i) => item(i.href, i.label, i.icon))}</div>

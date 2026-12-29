@@ -2,7 +2,7 @@
 /* The lines read from their resume. Folded away inside My profile, because most people only open it to fix something. */
 import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ErrorNote } from "@/components/client";
 import { Rich } from "@/components/common";
 import { FormField } from "@/components/form-field";
@@ -58,6 +58,13 @@ const LIST = "divide-y";
 
 export function ResumeLines({ profile }: { profile: MasterProfile }) {
   const router = useRouter();
+  const box = useRef<HTMLDetailsElement>(null);
+  // Learn links straight to "Add a line", which is folded away.
+  useEffect(() => {
+    if (window.location.hash !== "#add-line" || !box.current) return;
+    box.current.open = true;
+    box.current.querySelector<HTMLElement>("#add-line input")?.focus();
+  }, []);
   const [add, setAdd] = useState("");
   const [addError, setAddError] = useState<string>();
   const [err, setErr] = useState<string | null>(null);
@@ -70,7 +77,7 @@ export function ResumeLines({ profile }: { profile: MasterProfile }) {
     try { await api("/api/profile", "PATCH", { action: "addFact", text: add, status: "user_confirmed" }); setAdd(""); router.refresh(); } catch (x) { setErr((x as Error).message); }
   };
   return (
-    <details className="group border-t pt-4" data-testid="resume-lines">
+    <details ref={box} className="group border-t pt-4" data-testid="resume-lines">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
         <span className="min-w-0"><span className="block text-[15px]/6 font-medium">Check or edit each line</span><span className="block text-[13px]/5 text-muted-foreground">{all.length} lines{toCheck > 0 && `, ${toCheck} to check`}</span></span>
@@ -90,7 +97,7 @@ export function ResumeLines({ profile }: { profile: MasterProfile }) {
         {profile.education.length > 0 && <Group title="Education"><ul className={LIST}>{profile.education.map((f) => <Line key={f.id} fact={f} />)}</ul></Group>}
         <Group title="Lines you added">
           {profile.additions.length > 0 && <ul className={LIST}>{profile.additions.map((f) => <Line key={f.id} fact={f} />)}</ul>}
-          <form onSubmit={addLine} noValidate className="mt-2 space-y-3">
+          <form id="add-line" onSubmit={addLine} noValidate className="mt-2 space-y-3">
             <FormField label="Add a line" hint="Something true that isn't on your resume. For example, Designed onboarding flows for B2B admin tools." error={addError}>
               {(c) => <Input {...c} value={add} onChange={(e) => { setAdd(e.target.value); setAddError(undefined); }} />}
             </FormField>

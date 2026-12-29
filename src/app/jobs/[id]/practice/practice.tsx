@@ -19,16 +19,17 @@ import { MockInterview } from "./mock-interview";
 import { useCamera } from "./use-camera";
 import { hush, speak, warmUp } from "./voice";
 
-const FROM = { research: "Based on research about this company", job: "Based on this job", role: "Often asked for this kind of job", direct: "A common interview question", field: "Often suggested for your field", common: "A common interview question" };
+const FROM = { research: "Based on research about this company", job: "Based on this job", role: "Often asked for this kind of job", direct: "A common interview question", field: "Often suggested for your field", common: "A common interview question", skill: "Written for this skill" };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { jobId: string; title: string; company: string; mix: PracticeQuestion[]; pool: PracticeQuestion[]; ai: boolean }) {
+/** Practice for one job, or for one skill from Learn (then `company` is the skill's name and there's no mock interview). */
+export function Practice({ jobId = "", skillId, title: jobTitle, company, mix, pool, ai }: { jobId?: string; skillId?: string; title: string; company: string; mix: PracticeQuestion[]; pool: PracticeQuestion[]; ai: boolean }) {
   const common = commonQuestions();
   const all = [...mix, ...pool].filter((x, i, a) => a.findIndex((y) => y.text === x.text) === i);
   const [pick, setPick] = useState("mix"); // "mix", "common", or one question's place in `all`
   const questions = pick === "mix" ? mix : pick === "common" ? common : [all[Number(pick)]];
   const [stage, setStage] = useState<"setup" | "mock" | "practice" | "done">("setup");
-  const [kind, setKind] = useState<"mock" | "drill">("mock");
+  const [kind, setKind] = useState<"mock" | "drill">(skillId ? "drill" : "mock");
   const [hears, setHears] = useState(true); // mock interview: by voice, or typed
   const [keep, setKeep] = useState(true);
   const [how, setHow] = useState<"camera" | "typing">("camera");
@@ -50,7 +51,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
   const title = useRef<HTMLHeadingElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const q = questions[at];
-  const known = companyFor(company);
+  const known = skillId ? undefined : companyFor(company);
 
   useEffect(() => { setCanHear(canTranscribe()); return hush; }, []);
   useEffect(() => { if (stage === "practice" || stage === "done") title.current?.focus(); }, [stage, at]);
@@ -97,7 +98,7 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
     setAsking(true);
     setErr(null);
     try {
-      setFeedback(await api<Feedback>("/api/practice", "POST", { jobId, question: q.text, answer }));
+      setFeedback(await api<Feedback>("/api/practice", "POST", { ...(skillId ? { skill: skillId } : { jobId }), question: q.text, answer }));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -113,13 +114,13 @@ export function Practice({ jobId, title: jobTitle, company, mix, pool, ai }: { j
     return (
       <form className="max-w-2xl" onSubmit={(e) => { e.preventDefault(); void start(); }}>
         <Card className="gap-6 p-6">
-          <fieldset className="space-y-3">
+          {!skillId && <fieldset className="space-y-3">
             <legend className="mb-3 text-[15px]/6 font-semibold">What kind of practice?</legend>
             <Choice name="kind" checked={kind === "mock"} onChange={() => setKind("mock")} label="Mock interview" help={`Bounce talks with you like a real interviewer and asks follow-ups. Pointers come at the end. About 15 minutes.${ai ? " Bounce reads the posting and writes the questions. Uses AI, for about 3¢." : ""}`} />
             <Choice name="kind" checked={kind === "drill"} onChange={() => setKind("drill")} label="One question at a time" help="Record an answer, play it back, and try it again." />
-          </fieldset>
+          </fieldset>}
           {known && <p className="text-sm" data-testid="listens">Career guides say {known.name} often listens for: {known.listens.join("; ")}. <span className="text-muted-foreground">This isn&apos;t the company&apos;s own list.</span></p>}
-          {kind === "drill" && <div className="space-y-1.5">
+          {kind === "drill" && !skillId && <div className="space-y-1.5">
             <Label htmlFor="pick" className="text-[15px]/6 font-semibold">What would you like to practice?</Label>
             <NativeSelect id="pick" aria-describedby="pick-help" value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="mix">A mix for this job ({mix.length} questions)</option>
