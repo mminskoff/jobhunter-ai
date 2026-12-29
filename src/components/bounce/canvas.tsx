@@ -10,7 +10,7 @@ import { canvasTitle, type CanvasView, type Change, type JobCard, type JobFull, 
 
 const REMOTE: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" };
 /** "Remote - US" already says remote, so it isn't said twice. */
-const where = (j: JobCard) => [j.location, j.location?.toLowerCase().includes(j.remoteType) ? "" : REMOTE[j.remoteType]].filter(Boolean).join(" · ") || "Location not listed";
+const where = (j: JobCard) => [j.location, j.location?.toLowerCase().includes(j.remoteType) ? "" : REMOTE[j.remoteType], j.also].filter(Boolean).join(" · ") || "Location not listed";
 const pay = (j: JobCard) => (j.salaryMin || j.salaryMax ? money(j.salaryMin, j.salaryMax, j.payPeriod, j.currency) : "Pay not listed");
 
 interface Props {
