@@ -6,6 +6,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { hideRepeats } from "@/lib/jobs/repeats";
 import { bulkState } from "@/lib/scout/bulk";
 import { CompanyAvatar, FeedStatus, PageHeader, fmtDate } from "@/components/common";
 import { ArrowUpRight, Search } from "lucide-react";
@@ -25,13 +26,16 @@ export default async function Companies({ searchParams }: { searchParams: Promis
   const companies = await prisma.company.findMany({
     where: { ...where, ...(q ? { name: { contains: q } } : {}), ...(sp.tier ? { tier: Number(sp.tier) } : {}) },
     orderBy: [{ tier: "asc" }, { name: "asc" }],
-    include: { _count: { select: { jobs: { where: { listingStatus: { not: "closed" }, roleFamily: { not: null } } } } } },
   });
-  const [total, errors, bulk] = await Promise.all([
+  const [total, errors, bulk, open] = await Promise.all([
     prisma.company.count(),
     prisma.company.count({ where: { verificationStatus: { in: ["invalid_board", "feed_error", "rate_limited"] } } }),
     bulkState(),
+    prisma.job.findMany({ where: { listingStatus: { not: "closed" }, roleFamily: { not: null } }, select: { companyId: true, title: true, companyName: true, application: { select: { status: true, appliedAt: true, flagged: true, notes: true } } } }),
   ]);
+  // The same job posted in several cities counts once, the same way the Jobs page does it.
+  const jobCount = new Map<string, number>();
+  for (const j of hideRepeats(open)) if (j.companyId) jobCount.set(j.companyId, (jobCount.get(j.companyId) ?? 0) + 1);
   const lastRefresh = !bulk ? "Not refreshed yet." : bulk.running ? `Refreshing now: ${bulk.done} of ${bulk.total}.` : `Last refreshed ${new Date(bulk.finishedAt ?? bulk.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, ${bulk.newJobs} new jobs.`;
   return (
     <div className="space-y-4 max-w-7xl">
@@ -70,7 +74,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
                 <TableCell className="align-top whitespace-normal">{c.tier}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs">{c.atsProvider}{c.atsBoardId ? <span className="text-muted-foreground"> / {c.atsBoardId}</span> : null}</TableCell>
                 <TableCell className="align-top whitespace-normal"><FeedStatus status={c.verificationStatus} /></TableCell>
-                <TableCell className="align-top whitespace-normal tabular-nums">{c._count.jobs ? <Link className="underline" href={`/jobs?company=${encodeURIComponent(c.name)}`}>{c._count.jobs}</Link> : c.lastSuccessAt ? 0 : "—"}{c.totalPostings != null && <span className="text-xs text-muted-foreground"> / {c.totalPostings}</span>}</TableCell>
+                <TableCell className="align-top whitespace-normal tabular-nums">{jobCount.get(c.id) ? <Link className="underline" href={`/jobs?company=${encodeURIComponent(c.name)}&seniority=any&anyLocation=1`}>{jobCount.get(c.id)}</Link> : c.lastSuccessAt ? 0 : "—"}{c.totalPostings != null && <span className="text-xs text-muted-foreground"> / {c.totalPostings}</span>}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs whitespace-nowrap">{fmtDate(c.lastSuccessAt)}{c.lastAttemptedAt && <div className="text-muted-foreground">tried {fmtDate(c.lastAttemptedAt)}</div>}</TableCell>
                 <TableCell className="align-top whitespace-normal text-xs text-muted-foreground max-w-sm">{c.errorDetails ?? c.notes}</TableCell>
                 <TableCell className="align-top whitespace-normal"><ActionButton url={`/api/companies/${c.id}/refresh`} label="Refresh" busyLabel="Refreshing…" testId={`refresh-${c.name}`} /></TableCell>

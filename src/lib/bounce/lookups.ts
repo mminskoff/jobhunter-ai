@@ -1,9 +1,11 @@
 /* What Bounce can look up. Read-only and free, and always through `prisma`, which only ever opens the current person's own database. */
-import type { Job, Prisma } from "@prisma/client";
+import type { Job } from "@prisma/client";
 import { prisma } from "../db";
 import { loadFollowUpFlags } from "../apps/flags";
 import { daysSince } from "../apps/followups";
 import { buildJobOrder, buildJobWhere, parseFilters, withMyLevels } from "../jobs/filter";
+import { listJobs, type JobRow } from "../jobs/list";
+import { groupRepeats, repeatNote, type Grouped } from "../jobs/repeats";
 import { getAbout } from "../profile/about";
 import { getProfile } from "../profile/store";
 import { searchSummary } from "../profiles/search";
@@ -31,22 +33,36 @@ function card(j: Job): JobCard {
   };
 }
 
+/** The full cards for these jobs, in the same order. */
+async function cards(groups: Grouped<JobRow>[]): Promise<JobCard[]> {
+  const full = new Map((await prisma.job.findMany({ where: { id: { in: groups.map((g) => g.job.id) } } })).map((j) => [j.id, j]));
+  return groups.flatMap(({ job, repeats }) => {
+    const j = full.get(job.id);
+    return j ? [{ ...card(j), also: repeatNote(job, repeats) ?? undefined }] : [];
+  });
+}
+
 export interface JobSearch { q?: string; remote?: "remote" | "hybrid" | "onsite"; location?: string; minPay?: number; sort?: "score" | "newest" | "salary"; limit?: number }
 
-/** Open jobs that fit what they're looking for and that they haven't started on, best first. */
 /** Saved jobs by company or title, whatever their stage and even if the Jobs page hides them. For when someone names one. */
 export async function findSaved(q: string, limit = 5): Promise<JobCard[]> {
   const name = q.trim();
   if (name.length < 2) return [];
-  return (await prisma.job.findMany({ where: { OR: [{ companyName: { contains: name } }, { title: { contains: name } }] }, orderBy: { discoveredAt: "desc" }, take: limit })).map(card);
+  const posts = await listJobs({ OR: [{ companyName: { contains: name } }, { title: { contains: name } }] }, [{ discoveredAt: "desc" }]);
+  // Open posts go first when choosing which one to show, so a closed post never hides an open one.
+  const closed = (j: JobRow) => Number(j.listingStatus === "closed");
+  const jobs = groupRepeats([...posts].sort((a, b) => closed(a) - closed(b)));
+  return cards(jobs.sort((a, b) => b.job.discoveredAt.getTime() - a.job.discoveredAt.getTime()).slice(0, limit));
 }
 
+/** Open jobs that fit what they're looking for and that they haven't started on, best first. The same job shows once, like on the Jobs page. */
 export async function findJobs(s: JobSearch = {}): Promise<JobCard[]> {
   const settings = await getSettings();
   const narrowed = Boolean(s.q || s.remote || s.location || s.minPay);
   const f = withMyLevels({ ...parseFilters({}), q: s.q, remote: s.remote, location: s.location, minSalary: s.minPay, sort: s.sort ?? "score", minScore: narrowed ? undefined : 60 }, settings.track.levels);
-  const where: Prisma.JobWhereInput = { AND: [buildJobWhere(f), { OR: [{ application: null }, { application: { status: { in: NOT_STARTED } } }] }] };
-  return (await prisma.job.findMany({ where, orderBy: buildJobOrder(f), take: Math.min(10, Math.max(1, s.limit ?? 5)) })).map(card);
+  // Group before leaving out what they've started, so a job they applied to doesn't come back as its post in another city.
+  const fresh = groupRepeats(await listJobs(buildJobWhere(f), buildJobOrder(f))).filter(({ job }) => NOT_STARTED.includes(job.application?.status ?? "Discovered"));
+  return cards(fresh.slice(0, Math.min(10, Math.max(1, s.limit ?? 5))));
 }
 
 export async function getJob(id: string): Promise<JobFull | null> {

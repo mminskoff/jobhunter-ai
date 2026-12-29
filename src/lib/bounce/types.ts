@@ -12,6 +12,8 @@ export interface JobCard {
   payPeriod: string | null;
   currency: string | null;
   score: number | null;
+  /** Other posts of the same job, such as "Also in Chicago, IL". */
+  also?: string;
   /** Things the posting asks for that their resume shows. */
   have: string[];
 }
